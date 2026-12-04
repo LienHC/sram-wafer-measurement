@@ -42,4 +42,7 @@ PASS unmeasured cell border mode None
 PASS one wafer produces one compact map
 PASS six measured wafers wrap after five with no spacer rows or columns
 PASS Config title rows span A:D and Sort Maps button is bound
-PASS numeric TNO and WT sort keeps metadata ahead of grouped maps
+PASS numeric TNO and WT sort places metadata last
+PASS completion includes elapsed time and restores original status bar
+PASS generated workbook opens on wafer data with log tabs last
+PASS failure restores status bar and releases import guard

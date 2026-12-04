@@ -1,5 +1,9 @@
 # ��������
 
+## v1.7.0
+
+Status bar progress and elapsed time, explicit completion runtime, and log-related tabs grouped last.
+
 ## v1.6.1
 
 Sort Maps button orders open report maps by numeric TNO and WT. New reports use ascending map order. Config title rows span all four columns.

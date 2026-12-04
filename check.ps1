@@ -137,8 +137,20 @@ try {
  foreach($name in @('T110 WT2','T9 WT3','T110 WT1 VMIN','T9 WT1','T110 WT1 FCNTD')) { $z=$a.Worksheets.Add(); $z.Name=$name }
  $count=$x.Run("'"+$b.Name+"'!SortMapSheets",$a)
  $names=@($a.Worksheets | ForEach-Object Name)
- check ($count -eq 5 -and ($names -join '|') -eq 'Import Info|T9 WT1|T9 WT3|T110 WT1 FCNTD|T110 WT1 VMIN|T110 WT2') 'numeric TNO and WT sort keeps metadata ahead of grouped maps'
+ check ($count -eq 5 -and ($names -join '|') -eq 'T9 WT1|T9 WT3|T110 WT1 FCNTD|T110 WT1 VMIN|T110 WT2|Import Info') 'numeric TNO and WT sort places metadata last'
  $a.Close($false)
+
+ $x.StatusBar='Original status'
+ $x.DisplayStatusBar=$false
+ $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$path,$tempdir.FullName)
+ check ($result -match 'Elapsed time: \d{2}:\d{2}:\d{2}' -and $x.StatusBar -eq 'Original status' -and !$x.DisplayStatusBar) 'completion includes elapsed time and restores original status bar'
+ $out=($result -split "\r?\n")[-1]
+ $a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*.xlsx').FullName)
+ $names=@($a.Worksheets | ForEach-Object Name)
+ check (($names[-3..-1] -join '|') -eq 'Import Info|Import Index|Records' -and $names[0] -eq '#01') 'generated workbook opens on wafer data with log tabs last'
+ $a.Close($false)
+ $result=$x.Run("'"+$b.Name+"'!VerifyBatch",(Join-Path $tempdir.FullName 'missing.asc'),$tempdir.FullName)
+ check ($result.StartsWith('ERROR') -and $x.StatusBar -eq 'Original status' -and !$x.DisplayStatusBar) 'failure restores status bar and releases import guard'
 
 } finally {if ($b) {$b.Close($false)}; $x.Quit()}
 

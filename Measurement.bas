@@ -2,6 +2,23 @@ Attribute VB_Name = "Measurement"
 Option Explicit
 Private Const NUM As String = "([-+]?[0-9]*\.?[0-9]+([Ee][-+]?[0-9]+)?)"
 Private location As String
+Private runStarted As Double, lastProgress As Double
+Private fileNumber As Long, fileTotal As Long, lotNumber As Long, lotTotal As Long
+Private running As Boolean
+Private Function elapsedText() As String
+    Dim seconds As Long
+    seconds = CLng(((CDbl(Date) + Timer / 86400#) - runStarted) * 86400#)
+    elapsedText = Format$(seconds \ 3600, "00") & ":" & Format$((seconds \ 60) Mod 60, "00") & ":" & Format$(seconds Mod 60, "00")
+End Function
+Private Sub progress(ByVal fraction As Double, ByVal stageName As String, Optional ByVal force As Boolean = False)
+    If Not running Then Exit Sub
+    If Not force And ((CDbl(Date) + Timer / 86400#) - lastProgress) * 86400# < 0.2 Then Exit Sub
+    lastProgress = (CDbl(Date) + Timer / 86400#)
+    Dim filled As Long
+    filled = Int(fraction * 20)
+    Application.StatusBar = "[" & String$(filled, "|") & String$(20 - filled, ".") & "] " & Format$(fraction, "0%") & "  " & stageName & "  | Elapsed " & elapsedText()
+    DoEvents
+End Sub
 Private Function dict() As Object
     Set dict = CreateObject("Scripting.Dictionary")
 End Function
@@ -71,6 +88,7 @@ Private Sub readASC(ByVal path As String, cfg As Object, files As Collection, ro
     Do While Loc(f) < LOF(f)
         n = LOF(f) - Loc(f): If n > chunk Then n = chunk
         buf = Space$(n): Get #f, , buf: tail = tail & buf
+        progress 0.5 * ((fileNumber - 1) + Loc(f) / Application.Max(1, LOF(f))) / fileTotal, "Reading ASC " & fileNumber & "/" & fileTotal
         p = InStr(tail, vbLf)
         Do While p > 0
             line = Left$(tail, p - 1): tail = Mid$(tail, p + 1)
@@ -365,8 +383,10 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
         sh.UsedRange.ColumnWidth = 14
 nextWafer:
     Next
-    Dim mapWafers As Object, mapCount As Long, mapColumns As Long, slot As Long
+    Dim mapWafers As Object, mapCount As Long, mapColumns As Long, slot As Long, mapNumber As Long
     For Each series In columns.Keys
+            mapNumber = mapNumber + 1
+            progress 0.5 + 0.45 * ((lotNumber - 1) + mapNumber / columns.Count) / lotTotal, "Building maps " & mapNumber & "/" & columns.Count
             Set mapWafers = dict()
             For Each k In chips.Keys
                 entry = chips(k)
@@ -459,11 +479,21 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
     Dim files As New Collection, records As New Collection, cfg As Object, lots As Object
     Dim p As Variant, f As Variant, lot As Variant, b As Workbook, stage As String, dest As String, msg As String
     Dim fs As Object, started As Double, seconds As Double, oldScreen As Boolean
+    Dim oldStatus As Variant, oldStatusVisible As Boolean
+    If running Then Err.Raise vbObjectError + 304, , "An import is already running"
+    running = True
+    oldStatus = Application.StatusBar: oldStatusVisible = Application.DisplayStatusBar
+    Application.DisplayStatusBar = True
+    runStarted = (CDbl(Date) + Timer / 86400#): lastProgress = 0
     On Error GoTo bad
     oldScreen = Application.ScreenUpdating: Application.ScreenUpdating = False
     started = Timer: Set cfg = configuration(): Set lots = dict(): Set fs = CreateObject("Scripting.FileSystemObject")
+    progress 0, "Validating Config", True
+    fileTotal = paths.Count: fileNumber = 0
     If paths.Count = 0 Or chunk < 1 Then fail "Empty input or invalid chunk size"
     For Each p In paths
+        fileNumber = fileNumber + 1
+        progress 0.5 * (fileNumber - 1) / fileTotal, "Reading ASC " & fileNumber & "/" & fileTotal, True
         readASC CStr(p), cfg, files, records, chunk
         f = files(files.Count): lots(f(1)) = True
     Next
@@ -471,7 +501,10 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
     dest = fs.BuildPath(parent, "Wafer Report " & Format$(Now, "yyyymmdd-hhnnss") & "-" & fs.GetBaseName(stage))
     Dim skipped As Long
     Dim seq As Long, safe As String, ch As Variant
+    lotTotal = lots.Count: lotNumber = 0
     For Each lot In lots.Keys
+        lotNumber = lotNumber + 1
+        progress 0.5 + 0.45 * (lotNumber - 1) / lotTotal, "Building LOT " & lot, True
         location = "Report LOT " & lot: Set b = Workbooks.Add(xlWBATWorksheet)
         b.Styles("Normal").Font.Name = "Calibri"
         b.Styles("Normal").Font.Size = 11
@@ -483,13 +516,17 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
         For Each ch In Array("\", "/", ":", "*", "?", Chr$(34), "<", ">", "|")
             safe = Replace(safe, ch, "_")
         Next
+        progress 0.5 + 0.45 * lotNumber / lotTotal, "Saving LOT " & lot, True
         seq = seq + 1
         b.SaveAs fs.BuildPath(stage, Format$(seq, "000") & "_" & safe & ".xlsx"), xlOpenXMLWorkbook
         b.Close False: Set b = Nothing
     Next
     fs.MoveFolder stage, dest: stage = ""
-    seconds = Timer - started: If seconds < 0 Then seconds = seconds + 86400
-    RunBatch = files.Count & " files / " & records.Count & " source records / " & skipped & " skipped file-TNO pairs / " & Format$(seconds, "0.0") & " s" & vbCrLf & dest
+    progress 1, "Complete", True
+    seconds = ((CDbl(Date) + Timer / 86400#) - runStarted) * 86400#
+    RunBatch = files.Count & " files / " & records.Count & " source records / " & skipped & " skipped file-TNO pairs / " & "Elapsed time: " & elapsedText() & " (" & Format$(seconds, "0.0") & " s)" & vbCrLf & dest
+    Application.StatusBar = oldStatus: Application.DisplayStatusBar = oldStatusVisible
+    running = False
     Application.ScreenUpdating = oldScreen
     Exit Function
 bad:
@@ -497,6 +534,8 @@ bad:
     If Not b Is Nothing Then b.Close False
     If Len(stage) Then fs.DeleteFolder stage, True
     Application.ScreenUpdating = oldScreen
+    Application.StatusBar = oldStatus: Application.DisplayStatusBar = oldStatusVisible
+    running = False
     On Error GoTo 0: Err.Raise vbObjectError + 303, , msg
 End Function
 Public Function SortMapSheets(ByVal book As Workbook) As Long
@@ -532,6 +571,16 @@ Public Function SortMapSheets(ByVal book As Workbook) As Long
         Set sh = maps(i)
         If sh.Index <> book.Sheets.Count Then sh.Move After:=book.Sheets(book.Sheets.Count)
     Next
+    Dim logName As Variant
+    For Each logName In Array("Import Info", "Import Index", "Records", "Import Warnings", "Log")
+        For Each sh In book.Worksheets
+            If sh.Name = logName Then
+                If sh.Index <> book.Sheets.Count Then sh.Move After:=book.Sheets(book.Sheets.Count)
+                Exit For
+            End If
+        Next
+    Next
+    book.Worksheets(1).Activate
     SortMapSheets = maps.Count
 End Function
 Public Sub SortOpenMaps()
