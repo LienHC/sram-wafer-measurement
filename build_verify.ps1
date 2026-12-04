@@ -5,10 +5,12 @@ $x.Visible=$false
 $x.DisplayAlerts=$false
 try {
  $b=$x.Workbooks.Add(-4167)
+ $b.Styles.Item("Normal").Font.Name="Calibri"
+ $b.Styles.Item("Normal").Font.Size=11
  $s=$b.Worksheets(1)
  $s.Name='Config'
  $s.Range('A1').Value2='SRAM | Wafer Measurement'
- $s.Range('A2').Value2='下列為模擬設定，可修改或增刪。DC 使用 mA/uA，FBC 使用 NA，VMIN 使用 V。'
+ $s.Range('A2').Value2='Edit the example rows. Use mA or uA for DC, NA for FBC, and V for VMIN.'
  $labels=@('TNO','Type','Unit','Item name')
  for($i=0;$i -lt 4;$i++) {$s.Cells.Item(4,$i+1)=$labels[$i]}
  $data=@(@('500','DC','uA','ISB example'),@('501','FBC','NA','Fail count example'),@('502','VMIN','V','FBC0 Vmin example'))
@@ -21,7 +23,9 @@ try {
  $s.Range('A:D').ColumnWidth=20
  $s.Range('A5:D7').Font.Color=10444800
  $btn=$s.Buttons().Add(590,55,120,32)
- $btn.Caption='匯入並分析'
+ $btn.Caption='Import and Analyze'
+ $btn.Font.Name="Calibri"
+ $btn.Font.Size=11
  $btn.OnAction='ImportAndAnalyze'
  $null=$b.VBProject.VBComponents.Import((Join-Path $dir Measurement.bas))
  $path=Join-Path $dir 'SRAM Wafer Measurement.xlsm'

@@ -359,6 +359,8 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
     Dim seq As Long, safe As String, ch As Variant
     For Each lot In lots.Keys
         location = "Report LOT " & lot: Set b = Workbooks.Add(xlWBATWorksheet)
+        b.Styles("Normal").Font.Name = "Calibri"
+        b.Styles("Normal").Font.Size = 11
         report b, CStr(lot), cfg, files, records
         safe = Left$(CStr(lot), 70)
         For Each ch In Array("\", "/", ":", "*", "?", Chr$(34), "<", ">", "|")
@@ -384,12 +386,12 @@ Public Sub ImportAndAnalyze()
     Dim fd As FileDialog, p As Variant, paths As New Collection, parent As String
     On Error GoTo bad
     Set fd = Application.FileDialog(msoFileDialogFilePicker)
-    fd.AllowMultiSelect = True: fd.Filters.Clear: fd.Filters.Add "ASC", "*.asc"
+    fd.Title = "Select ASC files"
+    fd.ButtonName = "Import"
+    fd.AllowMultiSelect = True: fd.Filters.Clear: fd.Filters.Add "ASC files", "*.asc"
     If fd.Show <> -1 Then Exit Sub
     For Each p In fd.SelectedItems: paths.Add CStr(p): Next
-    Set fd = Application.FileDialog(msoFileDialogFolderPicker): fd.Title = "Select report destination"
-    If fd.Show <> -1 Then Exit Sub
-    parent = fd.SelectedItems(1)
+    parent = CreateObject("Scripting.FileSystemObject").GetParentFolderName(CStr(paths(1)))
     MsgBox RunBatch(paths, parent), vbInformation
     Exit Sub
 bad:
