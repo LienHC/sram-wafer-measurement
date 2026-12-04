@@ -1,5 +1,9 @@
 # ��������
 
+## v1.2.1
+
+Allow blank item names, merge compatible repeated TNO definitions, and identify conflicting rows explicitly.
+
 ## v1.2.0
 
 DC-only unit conversion, direct scalar results for all other types, per-WT CATLST decoding, and numeric TNO headers with item-name notes. Removed row 2 scale controls.

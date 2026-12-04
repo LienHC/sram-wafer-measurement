@@ -63,4 +63,25 @@ try {
  check ($null -eq $a.Worksheets('#01').Range('D5').Value2 -and $null -ne $a.Worksheets('#25').Range('D5').Value2 -and $a.Worksheets('#25').Range('D5').Value2 -eq 0) 'same TNO missing on one wafer remains blank while measured zero survives on another'
  $a.Close($false)
 
+ $s.Range('A56').Value2='501'
+ $s.Range('D6').ClearContents()
+ $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$path,$tempdir.FullName)
+ $out=($result -split "\r?\n")[-1]
+ $a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*.xlsx').FullName)
+ check ($a.Worksheets('Import Index').UsedRange.Rows.Count -eq 4 -and $null -eq $a.Worksheets('#01').Range('D4').Comment -and $a.Worksheets('#01').Range('D4').Value2 -eq 501) 'row 56 duplicate with optional blank names keeps one numeric TNO'
+ $a.Close($false)
+ $s.Range('D56').Value2='Named at row 56'
+ $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$path,$tempdir.FullName)
+ $out=($result -split "\r?\n")[-1]
+ $a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*.xlsx').FullName)
+ check ($a.Worksheets('#01').Range('D4').Comment.Text() -eq 'Named at row 56') 'compatible duplicate supplies missing item name'
+ $a.Close($false)
+ $s.Range('D6').Value2='Different name'
+ $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$path,$tempdir.FullName)
+ check ($result.Contains('Config row 56') -and $result.Contains('TNO 501: Item name conflicts with Config row 6')) 'conflicting names identify both rows and TNO'
+ $s.Range('B56').Value2='DC'
+ $s.Range('C56').Value2='mA'
+ $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$path,$tempdir.FullName)
+ check ($result.Contains('TNO 501: Type or DC Unit conflicts with Config row 6')) 'incompatible definitions identify the original row'
+
 } finally {if ($b) {$b.Close($false)}; $x.Quit()}

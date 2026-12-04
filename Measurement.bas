@@ -35,7 +35,7 @@ Private Function configuration() As Object
     For r = 5 To sh.Cells(sh.Rows.Count, 1).End(xlUp).Row
         location = "Config row " & r
         If Application.CountA(sh.Cells(r, 1).Resize(1, 4)) Then
-            k = integerKey(Trim$(sh.Cells(r, 1).Text))
+            k = integerKey(Trim$(CStr(sh.Cells(r, 1).Value2)))
             typ = UCase$(Trim$(sh.Cells(r, 2).Value2)): u = UCase$(Trim$(sh.Cells(r, 3).Value2))
             nm = Trim$(sh.Cells(r, 4).Value2)
             If typ = "DC" Then
@@ -44,8 +44,23 @@ Private Function configuration() As Object
             Else
                 u = ""
             End If
-            If nm = "" Or d.Exists(k) Then fail "Missing item name or repeated TNO"
-            d.Add k, Array(typ, u, nm, d.Count + 3)
+            Dim prior As Variant
+            If d.Exists(k) Then
+                prior = d(k)
+                If (prior(0) = "DC") <> (typ = "DC") Or prior(1) <> u Then
+                    fail "TNO " & k & ": Type or DC Unit conflicts with Config row " & prior(3)
+                End If
+                If nm <> "" Then
+                    If prior(2) <> "" And StrComp(prior(2), nm, vbTextCompare) <> 0 Then
+                        fail "TNO " & k & ": Item name conflicts with Config row " & prior(4)
+                    End If
+                    If prior(2) = "" Then
+                        prior(2) = nm: prior(4) = r: d(k) = prior
+                    End If
+                End If
+            Else
+                d.Add k, Array(typ, u, nm, r, r)
+            End If
         End If
     Next
     If d.Count = 0 Then fail "No configured TNO"
@@ -301,7 +316,7 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
                 sh.Cells(3, col).Value2 = "WT" & phase
                 If a(0) = "DC" Then sh.Cells(3, col).Value2 = "WT" & phase & " [" & a(1) & "]"
                 sh.Cells(4, col).Value2 = CLng(t)
-                sh.Cells(4, col).AddComment CStr(a(2))
+                If Len(a(2)) Then sh.Cells(4, col).AddComment CStr(a(2))
                 If a(0) <> "DC" Then scaleCells sh.Cells(5, col).Resize(count), True
 nextHeader:
             Next

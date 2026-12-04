@@ -20,3 +20,7 @@ PASS missing TNO skipped; later Vmin data and index shift together
 PASS missing TNO has no empty map
 PASS zero-match lot retains file metadata and warnings only alongside empty index and records
 PASS same TNO missing on one wafer remains blank while measured zero survives on another
+PASS row 56 duplicate with optional blank names keeps one numeric TNO
+PASS compatible duplicate supplies missing item name
+PASS conflicting names identify both rows and TNO
+PASS incompatible definitions identify the original row
