@@ -1,5 +1,9 @@
 # ��������
 
+## v1.2.0
+
+DC-only unit conversion, direct scalar results for all other types, per-WT CATLST decoding, and numeric TNO headers with item-name notes. Removed row 2 scale controls.
+
 ## v1.1.1
 
 Missing TNO measurements generate per-file warnings. Reports include only observed WT/TNO combinations and preserve metadata for unmatched lots.
@@ -17,4 +21,5 @@ ASC import now uses one multi-select dialog. Reports are saved beside the first 
 �����W�ߵo��C���� Config �|��]�w�B�h LOT ���ɡB�C�� wafer �̦h�T�� WT�BFCNTD��CURRENT��Vmin �פJ�B25 �� wafer �a�Ϥγv���ⶥ�C����]�t�w���O VBA �� Excel�B�ܽd�����P����M��C
 
 ����o��ϥηs�������һP�t�����������ɦW�CREADME ���U���ϫ��V�������������A���v�����O�d�b [Releases](https://github.com/LienHC/sram-wafer-measurement/releases)�C
+
 

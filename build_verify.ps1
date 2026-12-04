@@ -12,10 +12,10 @@ try {
  $s=$b.Worksheets(1)
  $s.Name='Config'
  $s.Range('A1').Value2='SRAM | Wafer Measurement'
- $s.Range('A2').Value2='Edit the example rows. Use mA or uA for DC, NA for FBC, and V for VMIN.'
+ $s.Range('A2').Value2='Edit the example rows. Only DC uses Unit (mA or uA). Other types use the recorded value.'
  $labels=@('TNO','Type','Unit','Item name')
  for($i=0;$i -lt 4;$i++) {$s.Cells.Item(4,$i+1)=$labels[$i]}
- $data=@(@('500','DC','uA','ISB example'),@('501','FBC','NA','Fail count example'),@('502','VMIN','V','FBC0 Vmin example'))
+ $data=@(@('500','DC','uA','ISB example'),@('501','FBC','NA','Fail count example'),@('502','Scalar','','Scalar result example'))
  for($r=0;$r -lt 3;$r++) {for($i=0;$i -lt 4;$i++) {$s.Cells.Item($r+5,$i+1)=$data[$r][$i]}}
  $s.Range('A1:D1').Merge()
  $s.Range('A2:H2').Merge()

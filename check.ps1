@@ -10,18 +10,18 @@ try {
  $s=$a.Worksheets('#01')
  check ($s.Range('C5').Value2 -eq 12) '0.012 mA and 12 uA merge to 12 uA'
  check ($s.Range('D5').Value2 -eq 0 -and $null -eq $s.Range('D6').Value2) 'measured zero differs from missing chip measurement'
- check ($s.Range('E5').Value2 -eq 99.99 -and $s.Range('E6').Value2 -eq -99.99 -and $s.Range('E7').Value2 -eq 0.8) 'three FBC0 Vmin sweep outcomes'
+ check ($s.Range('E5').Value2 -eq 99.99 -and $s.Range('E6').Value2 -eq -99.99 -and $s.Range('E7').Value2 -eq 0.8) 'direct non-DC scalar and both sentinels'
  check ($s.Range('E5').DisplayFormat.Interior.Color -eq 16247773 -and $s.Range('E6').DisplayFormat.Interior.Color -eq 14277081) 'sentinel fills are light blue and gray'
- check ($a.Worksheets('Records').UsedRange.Rows.Count -eq 28) 'all 27 raw occurrences including duplicates retained; TNO 5000 excluded'
+ check ($a.Worksheets('Records').UsedRange.Rows.Count -eq 19) 'all 18 raw occurrences including duplicates retained; TNO 5000 excluded'
  $info=$a.Worksheets('Import Info')
  check ($info.Range('C5').Value2 -eq 'WTT2' -and $info.Range('B6').Value2 -eq 'WT2' -and $info.Range('A7').Value2 -eq '#25') 'LOT metadata sorted by wafer and WT'
  check ($info.Range('A1').HorizontalAlignment -eq -4108 -and $s.Range('C5').HorizontalAlignment -eq -4108 -and $info.Range('A1').MergeCells) 'centered title and wafer measurements'
  check ((@($a.Worksheets | Where-Object Name -like '#*' | ForEach-Object Name) -join ',') -eq '#01,#25') 'two-wafer lot has exactly #01 and #25'
  $m=$a.Worksheets('T500 WT1')
  check ($m.Range('B6').Value2 -eq 12 -and $m.Range('Z26').Value2 -eq 12) 'wafer 01 and 25 mapped at opposite corners of 5 by 5 layout'
- $before=$m.Range('B6').DisplayFormat.Interior.Color
- $m.Range('B2').Value2=20.0
- check ($before -ne $m.Range('B6').DisplayFormat.Interior.Color -and $s.Range('B2').Value2 -eq 0) 'map thresholds change local fill independently'
+ check ($null -eq $s.Range('B2').Value2 -and $null -eq $m.Range('D2').Value2) 'no Low or Mid controls'
+ check ($s.Range('C4').Value2 -eq 500 -and $s.Range('C4').Comment.Text() -eq 'ISB example') 'numeric TNO header with item name note'
+ check ($s.Range('I5').Value2 -eq 2 -and $s.Range('J5').Value2 -eq 3 -and $null -eq $s.Range('I6').Value2) 'CATLST decoded separately by WT and chip'
  $a.Close($false)
  $a=$x.Workbooks.Open((Get-ChildItem $output -Filter '*DEMO.B.xlsx').FullName)
  check ((@($a.Worksheets | Where-Object Name -like '#*' | ForEach-Object Name) -join ',') -eq '#01') 'single-wafer lot has exactly #01' 

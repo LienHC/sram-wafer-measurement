@@ -38,17 +38,12 @@ Private Function configuration() As Object
             k = integerKey(Trim$(sh.Cells(r, 1).Text))
             typ = UCase$(Trim$(sh.Cells(r, 2).Value2)): u = UCase$(Trim$(sh.Cells(r, 3).Value2))
             nm = Trim$(sh.Cells(r, 4).Value2)
-            Select Case typ
-            Case "DC"
+            If typ = "DC" Then
                 If u <> "MA" And u <> "UA" Then fail "DC requires mA or uA"
                 If u = "MA" Then u = "mA" Else u = "uA"
-            Case "FBC"
-                If u <> "NA" Then fail "FBC requires NA"
-            Case "VMIN"
-                If u <> "V" Then fail "VMIN requires V"
-            Case Else
-                fail "Unknown Type"
-            End Select
+            Else
+                u = ""
+            End If
             If nm = "" Or d.Exists(k) Then fail "Missing item name or repeated TNO"
             d.Add k, Array(typ, u, nm, d.Count + 3)
         End If
@@ -59,6 +54,7 @@ End Function
 Private Sub readASC(ByVal path As String, cfg As Object, files As Collection, rows As Collection, ByVal chunk As Long)
     Dim f As Integer, buf As String, tail As String, n As Long, p As Long, ln As Long
     Dim lot As String, w As String, st As String, t As String, x As String, y As String
+    Dim categories As Object: Set categories = dict()
     Dim msg As String, line As String
     On Error GoTo bad
     location = "Open " & path: f = FreeFile: Open path For Binary Access Read As #f
@@ -69,23 +65,23 @@ Private Sub readASC(ByVal path As String, cfg As Object, files As Collection, ro
         Do While p > 0
             line = Left$(tail, p - 1): tail = Mid$(tail, p + 1)
             ln = ln + 1
-            parseLine Replace(line, vbCr, ""), path, ln, cfg, files.Count + 1, rows, lot, w, st, t, x, y
+            parseLine Replace(line, vbCr, ""), path, ln, cfg, files.Count + 1, rows, lot, w, st, t, x, y, categories
             p = InStr(tail, vbLf)
         Loop
     Loop
-    If Len(tail) Then parseLine Replace(tail, vbCr, ""), path, ln + 1, cfg, files.Count + 1, rows, lot, w, st, t, x, y
+    If Len(tail) Then parseLine Replace(tail, vbCr, ""), path, ln + 1, cfg, files.Count + 1, rows, lot, w, st, t, x, y, categories
     Close #f: f = 0
     If lot = "" Or w = "" Or st = "" Then fail "Missing LOT/WNO/STEP"
     Dim rank As Long, m As Object
     Set m = match(st, "^[A-Za-z_-]*(\d+)$")
     If m Is Nothing Then fail "Expected numeric STEP or a prefix plus number"
-    rank = CLng(m.SubMatches(0)): files.Add Array(path, lot, CLng(w), st, rank)
+    rank = CLng(m.SubMatches(0)): files.Add Array(path, lot, CLng(w), st, rank, categories)
     Exit Sub
 bad:
     msg = Err.Description: If f Then Close #f
     Err.Raise vbObjectError + 302, , msg
 End Sub
-Private Sub parseLine(ByVal s As String, path As String, ByVal ln As Long, cfg As Object, ByVal idx As Long, rows As Collection, lot As String, w As String, st As String, t As String, x As String, y As String)
+Private Sub parseLine(ByVal s As String, path As String, ByVal ln As Long, cfg As Object, ByVal idx As Long, rows As Collection, lot As String, w As String, st As String, t As String, x As String, y As String, categories As Object)
     Dim m As Object, k As String, a As Variant, v As Double, u As String, tag As String, voltage As Variant
     location = "Parse " & path & " line " & ln
     Dim original As String: original = s
@@ -112,6 +108,22 @@ Private Sub parseLine(ByVal s As String, path As String, ByVal ln As Long, cfg A
     ElseIf Not match(s, "^\s*TNO\s*=") Is Nothing Then
         fail "Malformed section TNO"
     End If
+    If t = "1000" And field(s, "CATLST") <> "" Then
+        k = field(s, "X"): If k <> "" Then x = k
+        k = field(s, "Y"): If k <> "" Then y = k
+        Dim bits As String, category As Long, coord As String
+        bits = field(s, "CATLST")
+        If match(bits, "^[01]+$") Is Nothing Then fail "Invalid CATLST"
+        If match(x, "^-?\d+$") Is Nothing Or match(y, "^-?\d+$") Is Nothing Then fail "CATLST requires chip X/Y"
+        coord = CLng(x) & "|" & CLng(y): category = InStr(bits, "1")
+        If category > 0 Then
+            If categories.Exists(coord) Then
+                If categories(coord) <> category Then fail "Conflicting CATLST for chip " & coord
+            End If
+            categories(coord) = category
+        End If
+        Exit Sub
+    End If
     If Not cfg.Exists(t) Then Exit Sub
     k = field(s, "TNO")
     If k <> "" Then
@@ -120,34 +132,33 @@ Private Sub parseLine(ByVal s As String, path As String, ByVal ln As Long, cfg A
     k = field(s, "X"): If k <> "" Then x = k
     k = field(s, "Y"): If k <> "" Then y = k
     a = cfg(t)
-    If match(s, "\b(CURRENT|CURREN|FCNTD|VMIN)\s*[:=]") Is Nothing Then Exit Sub
-    Select Case a(0)
-    Case "DC": tag = "CURREN(T)?"
-    Case "FBC": tag = "FCNTD"
-    Case "VMIN": tag = "VMIN"
-    End Select
-    If a(0) = "VMIN" And field(s, "VMIN") = "" Then tag = "FCNTD"
-    Set m = match(s, "\b(" & tag & ")\s*[:=]\s*" & NUM & "\s*([a-zA-Z]*)(\s|,|;|\]|$)")
-    If m Is Nothing Then fail "Unexpected measurement for " & t & " (" & a(0) & ")"
-    If match(x, "^-?\d+$") Is Nothing Or match(y, "^-?\d+$") Is Nothing Then fail "Missing/invalid chip X/Y"
-    Dim valueIndex As Long
-    valueIndex = 1: If a(0) = "DC" Then valueIndex = 2
-    v = Val(m.SubMatches(valueIndex)): u = UCase$(m.SubMatches(valueIndex + 2))
     If a(0) = "DC" Then
-        If u <> "MA" And u <> "UA" Then fail "CURRENT requires original mA/uA unit"
+        If match(s, "\bCURREN(T)?\s*[:=]") Is Nothing Then Exit Sub
+        Set m = match(s, "\bCURREN(T)?\s*[:=]\s*" & NUM & "\s*(MA|UA)(?=\s|,|;|$)")
+        If m Is Nothing Then fail "CURRENT requires a numeric value and mA/uA"
+        v = Val(m.SubMatches(1)): u = UCase$(m.SubMatches(3))
         If u = "MA" And a(1) = "uA" Then v = v * 1000#
         If u = "UA" And a(1) = "mA" Then v = v / 1000#
-    ElseIf tag = "FCNTD" Then
-        If v < 0 Or Fix(v) <> v Then fail "Invalid fail bit count"
-        If a(0) = "VMIN" Then
-            k = field(s, "VOLTAGE|VDD")
-            If match(k, "^" & NUM & "V?$") Is Nothing Then fail "VMIN sweep needs VOLTAGE or VDD on each FCNTD line"
-            voltage = Val(k)
+    Else
+        Static numericField As Object
+        If numericField Is Nothing Then
+            Set numericField = CreateObject("VBScript.RegExp")
+            numericField.Global = True: numericField.IgnoreCase = True
+            numericField.pattern = "\b([A-Z_][A-Z0-9_]*)\s*[:=]\s*" & NUM & "(?=[a-zA-Z]*([\s,;\]]|$))"
         End If
-    ElseIf u <> "" And u <> "V" Then
-        fail "Invalid VMIN unit"
+        Dim found As Boolean
+        For Each m In numericField.Execute(s)
+            Select Case UCase$(m.SubMatches(0))
+            Case "X", "Y", "TNO", "STEP", "LOT", "LOTID", "WNO", "VDD", "VOLTAGE", "CAT", "CATLST"
+            Case Else
+                If found Then fail "Multiple scalar measurement fields"
+                v = Val(m.SubMatches(1)): found = True
+            End Select
+        Next
+        If Not found Then Exit Sub
     End If
-    rows.Add Array(idx, t, CLng(x), CLng(y), v, voltage, ln, original)
+    If match(x, "^-?\d+$") Is Nothing Or match(y, "^-?\d+$") Is Nothing Then fail "Missing/invalid chip X/Y"
+    rows.Add Array(idx, t, CLng(x), CLng(y), v, ln, original)
 End Sub
 Private Function sheet(b As Workbook, ByVal n As String) As Worksheet
     Set sheet = b.Worksheets.Add(After:=b.Sheets(b.Sheets.Count)): sheet.Name = n
@@ -176,38 +187,31 @@ Private Function wt(files As Collection, ByVal idx As Long) As Long
     Next
     If wt > 3 Then fail "More than three steps for wafer: " & a(0)
 End Function
-Private Sub scaleCells(r As Range, ByVal specials As Boolean)
-    Dim c As FormatCondition, sc As ColorScale, addr As String, expr As String
-    addr = r.Cells(1, 1).Address(False, False)
+Private Sub scaleCells(r As Range, ByVal specials As Boolean, Optional ByVal mapScale As Boolean = False)
+    Dim c As FormatCondition, sc As ColorScale
+
     If specials Then
         Set c = r.FormatConditions.Add(xlCellValue, xlEqual, "=-99.99")
         c.Interior.Color = RGB(217, 217, 217): c.StopIfTrue = True
         Set c = r.FormatConditions.Add(xlCellValue, xlEqual, "=99.99")
         c.Interior.Color = RGB(221, 235, 247): c.StopIfTrue = True
     End If
-    Dim colors As Variant, conditions As Variant, i As Long
-    colors = Array(RGB(198, 224, 180), RGB(255, 230, 153), RGB(244, 176, 132))
-    conditions = Array(addr & "<=$B$2", "AND(" & addr & ">$B$2," & addr & "<=$D$2)", addr & ">$D$2")
-    For i = 0 To 2
-        expr = "=AND(ISNUMBER(" & addr & ")," & conditions(i) & ")"
-        Set c = r.FormatConditions.Add(xlExpression, , expr)
-        c.Interior.Color = colors(i): c.SetLastPriority
-    Next
+    If mapScale Then
+        Set sc = r.FormatConditions.AddColorScale(2)
+        sc.ColorScaleCriteria(1).FormatColor.Color = RGB(198, 224, 180)
+        sc.ColorScaleCriteria(2).FormatColor.Color = RGB(244, 176, 132)
+        sc.SetLastPriority
+    End If
 End Sub
 Private Sub headerBand(r As Range)
     r.Interior.Color = RGB(23, 50, 77)
     r.Font.Color = vbWhite: r.Font.Bold = True: r.RowHeight = 26
 End Sub
-Private Sub controls(sh As Worksheet)
-    sh.Range("A2").Value2 = "Low <=": sh.Range("B2").Value2 = 0
-    sh.Range("C2").Value2 = "Mid <=": sh.Range("D2").Value2 = 1
-    sh.Range("B2,D2").Interior.Color = RGB(255, 242, 204)
-End Sub
 Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As Collection, records As Collection, ByRef skipped As Long)
     Dim info As Worksheet, ix As Worksheet, raw As Worksheet, sh As Worksheet, mp As Worksheet
     Dim audit As New Collection, metadata As New Collection, indices As New Collection
-    Dim values As Object, chips As Object, seen As Object, sweeps As Object, phases As Object
-    Set values = dict(): Set chips = dict(): Set seen = dict(): Set sweeps = dict(): Set phases = dict()
+    Dim values As Object, chips As Object, seen As Object, phases As Object
+    Set values = dict(): Set chips = dict(): Set seen = dict(): Set phases = dict()
     Set info = b.Sheets(1): info.Name = "Import Info": Set ix = sheet(b, "Import Index"): Set raw = sheet(b, "Records")
     Dim present As Object, columns As Object, notes As New Collection, warnings As Worksheet
     Set present = dict(): Set columns = dict()
@@ -215,7 +219,7 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
     Dim chipCounts(1 To 25) As Long, waferCount As Long
     metadata.Add Array("Wafer", "WT", "STEP", "LOT ID", "Source ASC")
     indices.Add Array("WT", "TNO", "Type", "Unit", "Item name", "Wafer column", "Map")
-    audit.Add Array("Source file", "Line", "WT", "TNO", "X", "Y", "Value", "Unit", "Sweep V", "Raw record")
+    audit.Add Array("Source file", "Line", "WT", "TNO", "X", "Y", "Value", "Unit", "Raw record")
     Dim i As Long, f As Variant, a As Variant, r As Variant, t As Variant, key As String, chip As String, phase As Long, w As Long, nwt As Long
     Dim xmin As Long, xmax As Long, ymin As Long, ymax As Long, init As Boolean
     For i = 1 To files.Count
@@ -230,35 +234,18 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
     For Each r In records
         If phases.Exists(CStr(r(0))) Then
             f = files(r(0)): phase = phases(CStr(r(0))): a = cfg(r(1))
-            location = "Validate " & f(0) & " line " & r(6)
+            location = "Validate " & f(0) & " line " & r(5)
             chip = f(2) & "|" & r(2) & "|" & r(3)
             If Not chips.Exists(chip) Then chipCounts(f(2)) = chipCounts(f(2)) + 1
             chips(chip) = Array(f(2), r(2), r(3))
             key = chip & "|" & phase & "|" & r(1)
             present(phase & "|" & r(1)) = True
             seen(r(0) & "|" & r(1)) = True: unit = a(1)
-            If Not IsEmpty(r(5)) Then
-                unit = "count"
-                If values.Exists(key) Then fail "Mixed direct VMIN and sweep"
-                If sweeps.Exists(key) Then
-                    state = sweeps(key)
-                Else
-                    state = Array(False, Empty, 0#)
-                End If
-                If r(4) > 0 Then state(0) = True
-                If r(4) = 0 Then
-                    If IsEmpty(state(1)) Then state(1) = r(5)
-                    If r(5) < state(1) Then state(1) = r(5)
-                End If
-                state(2) = r(4): sweeps(key) = state
-            Else
-                If sweeps.Exists(key) Then fail "Mixed direct VMIN and sweep"
-                If values.Exists(key) Then
-                    If values(key) <> r(4) Then fail "Conflicting duplicate for chip/TNO/WT"
-                End If
-                values(key) = r(4)
+            If values.Exists(key) Then
+                If values(key) <> r(4) Then fail "Conflicting duplicate for chip/TNO/WT"
             End If
-            audit.Add Array(f(0), r(6), phase, CLng(r(1)), r(2), r(3), r(4), unit, r(5), r(7))
+            values(key) = r(4)
+            audit.Add Array(f(0), r(5), phase, CLng(r(1)), r(2), r(3), r(4), unit, r(6))
             If Not init Then xmin = r(2): xmax = xmin: ymin = r(3): ymax = ymin: init = True
             If r(2) < xmin Then xmin = r(2)
             If r(2) > xmax Then xmax = r(2)
@@ -288,16 +275,6 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
         headerBand warnings.Range("A1:E1")
         warnings.UsedRange.Columns.AutoFit
     End If
-    For Each k In sweeps.Keys
-        state = sweeps(k)
-        If Not state(0) Then
-            values(k) = 99.99
-        ElseIf state(2) > 0 Then
-            values(k) = -99.99
-        Else
-            values(k) = state(1)
-        End If
-    Next
     Dim width As Long, height As Long, col As Long, row As Long, entry As Variant, body() As Variant, rr As Long, count As Long
     width = xmax - xmin + 1: height = ymax - ymin + 1
     If width * 5# + 14 > 16384 Or height * 5# + 20 > 1048576 Then fail "Chip extent exceeds Excel map limits"
@@ -311,24 +288,38 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
         Next
         If count = 0 Then GoTo nextWafer
         waferCount = waferCount + 1
-        Set sh = sheet(b, "#" & Format$(w, "00")): controls sh
+        Set sh = sheet(b, "#" & Format$(w, "00"))
+        sh.Cells(1, 1).Resize(1, 2 + columns.Count + nwt).Merge
+        headerBand sh.Cells(1, 1).MergeArea
         sh.Range("A1").Value2 = lot & " / " & sh.Name
         sh.Range("A4:B4").Value2 = Array("X", "Y")
-        If count Then ReDim body(1 To count, 1 To 2 + columns.Count)
+        If count Then ReDim body(1 To count, 1 To 2 + columns.Count + nwt)
         For phase = 1 To nwt
             For Each t In cfg.Keys
                 If Not columns.Exists(phase & "|" & t) Then GoTo nextHeader
                 a = cfg(t): col = columns(phase & "|" & t)
-                sh.Cells(4, col).Value2 = "WT" & phase & " / " & t & " / " & a(2) & IIf(a(1) = "NA", "", " [" & a(1) & "]")
-                If count Then scaleCells sh.Cells(5, col).Resize(count), a(0) = "VMIN"
+                sh.Cells(3, col).Value2 = "WT" & phase
+                If a(0) = "DC" Then sh.Cells(3, col).Value2 = "WT" & phase & " [" & a(1) & "]"
+                sh.Cells(4, col).Value2 = CLng(t)
+                sh.Cells(4, col).AddComment CStr(a(2))
+                If a(0) <> "DC" Then scaleCells sh.Cells(5, col).Resize(count), True
 nextHeader:
             Next
+            sh.Cells(3, 2 + columns.Count + phase).Value2 = "WT" & phase
+            sh.Cells(4, 2 + columns.Count + phase).Value2 = "CAT"
         Next
         rr = 0
         For Each k In chips.Keys
             entry = chips(k)
             If entry(0) = w Then
                 rr = rr + 1: body(rr, 1) = entry(1): body(rr, 2) = entry(2)
+                For Each id In phases.Keys
+                    f = files(CLng(id))
+                    If f(2) = w Then
+                        Dim xy As String: xy = entry(1) & "|" & entry(2)
+                        If f(5).Exists(xy) Then body(rr, 2 + columns.Count + phases(id)) = f(5)(xy)
+                    End If
+                Next
                 For phase = 1 To nwt
                     For Each t In cfg.Keys
                         key = k & "|" & phase & "|" & t: a = cfg(t)
@@ -339,15 +330,17 @@ nextHeader:
         Next
         If count Then sh.Cells(5, 1).Resize(count, UBound(body, 2)).Value2 = body
         headerBand sh.Cells(4, 1).Resize(1, 2 + columns.Count)
-        sh.UsedRange.Columns.AutoFit
+        headerBand sh.Cells(4, 3 + columns.Count).Resize(1, nwt)
+        sh.Cells(3, 1).Resize(1, UBound(body, 2)).Interior.Color = RGB(221, 235, 247)
+        sh.UsedRange.ColumnWidth = 14
 nextWafer:
     Next
     For Each t In cfg.Keys
         a = cfg(t)
         For phase = 1 To nwt
             If Not columns.Exists(phase & "|" & t) Then GoTo nextMap
-            Set mp = sheet(b, "T" & t & " WT" & phase): controls mp
-            mp.Range("A1").Value2 = lot & " / " & a(2) & " / " & mp.Name & IIf(a(1) = "NA", "", " [" & a(1) & "]")
+            Set mp = sheet(b, "T" & t & " WT" & phase)
+            mp.Range("A1").Value2 = lot & " / " & a(2) & " / " & mp.Name & IIf(a(1) = "", "", " [" & a(1) & "]")
             indices.Add Array(phase, CLng(t), a(0), a(1), a(2), columns(phase & "|" & t), mp.Name)
             For w = 1 To 25
                 row = 4 + ((w - 1) \ 5) * (height + 3): col = 1 + ((w - 1) Mod 5) * (width + 2)
@@ -363,17 +356,17 @@ nextWafer:
                     End If
                 Next
                 mp.Cells(row + 1, col).Resize(height + 1, width + 1).Value2 = body
-                scaleCells mp.Cells(row + 2, col + 1).Resize(height, width), a(0) = "VMIN"
+                scaleCells mp.Cells(row + 2, col + 1).Resize(height, width), a(0) <> "DC", a(0) = "DC"
             Next
 nextMap:
         Next
     Next
-    info.Range("A4:E" & (3 + metadata.Count)).NumberFormat = "@": raw.Columns("J").NumberFormat = "@"
-    writeRows info, metadata, 4, 5: writeRows ix, indices, 1, 7: writeRows raw, audit, 1, 10
+    info.Range("A4:E" & (3 + metadata.Count)).NumberFormat = "@": raw.Columns("I").NumberFormat = "@"
+    writeRows info, metadata, 4, 5: writeRows ix, indices, 1, 7: writeRows raw, audit, 1, 9
     For Each sh In b.Worksheets
         sh.Rows(1).Font.Bold = True
     Next
-    info.Columns("A:E").AutoFit: ix.Columns("A:G").AutoFit: raw.Columns("A:J").AutoFit
+    info.Columns("A:E").AutoFit: ix.Columns("A:G").AutoFit: raw.Columns("A:I").AutoFit
     With info
         .Range("A1:E1").Merge
         .Range("A1").Value2 = "LOT ID / WT Information"
@@ -393,7 +386,7 @@ nextMap:
         .Range("A4:E" & (3 + metadata.Count)).AutoFilter
     End With
     headerBand ix.Range("A1:G1")
-    headerBand raw.Range("A1:J1")
+    headerBand raw.Range("A1:I1")
     info.Activate
 End Sub
 Private Function ArraySheets(b As Workbook) As Sheets
