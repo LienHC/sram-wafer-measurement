@@ -1,10 +1,11 @@
-﻿$ErrorActionPreference='Stop'
+﻿param([string]$Workbook='SRAM Wafer Measurement.xlsm')
+$ErrorActionPreference='Stop'
 $dir=$PSScriptRoot
 function check($ok,$message) {if (!$ok) {throw $message}; Write-Output "PASS $message"}
 $x=New-Object -ComObject Excel.Application
 $x.DisplayAlerts=$false
 try {
- $b=$x.Workbooks.Open((Join-Path $dir 'SRAM Wafer Measurement.xlsm'))
+ $b=$x.Workbooks.Open((Join-Path $dir $Workbook))
  $x.Visible=$true
  $s=$b.Worksheets('Config')
  check ($x.WorksheetFunction.CountA($s.Range('D5:D29')) -eq 0) 'default wafer priority is blank'

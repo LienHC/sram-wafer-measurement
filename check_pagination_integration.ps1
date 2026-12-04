@@ -1,4 +1,5 @@
-﻿$ErrorActionPreference='Stop'
+﻿param([string]$Workbook='SRAM Wafer Measurement.xlsm')
+$ErrorActionPreference='Stop'
 $dir=$PSScriptRoot
 function check($ok,$message){if(!$ok){throw $message};Write-Output "PASS $message"}
 $testDir=New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString()))
@@ -15,7 +16,7 @@ $two=Join-Path $testDir.FullName 'two.asc'
 $x=New-Object -ComObject Excel.Application
 $x.DisplayAlerts=$false
 try{
- $tool=$x.Workbooks.Open((Join-Path $dir 'SRAM Wafer Measurement.xlsm'))
+ $tool=$x.Workbooks.Open((Join-Path $dir $Workbook))
  $x.Visible=$true
  $tool.Worksheets('Config').Range('A5:D56').ClearContents()
  $tool.Worksheets('Config').Range('A5').Value2='110'

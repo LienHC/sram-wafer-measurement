@@ -1,0 +1,2 @@
+# VBA class imports require CRLF in the VERSION header.
+RecordStore.cls -text

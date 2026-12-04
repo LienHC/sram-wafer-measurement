@@ -1,16 +1,17 @@
-﻿$ErrorActionPreference='Stop'
+﻿param([string]$Workbook='SRAM Wafer Measurement.xlsm')
+$ErrorActionPreference='Stop'
 $dir=$PSScriptRoot
 function check($ok,$message) {if(!$ok){throw $message};Write-Output "PASS $message"}
 $testDir=New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString()))
 $x=New-Object -ComObject Excel.Application
 $x.DisplayAlerts=$false
 try{
- $tool=$x.Workbooks.Open((Join-Path $dir 'SRAM Wafer Measurement.xlsm'))
+ $tool=$x.Workbooks.Open((Join-Path $dir $Workbook))
  $x.Visible=$true
  $module=$tool.VBProject.VBComponents.Item('Measurement').CodeModule
  $wrapper=@'
 Public Function PaginationFixture(ByVal destination As String) As String
-    Dim rows As New Collection, book As Workbook, raw As Worksheet, i As Long, text As String
+    Dim rows As New RecordStore, book As Workbook, raw As Worksheet, i As Long, text As String
     On Error GoTo bad
     Set book = Workbooks.Add(xlWBATWorksheet)
     Set raw = book.Worksheets(1): raw.Name = "Records"

@@ -1,13 +1,13 @@
-# SRAM Wafer Measurement v2.0.4
+# SRAM Wafer Measurement v2.1.0
 
 從 SRAM ASC 依完整 TNO 匯入 CURRENT、FCNTD、VMIN。每次執行只產生一份 Excel 報表，所有選取的 LOT 與 wafer 資料集中在同一份活頁簿。
 
 ## 下載
 
-- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.0.4/SRAM_Wafer_Measurement_v2.0.4.xlsm)
-- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.0.4/Combined_LOT_Report_v2.0.4.xlsx)
-- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.0.4/SRAM_Wafer_Measurement_v2.0.4.zip)
-- [VBA 原始碼](Measurement.bas) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.1.0/SRAM_Wafer_Measurement_v2.1.0.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.1.0/Combined_LOT_Report_v2.1.0.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.1.0/SRAM_Wafer_Measurement_v2.1.0.zip)
+- [VBA 主模組](Measurement.bas) · [磁碟暫存類別](RecordStore.cls) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 設定與操作
 
@@ -62,3 +62,17 @@ Records 超過單張工作表的列數上限時，會自動建立 Records 2、Re
 [百萬筆分頁測試](Pagination-test-results.txt) 可由 check_pagination.ps1 重跑，測試超過實際 Excel 1,048,576 列的分頁邊界。
 
 多 LOT 分頁合併、來源連結與凍結測試見 [分頁整合測試](Pagination-integration-results.txt)。整合測試只在測試記憶體中縮小列數上限，正式工具使用 Excel 實際上限。
+
+
+## 大型 ASC 與記憶體
+
+原始解析紀錄及 Records 明細改用使用者 TEMP 目錄中的 Unicode 暫存檔逐筆處理。ASC 每次讀取 65,536 個字元，Records 每批寫入 2,000 列；wafer 明細與 Map 依最多約 20,000 個陣列元素分批寫入。單一 LOT 直接使用建立好的活頁簿，避免額外複製整份報表。
+
+成功及錯誤清理均會關閉並刪除這些暫存檔。暫存欄位保留數字、空白、Unicode、控制字元及超長原文，分頁及 Raw Continuation 仍適用。執行時需要 TEMP 磁碟空間。
+
+[記憶體比較結果](Memory-test-results.txt) 使用同一份約 79 MB ASC，與 v2.0.4 比較獨立 Excel 程序的峰值。[串流驗證](Streaming-test-results.txt) 包含跨批次晶粒與 Map、文字及數值完整性、正常及錯誤清理。[百萬筆驗證](Pagination-test-results.txt) 確認分頁能力。
+
+磁碟暫存會增加讀寫耗時。Excel 已建立的儲存格、格式、唯一晶粒及量測索引仍占記憶體；單筆極長 ASC 記錄仍須在記憶體中解析。此設計降低峰值，容量仍受 Excel 位元數、可用記憶體與磁碟空間影響。目前實測環境為 64 位元 Excel。
+
+
+本機 64 位元 Excel 的同一份 79,421,900 bytes 測試檔包含 77,493 筆量測。v2.0.4 峰值工作集 781.3 MiB、執行 30.1 秒；v2.1.0 峰值工作集 261.5 MiB、執行 50.0 秒，峰值降低 66.5%。這是本次測試結果，其他資料結構及電腦的容量與時間會不同。

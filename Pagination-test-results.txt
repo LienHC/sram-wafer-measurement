@@ -5,5 +5,5 @@ PASS boundary source identities remain contiguous without duplicates or omission
 PASS continuation page retains all columns heading and measured zero
 PASS oversized raw continuation points to correct paginated sheet and row
 PASS long raw text reconstructs exactly beyond the worksheet row limit
-Elapsed seconds: 50.3484161
-Report: C:\Users\dora9\AppData\Local\Temp\b39a0472-9d0a-4ac3-9f37-8f28bff8f033\pagination.xlsx
+Elapsed seconds: 340.1056142
+Report: C:\Users\dora9\AppData\Local\Temp\26080dd8-09e8-40d8-a7b5-2464bfc1b3a4\pagination.xlsx

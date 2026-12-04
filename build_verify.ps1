@@ -1,4 +1,5 @@
-﻿$ErrorActionPreference='Stop'
+﻿param([string]$OutputName='SRAM Wafer Measurement.xlsm')
+$ErrorActionPreference='Stop'
 $dir=$PSScriptRoot
 $x=New-Object -ComObject Excel.Application
 $x.Visible=$false
@@ -50,8 +51,12 @@ try {
  $sort.Font.Size=11
  $sort.Placement=2
  $sort.OnAction='SortOpenMaps'
+ $store=$b.VBProject.VBComponents.Add(2)
+ $store.Name='RecordStore'
+ $classCode=[IO.File]::ReadAllText((Join-Path $dir RecordStore.cls))
+ $store.CodeModule.AddFromString($classCode.Substring($classCode.IndexOf('Option Explicit')))
  $null=$b.VBProject.VBComponents.Import((Join-Path $dir Measurement.bas))
- $path=Join-Path $dir 'SRAM Wafer Measurement.xlsm'
+ $path=Join-Path $dir $OutputName
  $b.SaveAs($path,52)
  $b.Close($false)
  $b=$x.Workbooks.Open($path)

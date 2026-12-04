@@ -1,0 +1,14 @@
+Tested Office architecture: 64-bit
+PASS disk record store round-trips Unicode control characters long text empty fields and numeric values
+PASS 4500 unique chips import with bounded wafer arrays
+PASS wafer batch boundary preserves chip identity and value at record 1999
+PASS wafer batch boundary preserves chip identity and value at record 2000
+PASS wafer batch boundary preserves chip identity and value at record 2001
+PASS wafer batch boundary preserves chip identity and value at record 3999
+PASS wafer batch boundary preserves chip identity and value at record 4000
+PASS wafer batch boundary preserves chip identity and value at record 4001
+PASS wafer batch boundary preserves chip identity and value at record 4500
+PASS malformed input reports failure
+PASS disk stores cleaned after normal execution and parse failure
+PASS large map rectangle imports in bounded row bands
+PASS map values axes and blanks remain correct across bounded map bands

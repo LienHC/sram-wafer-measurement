@@ -1,0 +1,16 @@
+Fixture bytes: 79421900
+PASS v2.0.4 imported large fixture
+PASS v2.0.4 leaves no new record-spool files after completion
+PASS v2.0.4 preserved all records and measurement
+PASS v2.0.4 preserved long raw line exactly
+
+Version PeakWorkingSetMiB PeakPagedMiB Seconds
+------- ----------------- ------------ -------
+v2.0.4             781.30       770.30   30.10
+PASS v2.1.0 imported large fixture
+PASS v2.1.0 leaves no new record-spool files after completion
+PASS v2.1.0 preserved all records and measurement
+PASS v2.1.0 preserved long raw line exactly
+v2.1.0             261.50       237.50   50.00
+Peak working-set reduction percent: 66.5
+PASS streamed record storage lowers observed full-import peak memory

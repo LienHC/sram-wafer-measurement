@@ -1,3 +1,5 @@
+Historical v2.0.4 verification. For current v2.1.0 large-import verification and memory measurements, see Memory-test-results.txt.
+
 1 report / 1 files / 77493 source records / 0 skipped file-TNO pairs / Elapsed time: 00:00:35 (34.8 s)
 C:\Users\dora9\AppData\Local\Temp\ec715e45-ee75-4c0f-a770-d185ca503a8b\Wafer Report 20261204-163101-radD19A2
 PASS large input imports without 1004

@@ -1,5 +1,9 @@
 # ��������
 
+## v2.1.0
+
+Spool parsed records and audit rows to temporary Unicode disk stores. Bound wafer and map transfer arrays, stream ASC input with TextStream, release temporary stores on completion and failure, and reuse the single-LOT workbook instead of copying it. Include measured memory and integrity checks.
+
 ## v2.0.4
 
 Paginate Records across worksheet row limits with repeated headings. Enumerate records sequentially and write in bounded batches. Identify current table before range checks and link oversized raw text to its Records sheet and row.
