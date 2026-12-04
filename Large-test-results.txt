@@ -1,5 +1,5 @@
-1 report / 1 files / 77493 source records / 0 skipped file-TNO pairs / Elapsed time: 00:00:45 (45.3 s)
-C:\Users\dora9\AppData\Local\Temp\9c8e7cce-c139-47c4-a24a-6f16b0665c97\Wafer Report 20261204-161646-radF271E
+1 report / 1 files / 77493 source records / 0 skipped file-TNO pairs / Elapsed time: 00:00:35 (34.8 s)
+C:\Users\dora9\AppData\Local\Temp\ec715e45-ee75-4c0f-a770-d185ca503a8b\Wafer Report 20261204-163101-radD19A2
 PASS large input imports without 1004
 PASS one report for 77493 measurements
 PASS exactly 77494 Records rows by 10 columns saved and reopened
@@ -13,5 +13,5 @@ PASS source line TNO and measured zero preserved at Records row 77494
 PASS ordinary raw lines preserved byte-for-byte as ASCII text
 PASS 70000-character raw line reconstructed exactly from indexed continuation parts
 PASS measurement and CAT results preserved despite repeated source rows
-Elapsed test seconds: 46.9641116
-Report: C:\Users\dora9\AppData\Local\Temp\9c8e7cce-c139-47c4-a24a-6f16b0665c97\Wafer Report 20261204-161646-radF271E\FAX841_WT1_1pcs_TNOdata_20261204.xlsx
+Elapsed test seconds: 36.4858392
+Report: C:\Users\dora9\AppData\Local\Temp\ec715e45-ee75-4c0f-a770-d185ca503a8b\Wafer Report 20261204-163101-radD19A2\FAX841_WT1_1pcs_TNOdata_20261204.xlsx

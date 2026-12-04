@@ -1,0 +1,8 @@
+PASS test-only row limit injection applied
+PASS combined multi-LOT import succeeds when test row limit forces three Records pages
+PASS all source pages remain in one output file
+L01_#01|L02_#02|L01_T110 WT1|L02_T110 WT1|L01_Import Info|L02_Import Info|L01_Import Index|L02_Import Index|L01_Records|L01_Records 2|L01_Records 3|L02_Records|L01_Raw Continuation
+PASS integrated writer repeats headings on all pages and retains final partial page
+PASS raw continuation links updated after LOT prefixing
+PASS continuation page heading remains frozen after save and reopen
+PASS all Records pages and raw continuations sort after wafer and map pages

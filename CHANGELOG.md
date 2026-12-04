@@ -1,5 +1,9 @@
 # ��������
 
+## v2.0.4
+
+Paginate Records across worksheet row limits with repeated headings. Enumerate records sequentially and write in bounded batches. Identify current table before range checks and link oversized raw text to its Records sheet and row.
+
 ## v2.0.3
 
 Write Records in batches of 2,000 rows, preserve oversized raw text in indexed continuation rows, replace full raw-column AutoFit with bounded widths, and capture writeRows error context. Verified 77,494 by 10 Records cells and lossless reconstruction of a 70,000-character raw payload.

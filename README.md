@@ -1,12 +1,12 @@
-# SRAM Wafer Measurement v2.0.3
+# SRAM Wafer Measurement v2.0.4
 
 從 SRAM ASC 依完整 TNO 匯入 CURRENT、FCNTD、VMIN。每次執行只產生一份 Excel 報表，所有選取的 LOT 與 wafer 資料集中在同一份活頁簿。
 
 ## 下載
 
-- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.0.3/SRAM_Wafer_Measurement_v2.0.3.xlsm)
-- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.0.3/Combined_LOT_Report_v2.0.3.xlsx)
-- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.0.3/SRAM_Wafer_Measurement_v2.0.3.zip)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.0.4/SRAM_Wafer_Measurement_v2.0.4.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.0.4/Combined_LOT_Report_v2.0.4.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.0.4/SRAM_Wafer_Measurement_v2.0.4.zip)
 - [VBA 原始碼](Measurement.bas) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 設定與操作
@@ -55,3 +55,10 @@ Records 以每批 2,000 列寫入，每批釋放暫存陣列，原始資料欄�
 寫入失敗時的診斷會顯示 writeRows 的 VBA 行號、正在寫入的輸出列範圍與該批次的來源記錄。來源資訊代表準備寫入的批次內容，可配合 Records 列範圍核對。
 
 [大量測試結果](Large-test-results.txt) 驗證 77,494 列 × 10 欄、跨 2,000 列批次邊界，以及超過 70,000 字元的原文重建。可執行 check_large.ps1 重跑。實際設備 ASC 的原始錯誤原因仍需以新版重跑的結果確認。
+
+
+Records 超過單張工作表的列數上限時，會自動建立 Records 2、Records 3 等接續分頁，各頁保留欄頭。分頁仍在同一份報表內，記錄頁排在最後。Raw Continuation 增加 Records sheet 欄，與 Records row 一起指出原文對應位置。範圍檢查前會先更新目前的表名、總列數與工作表上限。
+
+[百萬筆分頁測試](Pagination-test-results.txt) 可由 check_pagination.ps1 重跑，測試超過實際 Excel 1,048,576 列的分頁邊界。
+
+多 LOT 分頁合併、來源連結與凍結測試見 [分頁整合測試](Pagination-integration-results.txt)。整合測試只在測試記憶體中縮小列數上限，正式工具使用 Excel 實際上限。
