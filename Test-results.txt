@@ -7,7 +7,7 @@ PASS 580.0MV saved as numeric 0.58 volts on wafer and map
 PASS LOT metadata sorted by wafer and WT
 PASS centered title and wafer measurements
 PASS two-wafer lot has exactly #01 and #25
-PASS wafer 01 and 25 mapped at opposite corners of 5 by 5 layout
+PASS wafer 01 and 25 mapped at adjacent compact maps
 PASS no Low or Mid controls
 PASS numeric TNO header with item name note
 PASS CATLST decoded separately by WT and chip
@@ -31,3 +31,13 @@ PASS TNO 110 alone selects all three raw measurements and excludes 1100
 PASS unrelated numeric fields ignored and mixed measurements have independent maps
 PASS six-character map title, chip borders and VMIN statuses
 PASS CAT starts in C and row 3 contains only current units
+PASS measured cell border mode Data
+PASS unmeasured cell border mode Data
+PASS one wafer produces one compact map
+PASS measured cell border mode All
+PASS unmeasured cell border mode All
+PASS one wafer produces one compact map
+PASS measured cell border mode None
+PASS unmeasured cell border mode None
+PASS one wafer produces one compact map
+PASS six measured wafers wrap after five with no spacer rows or columns

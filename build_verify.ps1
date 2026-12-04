@@ -25,6 +25,12 @@ try {
  $s.Range('A1:C1').Font.Size=16
  $s.Range('A4:C4').Interior.Color=5054999
  $s.Range('A4:C4').Font.Color=16777215
+ $s.Range('D4').Value2='Map borders'
+ $s.Range('D5:D7').Value2='Data'
+ $s.Columns.Item(4).ColumnWidth=18
+ $s.Range('D4').Interior.Color=5054999
+ $s.Range('D4').Font.Color=16777215
+ $s.Range('D5:D1000').Validation.Add(3,1,1,'Data,All,None')
  $s.Range('A:B').ColumnWidth=16
  $s.Columns.Item(3).ColumnWidth=120
  $s.Range('A5:C7').Font.Color=10444800

@@ -30,7 +30,7 @@ Private Function integerKey(ByVal s As String) As String
     integerKey = CStr(CLng(s))
 End Function
 Private Function configuration() As Object
-    Dim d As Object, sh As Worksheet, r As Long, k As String, u As String, nm As String
+    Dim d As Object, sh As Worksheet, r As Long, k As String, u As String, nm As String, borderMode As String
     Set d = dict(): Set sh = ThisWorkbook.Worksheets("Config")
     For r = 5 To sh.Cells(sh.Rows.Count, 1).End(xlUp).Row
         location = "Config row " & r
@@ -38,6 +38,9 @@ Private Function configuration() As Object
             k = integerKey(Trim$(CStr(sh.Cells(r, 1).Value2)))
             u = UCase$(Trim$(sh.Cells(r, 2).Value2))
             nm = Trim$(sh.Cells(r, 3).Value2)
+            borderMode = UCase$(Trim$(sh.Cells(r, 4).Value2))
+            If borderMode = "" Then borderMode = "DATA"
+            If borderMode <> "DATA" And borderMode <> "ALL" And borderMode <> "NONE" Then fail "Map borders must be Data, All or None"
             Dim prior As Variant
             If d.Exists(k) Then
                 prior = d(k)
@@ -51,7 +54,7 @@ Private Function configuration() As Object
                 End If
                 d(k) = prior
             Else
-                d.Add k, Array(u, nm, r, 0)
+                d.Add k, Array(u, nm, r, 0, borderMode)
             End If
         End If
     Next
@@ -362,19 +365,29 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
         sh.UsedRange.ColumnWidth = 14
 nextWafer:
     Next
+    Dim mapWafers As Object, mapCount As Long, mapColumns As Long, slot As Long
     For Each series In columns.Keys
+            Set mapWafers = dict()
+            For Each k In chips.Keys
+                entry = chips(k)
+                If values.Exists(k & "|" & series) Then mapWafers(CStr(entry(0))) = True
+            Next
+            mapCount = mapWafers.Count
+            mapColumns = Application.Min(5, mapCount): slot = 0
             parts = Split(series, "|"): phase = CLng(parts(0)): t = parts(1): kind = parts(2)
             a = cfg(t): unit = present(series): mapName = "T" & t & " WT" & phase
             If multiplicity(phase & "|" & t) > 1 Then mapName = mapName & " " & kind
             Set mp = sheet(b, mapName)
-            mp.Cells(1, 1).Resize(1, 5 * (width + 2) - 1).Merge
+            mp.Cells(1, 1).Resize(1, mapColumns * (width + 1)).Merge
             headerBand mp.Range("A1").MergeArea
             mp.Rows(1).RowHeight = 32
             mp.Range("A1").Font.Size = 16
             mp.Range("A1").Value2 = Left$(lot, 6) & " / " & a(1) & " / " & mp.Name & IIf(unit = "", "", " [" & unit & "]")
             indices.Add Array(phase, CLng(t), kind, unit, a(1), columns(series), mp.Name)
             For w = 1 To 25
-                row = 4 + ((w - 1) \ 5) * (height + 3): col = 1 + ((w - 1) Mod 5) * (width + 2)
+                If Not mapWafers.Exists(CStr(w)) Then GoTo nextMapWafer
+                row = 4 + (slot \ mapColumns) * (height + 2): col = 1 + (slot Mod mapColumns) * (width + 1)
+                slot = slot + 1
                 mp.Cells(row, col).Resize(1, width + 1).Merge
                 headerBand mp.Cells(row, col).MergeArea
                 mp.Cells(row, col).Value2 = "#" & Format$(w, "00")
@@ -389,13 +402,27 @@ nextWafer:
                     End If
                 Next
                 mp.Cells(row + 1, col).Resize(height + 1, width + 1).Value2 = body
+                If a(4) = "ALL" Then
                 With mp.Cells(row + 1, col).Resize(height + 1, width + 1).Borders
                     .LineStyle = xlContinuous: .Weight = xlThin: .Color = RGB(181, 195, 208)
                 End With
+                End If
+                If a(4) = "DATA" Then
+                    For Each k In chips.Keys
+                        entry = chips(k)
+                        If entry(0) = w And values.Exists(k & "|" & series) Then
+                            With mp.Cells(row + 2 + ymax - entry(2), col + 1 + entry(1) - xmin).Borders
+                                .LineStyle = xlContinuous: .Weight = xlThin: .Color = RGB(181, 195, 208)
+                            End With
+                        End If
+                    Next
+                End If
                 mp.Cells(row + 1, col).Resize(1, width + 1).Interior.Color = RGB(221, 235, 247)
                 mp.Cells(row + 1, col).Resize(height + 1, 1).Interior.Color = RGB(221, 235, 247)
                 scaleCells mp.Cells(row + 2, col + 1).Resize(height, width), kind = "VMIN", kind = "CURRENT"
+nextMapWafer:
             Next
+            mp.Activate: b.Windows(1).DisplayGridlines = False
     Next
     info.Range("A4:E" & (3 + metadata.Count)).NumberFormat = "@": raw.Columns("I").NumberFormat = "@"
     writeRows info, metadata, 4, 5: writeRows ix, indices, 1, 7: writeRows raw, audit, 1, 10

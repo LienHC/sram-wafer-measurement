@@ -1,5 +1,9 @@
 # ��������
 
+## v1.6.0
+
+Compact observed-wafer maps with no spacer cells and configurable Data, All or None borders per TNO.
+
 ## v1.5.0
 
 Compact wafer headers, CAT columns starting in C, six-character map titles, explicit chip borders, and VMIN status labels.

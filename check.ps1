@@ -19,7 +19,7 @@ try {
  check ($info.Range('A1').HorizontalAlignment -eq -4108 -and $s.Range('E5').HorizontalAlignment -eq -4108 -and $info.Range('A1').MergeCells) 'centered title and wafer measurements'
  check ((@($a.Worksheets | Where-Object Name -like '#*' | ForEach-Object Name) -join ',') -eq '#01,#25') 'two-wafer lot has exactly #01 and #25'
  $m=$a.Worksheets('T500 WT1')
- check ($m.Range('B6').Value2 -eq 12 -and $m.Range('Z26').Value2 -eq 12) 'wafer 01 and 25 mapped at opposite corners of 5 by 5 layout'
+ check ($m.Range('B6').Value2 -eq 12 -and $m.Range('G6').Value2 -eq 12) 'wafer 01 and 25 mapped at adjacent compact maps'
  check ($null -eq $s.Range('B2').Value2 -and $null -eq $m.Range('D2').Value2) 'no Low or Mid controls'
  check ($s.Range('E4').Value2 -eq 500 -and $s.Range('E4').Comment.Text() -eq 'ISB example') 'numeric TNO header with item name note'
  check ($s.Range('C5').Value2 -eq 2 -and $s.Range('D5').Value2 -eq 3 -and $null -eq $s.Range('C6').Value2) 'CATLST decoded separately by WT and chip'
@@ -28,7 +28,7 @@ try {
  check ((@($a.Worksheets | Where-Object Name -like '#*' | ForEach-Object Name) -join ',') -eq '#01') 'single-wafer lot has exactly #01' 
  $a.Close($false)
  $s=$b.Worksheets('Config')
- check ($s.Range('A4').Text -eq 'TNO' -and $s.Range('B4').Text -eq 'Unit' -and $s.Range('C4').Text -eq 'Item name' -and $s.Range('D4').Text -eq '' -and $s.Columns.Item(3).ColumnWidth -eq 120) 'three-column Config with Item name width 120'
+ check ($s.Range('A4').Text -eq 'TNO' -and $s.Range('B4').Text -eq 'Unit' -and $s.Range('C4').Text -eq 'Item name' -and $s.Range('D4').Text -eq 'Map borders' -and $s.Columns.Item(3).ColumnWidth -eq 120) 'three-column Config with Item name width 120'
  $btn=$s.Buttons().Item(1)
  check ($btn.Top -ge $s.Range('A3').Top -and ($btn.Top+$btn.Height) -le $s.Range('A4').Top -and $btn.OnAction -like '*ImportAndAnalyze') 'bound import button fits above the table'
  $s.Cells.Item(5,2)='mA'
@@ -88,7 +88,7 @@ try {
  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$path,$tempdir.FullName)
  check ($result.Contains('TNO 500: conflicting CURRENT units in Config rows 5 and 56')) 'incompatible definitions identify the original row'
 
- $s.Range('A5:C56').ClearContents()
+ $s.Range('A5:D56').ClearContents()
  $s.Range('A5').Value2='110'
  $raw110=Join-Path $tempdir.FullName '110.asc'
  [IO.File]::WriteAllText($raw110,"LOT=FAX841TEST WNO=1 STEP=1`nTNO= 1100 X=1 Y=1 CURRENT= 999 UA`nTNO= 110 X=1 Y=1 OTHER=456 CURRENT=0.1 MA FCNTD: 0 VMIN= -99.99V`nX=2 Y=1 VMIN=99990 mV VDD=0.8`nRESULT=123")
@@ -103,4 +103,34 @@ try {
  check ($w.Range('C4').Text -eq 'CAT' -and $w.Range('D3').Text -eq 'uA' -and $w.Range('E3').Text -eq '' -and $w.Range('F3').Text -eq '') 'CAT starts in C and row 3 contains only current units'
  $a.Close($false)
 
+ $s.Range('A5:D56').ClearContents()
+ $s.Range('A5').Value2='502'
+ foreach($mode in @('Data','All','None')) {
+  $s.Range('D5').Value2=$mode
+  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$path,$tempdir.FullName)
+  $out=($result -split "\r?\n")[-1]
+  $a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*.xlsx').FullName)
+  $m=$a.Worksheets('T502 WT1')
+  $expected=if($mode -eq 'None') {-4142} else {1}
+  check ($m.Range('E7').Borders.Item(10).LineStyle -eq $expected) ("measured cell border mode "+$mode)
+  $expected=if($mode -eq 'All') {1} else {-4142}
+  check ($m.Range('D6').Borders.Item(8).LineStyle -eq $expected) ("unmeasured cell border mode "+$mode)
+  check ($m.UsedRange.Columns.Count -eq 5 -and $m.UsedRange.Rows.Count -eq 7) 'one wafer produces one compact map'
+  $a.Close($false)
+ }
+ $paths=@()
+ for($wno=1;$wno -le 6;$wno++){
+  $f=Join-Path $tempdir.FullName ("wafer"+$wno+".asc")
+  [IO.File]::WriteAllText($f,$src.Replace('WNO=01',('WNO='+$wno)))
+  $paths+=$f
+ }
+ $result=$x.Run("'"+$b.Name+"'!VerifyBatch",($paths -join '|'),$tempdir.FullName)
+ $out=($result -split "\r?\n")[-1]
+ $a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*.xlsx').FullName)
+ $m=$a.Worksheets('T502 WT1')
+ check ($m.Range('U4').Text -eq '#05' -and $m.Range('A8').Text -eq '#06' -and $m.UsedRange.Columns.Count -eq 25 -and $m.UsedRange.Rows.Count -eq 11) 'six measured wafers wrap after five with no spacer rows or columns'
+ $a.Close($false)
+
 } finally {if ($b) {$b.Close($false)}; $x.Quit()}
+
+
