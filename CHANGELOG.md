@@ -1,5 +1,9 @@
 # ��������
 
+## v1.5.0
+
+Compact wafer headers, CAT columns starting in C, six-character map titles, explicit chip borders, and VMIN status labels.
+
 ## v1.4.1
 
 Normalize VMIN millivolt inputs to numeric volts, including attached MV suffixes.

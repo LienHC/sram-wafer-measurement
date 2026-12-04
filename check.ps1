@@ -8,21 +8,21 @@ try {
  $b=$x.Workbooks.Open((Join-Path $dir 'SRAM Wafer Measurement.xlsm'))
  $a=$x.Workbooks.Open((Get-ChildItem $output -Filter '*DEMO.A.xlsx').FullName)
  $s=$a.Worksheets('#01')
- check ($s.Range('C5').Value2 -eq 12) '0.012 mA and 12 uA merge to 12 uA'
- check ($s.Range('D5').Value2 -eq 0 -and $null -eq $s.Range('C6').Value2) 'measured zero differs from missing chip measurement'
- check ($s.Range('E5').Value2 -eq 99.99 -and $s.Range('E6').Value2 -eq -99.99 -and $s.Range('E7').Value2 -eq 0.58) 'direct non-DC scalar and both sentinels'
- check ($s.Range('E5').DisplayFormat.Interior.Color -eq 16247773 -and $s.Range('E6').DisplayFormat.Interior.Color -eq 14277081) 'sentinel fills are light blue and gray'
+ check ($s.Range('E5').Value2 -eq 12) '0.012 mA and 12 uA merge to 12 uA'
+ check ($s.Range('F5').Value2 -eq 0 -and $null -eq $s.Range('E6').Value2) 'measured zero differs from missing chip measurement'
+ check ($s.Range('G5').Value2 -eq 'Pass' -and $s.Range('G6').Value2 -eq '-' -and $s.Range('G7').Value2 -eq 0.58) 'direct non-DC scalar and both sentinels'
+ check ($s.Range('G5').DisplayFormat.Interior.Color -eq 16247773 -and $s.Range('G6').DisplayFormat.Interior.Color -eq 14277081) 'sentinel fills are light blue and gray'
  check ($a.Worksheets('Records').UsedRange.Rows.Count -eq 19) 'all 18 raw occurrences including duplicates retained; TNO 5000 excluded'
- check ($s.Range('E7').Text -eq '0.58 V' -and $a.Worksheets('T502 WT1').Range('E7').Value2 -eq 0.58) '580.0MV saved as numeric 0.58 volts on wafer and map'
+ check ($s.Range('G7').Text -eq '0.58' -and $a.Worksheets('T502 WT1').Range('E7').Value2 -eq 0.58) '580.0MV saved as numeric 0.58 volts on wafer and map'
  $info=$a.Worksheets('Import Info')
  check ($info.Range('C5').Value2 -eq 'WTT2' -and $info.Range('B6').Value2 -eq 'WT2' -and $info.Range('A7').Value2 -eq '#25') 'LOT metadata sorted by wafer and WT'
- check ($info.Range('A1').HorizontalAlignment -eq -4108 -and $s.Range('C5').HorizontalAlignment -eq -4108 -and $info.Range('A1').MergeCells) 'centered title and wafer measurements'
+ check ($info.Range('A1').HorizontalAlignment -eq -4108 -and $s.Range('E5').HorizontalAlignment -eq -4108 -and $info.Range('A1').MergeCells) 'centered title and wafer measurements'
  check ((@($a.Worksheets | Where-Object Name -like '#*' | ForEach-Object Name) -join ',') -eq '#01,#25') 'two-wafer lot has exactly #01 and #25'
  $m=$a.Worksheets('T500 WT1')
  check ($m.Range('B6').Value2 -eq 12 -and $m.Range('Z26').Value2 -eq 12) 'wafer 01 and 25 mapped at opposite corners of 5 by 5 layout'
  check ($null -eq $s.Range('B2').Value2 -and $null -eq $m.Range('D2').Value2) 'no Low or Mid controls'
- check ($s.Range('C4').Value2 -eq 500 -and $s.Range('C4').Comment.Text() -eq 'ISB example') 'numeric TNO header with item name note'
- check ($s.Range('I5').Value2 -eq 2 -and $s.Range('J5').Value2 -eq 3 -and $null -eq $s.Range('I6').Value2) 'CATLST decoded separately by WT and chip'
+ check ($s.Range('E4').Value2 -eq 500 -and $s.Range('E4').Comment.Text() -eq 'ISB example') 'numeric TNO header with item name note'
+ check ($s.Range('C5').Value2 -eq 2 -and $s.Range('D5').Value2 -eq 3 -and $null -eq $s.Range('C6').Value2) 'CATLST decoded separately by WT and chip'
  $a.Close($false)
  $a=$x.Workbooks.Open((Get-ChildItem $output -Filter '*DEMO.B.xlsx').FullName)
  check ((@($a.Worksheets | Where-Object Name -like '#*' | ForEach-Object Name) -join ',') -eq '#01') 'single-wafer lot has exactly #01' 
@@ -36,7 +36,7 @@ try {
  $path=Join-Path $dir 'examples/01.asc'
  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$path,$tempdir.FullName)
  $a=$x.Workbooks.Open((Get-ChildItem $tempdir.FullName -Recurse -Filter '*.xlsx').FullName)
- check ($a.Worksheets('#01').Range('C5').Value2 -eq 0.012) 'editable Config changes unit to mA'
+ check ($a.Worksheets('#01').Range('D5').Value2 -eq 0.012) 'editable Config changes unit to mA'
  $a.Close($false)
  $src=[IO.File]::ReadAllText($path)
  $bad=Join-Path $tempdir.FullName 'bad.asc'
@@ -55,7 +55,7 @@ try {
  check ($result.Contains('4 skipped file-TNO pairs')) 'mixed batch reports four skipped pairs'
  $out=($result -split "\r?\n")[-1]
  $a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*DEMO.A.xlsx').FullName)
- check ($a.Worksheets('Import Warnings').Range('D2').Value2 -eq 501 -and $a.Worksheets('#01').Range('D5').Value2 -eq 99.99 -and $a.Worksheets('Import Index').Range('F3').Value2 -eq 4) 'missing TNO skipped; later Vmin data and index shift together'
+ check ($a.Worksheets('Import Warnings').Range('D2').Value2 -eq 501 -and $a.Worksheets('#01').Range('E5').Value2 -eq 'Pass' -and $a.Worksheets('Import Index').Range('F3').Value2 -eq 5) 'missing TNO skipped; later Vmin data and index shift together'
  check (@($a.Worksheets | Where-Object Name -eq 'T501 WT1').Count -eq 0) 'missing TNO has no empty map'
  $a.Close($false)
  $a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*EMPTY.xlsx').FullName)
@@ -64,7 +64,7 @@ try {
  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",("$partial|"+(Join-Path $dir 'examples/25.asc')),$tempdir.FullName)
  $out=($result -split "\r?\n")[-1]
  $a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*.xlsx').FullName)
- check ($null -eq $a.Worksheets('#01').Range('D5').Value2 -and $null -ne $a.Worksheets('#25').Range('D5').Value2 -and $a.Worksheets('#25').Range('D5').Value2 -eq 0) 'same TNO missing on one wafer remains blank while measured zero survives on another'
+ check ($null -eq $a.Worksheets('#01').Range('E5').Value2 -and $null -ne $a.Worksheets('#25').Range('E5').Value2 -and $a.Worksheets('#25').Range('E5').Value2 -eq 0) 'same TNO missing on one wafer remains blank while measured zero survives on another'
  $a.Close($false)
 
  $s.Range('A56').Value2='501'
@@ -72,13 +72,13 @@ try {
  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$path,$tempdir.FullName)
  $out=($result -split "\r?\n")[-1]
  $a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*.xlsx').FullName)
- check ($a.Worksheets('Import Index').UsedRange.Rows.Count -eq 4 -and $null -eq $a.Worksheets('#01').Range('D4').Comment -and $a.Worksheets('#01').Range('D4').Value2 -eq 501) 'row 56 duplicate with optional blank names keeps one numeric TNO'
+ check ($a.Worksheets('Import Index').UsedRange.Rows.Count -eq 4 -and $null -eq $a.Worksheets('#01').Range('E4').Comment -and $a.Worksheets('#01').Range('E4').Value2 -eq 501) 'row 56 duplicate with optional blank names keeps one numeric TNO'
  $a.Close($false)
  $s.Range('C56').Value2='Named at row 56'
  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$path,$tempdir.FullName)
  $out=($result -split "\r?\n")[-1]
  $a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*.xlsx').FullName)
- check ($a.Worksheets('#01').Range('D4').Comment.Text() -eq 'Named at row 56') 'compatible duplicate supplies missing item name'
+ check ($a.Worksheets('#01').Range('E4').Comment.Text() -eq 'Named at row 56') 'compatible duplicate supplies missing item name'
  $a.Close($false)
  $s.Range('C6').Value2='Different name'
  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$path,$tempdir.FullName)
@@ -91,13 +91,16 @@ try {
  $s.Range('A5:C56').ClearContents()
  $s.Range('A5').Value2='110'
  $raw110=Join-Path $tempdir.FullName '110.asc'
- [IO.File]::WriteAllText($raw110,"LOT=CHECK WNO=1 STEP=1`nTNO= 1100 X=1 Y=1 CURRENT= 999 UA`nTNO= 110 X=1 Y=1 OTHER=456 CURRENT=0.1 MA FCNTD: 0 VMIN= -99.99V`nX=2 Y=1 VMIN=99990 mV VDD=0.8`nRESULT=123")
+ [IO.File]::WriteAllText($raw110,"LOT=FAX841TEST WNO=1 STEP=1`nTNO= 1100 X=1 Y=1 CURRENT= 999 UA`nTNO= 110 X=1 Y=1 OTHER=456 CURRENT=0.1 MA FCNTD: 0 VMIN= -99.99V`nX=2 Y=1 VMIN=99990 mV VDD=0.8`nRESULT=123")
  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$raw110,$tempdir.FullName)
  $out=($result -split "\r?\n")[-1]
  $a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*.xlsx').FullName)
  $w=$a.Worksheets('#01')
- check ($w.Range('C5').Value2 -eq 100 -and $w.Range('D5').Value2 -eq 0 -and $w.Range('E5').Value2 -eq -99.99 -and $w.Range('E6').Value2 -eq 99.99) 'TNO 110 alone selects all three raw measurements and excludes 1100'
+ check ($w.Range('D5').Value2 -eq 100 -and $w.Range('E5').Value2 -eq 0 -and $w.Range('F5').Value2 -eq '-' -and $w.Range('F6').Value2 -eq 'Pass') 'TNO 110 alone selects all three raw measurements and excludes 1100'
  check ($a.Worksheets('Records').UsedRange.Rows.Count -eq 5 -and $a.Worksheets('T110 WT1 VMIN').Name -eq 'T110 WT1 VMIN') 'unrelated numeric fields ignored and mixed measurements have independent maps'
+ $map=$a.Worksheets('T110 WT1 VMIN')
+ check ($map.Range('A1').Text.StartsWith('FAX841 /') -and $map.Range('B6').Borders.Item(7).LineStyle -eq 1 -and $map.Range('B6').Text -eq '-' -and $map.Range('C6').Text -eq 'Pass') 'six-character map title, chip borders and VMIN statuses'
+ check ($w.Range('C4').Text -eq 'CAT' -and $w.Range('D3').Text -eq 'uA' -and $w.Range('E3').Text -eq '' -and $w.Range('F3').Text -eq '') 'CAT starts in C and row 3 contains only current units'
  $a.Close($false)
 
 } finally {if ($b) {$b.Close($false)}; $x.Quit()}

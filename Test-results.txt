@@ -29,3 +29,5 @@ PASS different descriptions never block import
 PASS incompatible definitions identify the original row
 PASS TNO 110 alone selects all three raw measurements and excludes 1100
 PASS unrelated numeric fields ignored and mixed measurements have independent maps
+PASS six-character map title, chip borders and VMIN statuses
+PASS CAT starts in C and row 3 contains only current units

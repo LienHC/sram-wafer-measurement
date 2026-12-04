@@ -208,10 +208,10 @@ Private Sub scaleCells(r As Range, ByVal specials As Boolean, Optional ByVal map
     Dim c As FormatCondition, sc As ColorScale
 
     If specials Then
-        r.NumberFormat = "General"" V"""
-        Set c = r.FormatConditions.Add(xlCellValue, xlEqual, "=-99.99")
+        r.NumberFormat = "General"
+        Set c = r.FormatConditions.Add(xlCellValue, xlEqual, "=""-""")
         c.Interior.Color = RGB(217, 217, 217): c.StopIfTrue = True
-        Set c = r.FormatConditions.Add(xlCellValue, xlEqual, "=99.99")
+        Set c = r.FormatConditions.Add(xlCellValue, xlEqual, "=""Pass""")
         c.Interior.Color = RGB(221, 235, 247): c.StopIfTrue = True
     End If
     If mapScale Then
@@ -221,6 +221,13 @@ Private Sub scaleCells(r As Range, ByVal specials As Boolean, Optional ByVal map
         sc.SetLastPriority
     End If
 End Sub
+Private Function displayValue(ByVal value As Double, ByVal kind As String) As Variant
+    displayValue = value
+    If kind = "VMIN" Then
+        If value = -99.99 Then displayValue = "-"
+        If value = 99.99 Then displayValue = "Pass"
+    End If
+End Function
 Private Sub headerBand(r As Range)
     r.Interior.Color = RGB(23, 50, 77)
     r.Font.Color = vbWhite: r.Font.Bold = True: r.RowHeight = 26
@@ -288,7 +295,7 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
         For Each t In cfg.Keys
             For Each kind In Array("CURRENT", "FCNTD", "VMIN")
                 key = phase & "|" & t & "|" & kind
-                If present.Exists(key) Then columns.Add key, columns.Count + 3
+                If present.Exists(key) Then columns.Add key, columns.Count + nwt + 3
             Next
         Next
     Next
@@ -314,20 +321,21 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
         Set sh = sheet(b, "#" & Format$(w, "00"))
         sh.Cells(1, 1).Resize(1, 2 + columns.Count + nwt).Merge
         headerBand sh.Cells(1, 1).MergeArea
-        sh.Range("A1").Value2 = lot & " / " & sh.Name
+        sh.Range("A1").Value2 = Left$(lot, 6) & " / " & sh.Name
         sh.Range("A4:B4").Value2 = Array("X", "Y")
         If count Then ReDim body(1 To count, 1 To 2 + columns.Count + nwt)
         For Each series In columns.Keys
             parts = Split(series, "|"): t = parts(1): kind = parts(2)
             a = cfg(t): col = columns(series): unit = present(series)
-            sh.Cells(3, col).Value2 = "WT" & parts(0) & " " & kind & IIf(unit = "", "", " [" & unit & "]")
+            sh.Cells(2, col).Value2 = "WT" & parts(0) & " " & kind
+            If kind = "CURRENT" Then sh.Cells(3, col).Value2 = unit
             sh.Cells(4, col).Value2 = CLng(t)
             If Len(a(1)) Then sh.Cells(4, col).AddComment CStr(a(1))
             If kind = "VMIN" Then scaleCells sh.Cells(5, col).Resize(count), True
         Next
         For phase = 1 To nwt
-            sh.Cells(3, 2 + columns.Count + phase).Value2 = "WT" & phase
-            sh.Cells(4, 2 + columns.Count + phase).Value2 = "CAT"
+            sh.Cells(2, 2 + phase).Value2 = "WT" & phase
+            sh.Cells(4, 2 + phase).Value2 = "CAT"
         Next
         rr = 0
         For Each k In chips.Keys
@@ -338,12 +346,12 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
                     f = files(CLng(id))
                     If f(2) = w Then
                         Dim xy As String: xy = entry(1) & "|" & entry(2)
-                        If f(5).Exists(xy) Then body(rr, 2 + columns.Count + phases(id)) = f(5)(xy)
+                        If f(5).Exists(xy) Then body(rr, 2 + phases(id)) = f(5)(xy)
                     End If
                 Next
                 For Each series In columns.Keys
                     key = k & "|" & series
-                    If values.Exists(key) Then body(rr, columns(series)) = values(key)
+                    If values.Exists(key) Then body(rr, columns(series)) = displayValue(values(key), Split(series, "|")(2))
                 Next
             End If
         Next
@@ -359,10 +367,16 @@ nextWafer:
             a = cfg(t): unit = present(series): mapName = "T" & t & " WT" & phase
             If multiplicity(phase & "|" & t) > 1 Then mapName = mapName & " " & kind
             Set mp = sheet(b, mapName)
-            mp.Range("A1").Value2 = lot & " / " & a(1) & " / " & mp.Name & IIf(unit = "", "", " [" & unit & "]")
+            mp.Cells(1, 1).Resize(1, 5 * (width + 2) - 1).Merge
+            headerBand mp.Range("A1").MergeArea
+            mp.Rows(1).RowHeight = 32
+            mp.Range("A1").Font.Size = 16
+            mp.Range("A1").Value2 = Left$(lot, 6) & " / " & a(1) & " / " & mp.Name & IIf(unit = "", "", " [" & unit & "]")
             indices.Add Array(phase, CLng(t), kind, unit, a(1), columns(series), mp.Name)
             For w = 1 To 25
                 row = 4 + ((w - 1) \ 5) * (height + 3): col = 1 + ((w - 1) Mod 5) * (width + 2)
+                mp.Cells(row, col).Resize(1, width + 1).Merge
+                headerBand mp.Cells(row, col).MergeArea
                 mp.Cells(row, col).Value2 = "#" & Format$(w, "00")
                 ReDim body(1 To height + 1, 1 To width + 1)
                 For i = 1 To width: body(1, i + 1) = xmin + i - 1: Next
@@ -371,10 +385,15 @@ nextWafer:
                     entry = chips(k)
                     If entry(0) = w Then
                         key = k & "|" & series
-                        If values.Exists(key) Then body(ymax - entry(2) + 2, entry(1) - xmin + 2) = values(key)
+                        If values.Exists(key) Then body(ymax - entry(2) + 2, entry(1) - xmin + 2) = displayValue(values(key), kind)
                     End If
                 Next
                 mp.Cells(row + 1, col).Resize(height + 1, width + 1).Value2 = body
+                With mp.Cells(row + 1, col).Resize(height + 1, width + 1).Borders
+                    .LineStyle = xlContinuous: .Weight = xlThin: .Color = RGB(181, 195, 208)
+                End With
+                mp.Cells(row + 1, col).Resize(1, width + 1).Interior.Color = RGB(221, 235, 247)
+                mp.Cells(row + 1, col).Resize(height + 1, 1).Interior.Color = RGB(221, 235, 247)
                 scaleCells mp.Cells(row + 2, col + 1).Resize(height, width), kind = "VMIN", kind = "CURRENT"
             Next
     Next
