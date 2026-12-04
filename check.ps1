@@ -6,7 +6,7 @@ $x=New-Object -ComObject Excel.Application
 $x.DisplayAlerts=$false
 try {
  $b=$x.Workbooks.Open((Join-Path $dir 'SRAM Wafer Measurement.xlsm'))
- $a=$x.Workbooks.Open((Get-ChildItem $output -Filter '*DEMO.A.xlsx').FullName)
+ $a=$x.Workbooks.Open((Get-ChildItem $output -Filter 'DEMO.A_*.xlsx').FullName)
  $s=$a.Worksheets('#01')
  check ($s.Range('E5').Value2 -eq 12) '0.012 mA and 12 uA merge to 12 uA'
  check ($s.Range('F5').Value2 -eq 0 -and $null -eq $s.Range('E6').Value2) 'measured zero differs from missing chip measurement'
@@ -24,7 +24,7 @@ try {
  check ($s.Range('E4').Value2 -eq 500 -and $s.Range('E4').Comment.Text() -eq 'ISB example') 'numeric TNO header with item name note'
  check ($s.Range('C5').Value2 -eq 2 -and $s.Range('D5').Value2 -eq 3 -and $null -eq $s.Range('C6').Value2) 'CATLST decoded separately by WT and chip'
  $a.Close($false)
- $a=$x.Workbooks.Open((Get-ChildItem $output -Filter '*DEMO.B.xlsx').FullName)
+ $a=$x.Workbooks.Open((Get-ChildItem $output -Filter 'DEMO.B_*.xlsx').FullName)
  check ((@($a.Worksheets | Where-Object Name -like '#*' | ForEach-Object Name) -join ',') -eq '#01') 'single-wafer lot has exactly #01' 
  $a.Close($false)
  $s=$b.Worksheets('Config')
@@ -54,11 +54,11 @@ try {
  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",("$partial|$empty"),$tempdir.FullName)
  check ($result.Contains('4 skipped file-TNO pairs')) 'mixed batch reports four skipped pairs'
  $out=($result -split "\r?\n")[-1]
- $a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*DEMO.A.xlsx').FullName)
+ $a=$x.Workbooks.Open((Get-ChildItem $out -Filter 'DEMO.A_*.xlsx').FullName)
  check ($a.Worksheets('Import Warnings').Range('D2').Value2 -eq 501 -and $a.Worksheets('#01').Range('E5').Value2 -eq 'Pass' -and $a.Worksheets('Import Index').Range('F3').Value2 -eq 5) 'missing TNO skipped; later Vmin data and index shift together'
  check (@($a.Worksheets | Where-Object Name -eq 'T501 WT1').Count -eq 0) 'missing TNO has no empty map'
  $a.Close($false)
- $a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*EMPTY.xlsx').FullName)
+ $a=$x.Workbooks.Open((Get-ChildItem $out -Filter 'EMPTY_*.xlsx').FullName)
  check ($a.Worksheets.Count -eq 4 -and $a.Worksheets('Import Warnings').UsedRange.Rows.Count -eq 4 -and $a.Worksheets('Import Info').Range('A5').Value2 -eq '#25') 'zero-match lot retains file metadata and warnings only alongside empty index and records'
  $a.Close($false)
  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",("$partial|"+(Join-Path $dir 'examples/25.asc')),$tempdir.FullName)
@@ -151,6 +151,19 @@ try {
  $a.Close($false)
  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",(Join-Path $tempdir.FullName 'missing.asc'),$tempdir.FullName)
  check ($result.StartsWith('ERROR') -and $x.StatusBar -eq 'Original status' -and !$x.DisplayStatusBar) 'failure restores status bar and releases import guard'
+
+ $s.Range('A5:D56').ClearContents()
+ $s.Range('A5').Value2='502'
+ $files=@((Join-Path $dir 'examples/01.asc'),(Join-Path $dir 'examples/01_step30.asc'),(Join-Path $dir 'examples/25.asc'),(Join-Path $dir 'examples/lotB.asc'))
+ $result=$x.Run("'"+$b.Name+"'!VerifyBatch",($files -join '|'),$tempdir.FullName,$true)
+ $out=($result -split "\r?\n")[-1]
+ $today=Get-Date -Format yyyyMMdd
+ $nameA="DEMO.A_WT1-WT2_2pcs_TNOdata_"+$today+".xlsx"
+ $nameB="DEMO.B_WT1_1pcs_TNOdata_"+$today+".xlsx"
+ check ((Test-Path (Join-Path $out $nameA)) -and (Test-Path (Join-Path $out $nameB))) 'filenames include full lot, observed WT range, unique measured wafer count and current date'
+ $opened=@($x.Workbooks | Where-Object {$_.Path -eq $out})
+ check (($opened.Count -eq 2) -and (($opened | ForEach-Object Name) -contains $nameA)) 'both completed LOT reports automatically open from final destination'
+ foreach($report in $opened) {$report.Close($false)}
 
 } finally {if ($b) {$b.Close($false)}; $x.Quit()}
 

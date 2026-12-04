@@ -46,3 +46,5 @@ PASS numeric TNO and WT sort places metadata last
 PASS completion includes elapsed time and restores original status bar
 PASS generated workbook opens on wafer data with log tabs last
 PASS failure restores status bar and releases import guard
+PASS filenames include full lot, observed WT range, unique measured wafer count and current date
+PASS both completed LOT reports automatically open from final destination

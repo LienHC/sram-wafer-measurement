@@ -475,7 +475,7 @@ End Sub
 Private Function ArraySheets(b As Workbook) As Sheets
     Set ArraySheets = b.Worksheets
 End Function
-Public Function RunBatch(paths As Collection, ByVal parent As String, Optional ByVal chunk As Long = 65536) As String
+Public Function RunBatch(paths As Collection, ByVal parent As String, Optional ByVal chunk As Long = 65536, Optional ByVal openReports As Boolean = True) As String
     Dim files As New Collection, records As New Collection, cfg As Object, lots As Object
     Dim p As Variant, f As Variant, lot As Variant, b As Workbook, stage As String, dest As String, msg As String
     Dim fs As Object, started As Double, seconds As Double, oldScreen As Boolean
@@ -500,7 +500,9 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
     stage = fs.BuildPath(parent, fs.GetTempName): fs.CreateFolder stage
     dest = fs.BuildPath(parent, "Wafer Report " & Format$(Now, "yyyymmdd-hhnnss") & "-" & fs.GetBaseName(stage))
     Dim skipped As Long
-    Dim seq As Long, safe As String, ch As Variant
+    Dim seq As Long, safe As String, ch As Variant, reportName As String
+    Dim reportNames As New Collection, reportPath As Variant, openWarning As String
+    Dim sh As Worksheet, pcs As Long, maxWT As Long, wtLabel As String, fileIndex As Long
     lotTotal = lots.Count: lotNumber = 0
     For Each lot In lots.Keys
         lotNumber = lotNumber + 1
@@ -518,13 +520,38 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
         Next
         progress 0.5 + 0.45 * lotNumber / lotTotal, "Saving LOT " & lot, True
         seq = seq + 1
-        b.SaveAs fs.BuildPath(stage, Format$(seq, "000") & "_" & safe & ".xlsx"), xlOpenXMLWorkbook
+        pcs = 0: maxWT = 0
+        For Each sh In b.Worksheets
+            If Left$(sh.Name, 1) = "#" Then pcs = pcs + 1
+        Next
+        For fileIndex = 1 To files.Count
+            f = files(fileIndex)
+            If f(1) = lot Then
+                maxWT = Application.Max(maxWT, wt(files, fileIndex))
+            End If
+        Next
+        wtLabel = "WT1"
+        If maxWT > 1 Then wtLabel = wtLabel & "-WT" & maxWT
+        reportName = safe & "_" & wtLabel & "_" & pcs & "pcs_TNOdata_" & Format$(Date, "yyyymmdd") & ".xlsx"
+        If fs.FileExists(fs.BuildPath(stage, reportName)) Then reportName = seq & "_" & reportName
+        b.SaveAs fs.BuildPath(stage, reportName), xlOpenXMLWorkbook
+        reportNames.Add reportName
         b.Close False: Set b = Nothing
     Next
     fs.MoveFolder stage, dest: stage = ""
+    If openReports Then
+        For Each reportPath In reportNames
+            progress 0.99, "Opening " & reportPath, True
+            On Error Resume Next
+            Err.Clear
+            Workbooks.Open fs.BuildPath(dest, CStr(reportPath)), UpdateLinks:=0
+            If Err.Number <> 0 Then openWarning = openWarning & vbCrLf & "Could not open: " & reportPath & " (" & Err.Description & ")"
+            On Error GoTo bad
+        Next
+    End If
     progress 1, "Complete", True
     seconds = ((CDbl(Date) + Timer / 86400#) - runStarted) * 86400#
-    RunBatch = files.Count & " files / " & records.Count & " source records / " & skipped & " skipped file-TNO pairs / " & "Elapsed time: " & elapsedText() & " (" & Format$(seconds, "0.0") & " s)" & vbCrLf & dest
+    RunBatch = files.Count & " files / " & records.Count & " source records / " & skipped & " skipped file-TNO pairs / " & "Elapsed time: " & elapsedText() & " (" & Format$(seconds, "0.0") & " s)" & IIf(openWarning = "", "", vbCrLf & openWarning) & vbCrLf & dest
     Application.StatusBar = oldStatus: Application.DisplayStatusBar = oldStatusVisible
     running = False
     Application.ScreenUpdating = oldScreen
@@ -616,11 +643,11 @@ Public Sub ImportAndAnalyze()
 bad:
     MsgBox Err.Description, vbExclamation
 End Sub
-Public Function VerifyBatch(ByVal fileList As String, ByVal parent As String) As String
+Public Function VerifyBatch(ByVal fileList As String, ByVal parent As String, Optional ByVal openReports As Boolean = False) As String
     Dim paths As New Collection, p As Variant
     On Error GoTo failed
     For Each p In Split(fileList, "|"): paths.Add CStr(p): Next
-    VerifyBatch = RunBatch(paths, parent, 7)
+    VerifyBatch = RunBatch(paths, parent, 7, openReports)
     Exit Function
 failed:
     VerifyBatch = "ERROR " & Err.Description

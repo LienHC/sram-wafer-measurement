@@ -1,5 +1,9 @@
 # ��������
 
+## v1.8.0
+
+Open all completed LOT reports and name them with full lot ID, WT range, measured wafer count, TNOdata and current date.
+
 ## v1.7.0
 
 Status bar progress and elapsed time, explicit completion runtime, and log-related tabs grouped last.
