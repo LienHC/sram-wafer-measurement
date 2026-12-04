@@ -84,4 +84,20 @@ try {
  $res=$x.Run("'"+$b.Name+"'!VerifyBatch",((Join-Path $dir 'examples/01.asc')+'|'+$bad),$tempdir.FullName)
  check ($res.Contains('Conflicting duplicate') -and @(Get-ChildItem $tempdir.FullName -Directory).Count -eq $oldCount) 'failure in later LOT removes staging and publishes no partial combined report'
 
+ $s.Range('A5:C56').ClearContents()
+ $s.Range('A5').Value2='110'
+ $sub1=Join-Path $tempdir.FullName 'sub1.asc'
+ $sub2=Join-Path $tempdir.FullName 'sub2.asc'
+ $sub3=Join-Path $tempdir.FullName 'sub3.asc'
+ @('LOT=FAX841A WNO=1 STEP=2','TNO=110 X=1 Y=1 CURRENT=10UA') | Set-Content $sub1 -Encoding ascii
+ @('LOT=FAX841B WNO=1 STEP=2','TNO=110 X=1 Y=1 CURRENT=10UA','X=2 Y=1 CURRENT=20UA') | Set-Content $sub2 -Encoding ascii
+ @('LOT=FAX841C WNO=1 STEP=30','TNO=110 X=1 Y=1 CURRENT=30UA') | Set-Content $sub3 -Encoding ascii
+ runFiles @($sub3,$sub1,$sub2)
+ $a=$x.Workbooks.Open($reportPath)
+ $w=$a.Worksheets('#01')
+ check (@($a.Worksheets | Where-Object Name -like 'L*_*').Count -eq 0 -and $a.Name -like 'FAX841_WT1-WT2_1pcs_*') 'same six-character LOT merges sublots without L prefixes or duplicate wafer count'
+ check ($w.Range('E5').Value2 -eq 10 -and $w.Range('E6').Value2 -eq 20 -and $w.Range('F5').Value2 -eq 30 -and $w.Range('F6').Value2 -eq $null) 'duplicate STEP sublots merge records while distinct STEP ranks WT once'
+ check ($a.Worksheets('Records').UsedRange.Rows.Count -eq 5 -and $a.Worksheets('Import Info').Range('D5').Text -eq 'FAX841A' -and $a.Worksheets('Import Info').Range('D6').Text -eq 'FAX841B') 'raw occurrences and original sublot IDs retained'
+ $a.Close($false)
+
 } finally {if ($a) {try {$a.Close($false)} catch {}};if($b){$b.Close($false)};$x.Quit()}

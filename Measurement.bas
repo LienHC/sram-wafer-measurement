@@ -226,16 +226,18 @@ Private Sub writeRows(sh As Worksheet, records As Collection, ByVal top As Long,
     sh.Cells(top, 1).Resize(records.Count, width).Value2 = data
 End Sub
 Private Function wt(files As Collection, ByVal idx As Long) As Long
-    Dim a As Variant, b As Variant, i As Long
+    Dim a As Variant, b As Variant, i As Long, steps As Object
+    Set steps = dict()
     a = files(idx): wt = 1
     For i = 1 To files.Count
         b = files(i)
-        If a(1) = b(1) And a(2) = b(2) And i <> idx Then
-            If a(4) = b(4) Then fail "Ambiguous STEP: " & a(0) & " / " & b(0)
-            If b(4) < a(4) Then wt = wt + 1
-        End If
+        If Left$(CStr(a(1)), 6) = Left$(CStr(b(1)), 6) And a(2) = b(2) Then steps(CStr(b(4))) = True
     Next
-    If wt > 3 Then fail "More than three steps for wafer: " & a(0)
+    If steps.Count > 3 Then fail "More than three steps for wafer: " & a(0)
+    Dim stepNumber As Variant
+    For Each stepNumber In steps.Keys
+        If CLng(stepNumber) < a(4) Then wt = wt + 1
+    Next
 End Function
 Private Sub scaleCells(r As Range, ByVal specials As Boolean, Optional ByVal mapScale As Boolean = False)
     Dim c As FormatCondition, sc As ColorScale
@@ -308,7 +310,7 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
     Dim xmin As Long, xmax As Long, ymin As Long, ymax As Long, init As Boolean
     For i = 1 To files.Count
         f = files(i)
-        If f(1) = lot Then
+        If Left$(CStr(f(1)), 6) = lot Then
             phase = wt(files, i): phases.Add CStr(i), phase
             If phase > nwt Then nwt = phase
 
@@ -372,7 +374,7 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
         For phase = 1 To nwt
             For Each id In phases.Keys
                 f = files(CLng(id))
-                If f(2) = w And phases(id) = phase Then metadata.Add Array("#" & Format$(w, "00"), "WT" & phase, f(3), lot, f(0))
+                If f(2) = w And phases(id) = phase Then metadata.Add Array("#" & Format$(w, "00"), "WT" & phase, f(3), f(1), f(0))
             Next
         Next
         If count = 0 Then GoTo nextWafer
@@ -532,7 +534,7 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
         fileNumber = fileNumber + 1
         progress 0.5 * (fileNumber - 1) / fileTotal, "Reading ASC " & fileNumber & "/" & fileTotal, True
         readASC CStr(p), cfg, files, records, chunk
-        f = files(files.Count): lots(f(1)) = True
+        f = files(files.Count): lots(Left$(CStr(f(1)), 6)) = True
     Next
     stage = fs.BuildPath(parent, fs.GetTempName): fs.CreateFolder stage
     dest = fs.BuildPath(parent, "Wafer Report " & Format$(Now, "yyyymmdd-hhnnss") & "-" & fs.GetBaseName(stage))

@@ -1,5 +1,9 @@
 # ��������
 
+## v2.0.1
+
+Group sublots by six-character LOT prefix. Rank WT by distinct numeric STEP across sublot files for each wafer. Keep original full LOT IDs in source metadata.
+
 ## v2.0.0
 
 One combined workbook per import, including multiple LOTs with distinct sheet prefixes. Wafer priority defaults to blank. Maps compact measured wafers in manual priority order followed by ascending wafer number. Missing wafer positions are skipped.

@@ -21,3 +21,7 @@ PASS one batch creates exactly one report file
 PASS missing TNO and empty LOT warnings coexist in one workbook
 PASS invalid order leaves no partial report and restores status
 PASS failure in later LOT removes staging and publishes no partial combined report
+PASS one batch creates exactly one report file
+PASS same six-character LOT merges sublots without L prefixes or duplicate wafer count
+PASS duplicate STEP sublots merge records while distinct STEP ranks WT once
+PASS raw occurrences and original sublot IDs retained

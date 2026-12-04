@@ -1,12 +1,12 @@
-# SRAM Wafer Measurement v2.0.0
+# SRAM Wafer Measurement v2.0.1
 
 從 SRAM ASC 依完整 TNO 匯入 CURRENT、FCNTD、VMIN。每次執行只產生一份 Excel 報表，所有選取的 LOT 與 wafer 資料集中在同一份活頁簿。
 
 ## 下載
 
-- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.0.0/SRAM_Wafer_Measurement_v2.0.0.xlsm)
-- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.0.0/Combined_LOT_Report_v2.0.0.xlsx)
-- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.0.0/SRAM_Wafer_Measurement_v2.0.0.zip)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.0.1/SRAM_Wafer_Measurement_v2.0.1.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.0.1/Combined_LOT_Report_v2.0.1.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.0.1/SRAM_Wafer_Measurement_v2.0.1.zip)
 - [VBA 原始碼](Measurement.bas) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 設定與操作
@@ -21,7 +21,7 @@
 
 地圖只排列當前 TNO、WT、量測有資料的 wafer，沒有資料的片號會略過，排列中不保留缺片位置。手動填入的片號優先，其餘有效片號按升冪接續。每排最多五片，圖與圖之間無空白儲存格。僅有量測值的晶粒畫框線。
 
-單一 LOT 使用 #01、T110 WT1 等分頁名稱。多 LOT 使用 L01_、L02_ 等前綴，完整 LOT ID 可從各 LOT 的 Import Info 核對。同片號跨 LOT 會保留為不同分頁與地圖。
+單一 LOT 使用 #01、T110 WT1 等分頁名稱。多 LOT 使用 L01_、L02_ 等前綴，原始含子批 LOT ID 可從各 LOT 的 Import Info 核對。同片號跨 LOT 會保留為不同分頁與地圖。
 
 wafer 明細凍結前四列及 X/Y/CAT 欄，第 2 列標 WT 與量測，第 3 列僅電流欄標 uA/mA，第 4 列為數字 TNO，item name 放在註解。Map 凍結標題列。Import Info、Import Index、Records、Import Warnings 等記錄頁排在最後。
 
@@ -42,3 +42,5 @@ LOT 顯示與輸出檔名均使用前六碼。單一 LOT 例如 FAX841_WT1-WT3_2
 ## 驗證
 
 以 [模擬 ASC](examples/) 在桌面 Excel 驗證每次只輸出一份、跨 LOT 同片號隔離、預設空白及手動排序、缺片緊密排列、凍結、特殊值與缺項處理。實機 ASC 欄位仍需與設備樣本核對。
+
+LOT 分組固定取前六碼，子批後綴不參與分組。相同六碼與片號的相同 STEP 合併到同一 WT，依不同 STEP 數字升冪決定 WT。相同座標及測項的相同數值合併顯示，原始記錄完整保留；數值衝突時提示來源。

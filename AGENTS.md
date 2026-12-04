@@ -1,1 +1,1 @@
-Output filenames and wafer/map display titles must use only the first six LOT ID characters. Preserve this convention in future versions. Use the full LOT ID internally for grouping and source traceability. If shortened names collide, append a suffix after the date.
+Use the first six LOT ID characters for grouping, output filenames and wafer/map titles in all future versions. Suffixes identify sublots and must not split reports or WT numbering. Retain full LOT IDs only in source metadata. Rank WT by distinct numeric STEP values within each six-character lot and wafer.
