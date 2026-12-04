@@ -1,0 +1,14 @@
+PASS 0.012 mA and 12 uA merge to 12 uA
+PASS measured zero differs from missing chip measurement
+PASS three FBC0 Vmin sweep outcomes
+PASS sentinel fills are light blue and gray
+PASS all 27 raw occurrences including duplicates retained; TNO 5000 excluded
+PASS STEP 2 and STEP 30 sorted despite reverse selection
+PASS wafer 01 and 25 mapped at opposite corners of 5 by 5 layout
+PASS map thresholds change local fill independently
+PASS second full lot ID isolated; absent wafer remains empty
+PASS editable Config changes unit to mA
+PASS reject invalid input without partial report: TNO=501 -> TNO=5010
+PASS reject invalid input without partial report: X=2 Y=3 CURRENT: 12 UA -> X=2 Y=3 CURRENT: 15 UA
+PASS reject invalid input without partial report: X=2 Y=3 CURRENT: 12 UA -> X=2 Y=3 TNO=501 CURRENT: 12 UA
+PASS reject invalid input without partial report: STEP=WTT2 -> STEP=WTT2 WNO=01

@@ -1,0 +1,406 @@
+Attribute VB_Name = "Measurement"
+Option Explicit
+Private Const NUM As String = "([-+]?[0-9]*\.?[0-9]+([Ee][-+]?[0-9]+)?)"
+Private location As String
+Private Function dict() As Object
+    Set dict = CreateObject("Scripting.Dictionary")
+End Function
+Private Sub fail(ByVal msg As String)
+    Err.Raise vbObjectError + 301, "Measurement", location & vbCrLf & msg
+End Sub
+Private Function match(ByVal s As String, ByVal pattern As String) As Object
+    Static cache As Object
+    Dim rx As Object, hits As Object
+    If cache Is Nothing Then Set cache = dict()
+    If Not cache.Exists(pattern) Then
+        Set rx = CreateObject("VBScript.RegExp")
+        rx.pattern = pattern: rx.IgnoreCase = True
+        cache.Add pattern, rx
+    End If
+    Set hits = cache(pattern).Execute(s)
+    If hits.Count Then Set match = hits(0)
+End Function
+Private Function field(ByVal s As String, ByVal label As String) As String
+    Dim m As Object
+    Set m = match(s, "\b(" & label & ")\s*[:=]\s*([^\s,;\]]+)")
+    If Not m Is Nothing Then field = m.SubMatches(1)
+End Function
+Private Function integerKey(ByVal s As String) As String
+    If match(s, "^\d+$") Is Nothing Then fail "Invalid integer: " & s
+    integerKey = CStr(CLng(s))
+End Function
+Private Function configuration() As Object
+    Dim d As Object, sh As Worksheet, r As Long, k As String, typ As String, u As String, nm As String
+    Set d = dict(): Set sh = ThisWorkbook.Worksheets("Config")
+    For r = 5 To sh.Cells(sh.Rows.Count, 1).End(xlUp).Row
+        location = "Config row " & r
+        If Application.CountA(sh.Cells(r, 1).Resize(1, 4)) Then
+            k = integerKey(Trim$(sh.Cells(r, 1).Text))
+            typ = UCase$(Trim$(sh.Cells(r, 2).Value2)): u = UCase$(Trim$(sh.Cells(r, 3).Value2))
+            nm = Trim$(sh.Cells(r, 4).Value2)
+            Select Case typ
+            Case "DC"
+                If u <> "MA" And u <> "UA" Then fail "DC requires mA or uA"
+                If u = "MA" Then u = "mA" Else u = "uA"
+            Case "FBC"
+                If u <> "NA" Then fail "FBC requires NA"
+            Case "VMIN"
+                If u <> "V" Then fail "VMIN requires V"
+            Case Else
+                fail "Unknown Type"
+            End Select
+            If nm = "" Or d.Exists(k) Then fail "Missing item name or repeated TNO"
+            d.Add k, Array(typ, u, nm, d.Count + 3)
+        End If
+    Next
+    If d.Count = 0 Then fail "No configured TNO"
+    Set configuration = d
+End Function
+Private Sub readASC(ByVal path As String, cfg As Object, files As Collection, rows As Collection, ByVal chunk As Long)
+    Dim f As Integer, buf As String, tail As String, n As Long, p As Long, ln As Long
+    Dim lot As String, w As String, st As String, t As String, x As String, y As String
+    Dim msg As String, line As String
+    On Error GoTo bad
+    location = "Open " & path: f = FreeFile: Open path For Binary Access Read As #f
+    Do While Loc(f) < LOF(f)
+        n = LOF(f) - Loc(f): If n > chunk Then n = chunk
+        buf = Space$(n): Get #f, , buf: tail = tail & buf
+        p = InStr(tail, vbLf)
+        Do While p > 0
+            line = Left$(tail, p - 1): tail = Mid$(tail, p + 1)
+            ln = ln + 1
+            parseLine Replace(line, vbCr, ""), path, ln, cfg, files.Count + 1, rows, lot, w, st, t, x, y
+            p = InStr(tail, vbLf)
+        Loop
+    Loop
+    If Len(tail) Then parseLine Replace(tail, vbCr, ""), path, ln + 1, cfg, files.Count + 1, rows, lot, w, st, t, x, y
+    Close #f: f = 0
+    If lot = "" Or w = "" Or st = "" Then fail "Missing LOT/WNO/STEP"
+    Dim rank As Long, m As Object
+    Set m = match(st, "^[A-Za-z_-]*(\d+)$")
+    If m Is Nothing Then fail "Expected numeric STEP or a prefix plus number"
+    rank = CLng(m.SubMatches(0)): files.Add Array(path, lot, CLng(w), st, rank)
+    Exit Sub
+bad:
+    msg = Err.Description: If f Then Close #f
+    Err.Raise vbObjectError + 302, , msg
+End Sub
+Private Sub parseLine(ByVal s As String, path As String, ByVal ln As Long, cfg As Object, ByVal idx As Long, rows As Collection, lot As String, w As String, st As String, t As String, x As String, y As String)
+    Dim m As Object, k As String, a As Variant, v As Double, u As String, tag As String, voltage As Variant
+    location = "Parse " & path & " line " & ln
+    Dim original As String: original = s
+    k = field(s, "LOTID|LOT")
+    If k <> "" Then
+        If lot <> "" And k <> lot Then fail "LOT changes within file"
+        lot = k
+    End If
+    k = field(s, "WNO")
+    If k <> "" Then
+        k = integerKey(k)
+        If CLng(k) < 1 Or CLng(k) > 25 Or (w <> "" And k <> w) Then fail "Invalid or inconsistent WNO"
+        w = k
+    End If
+    k = field(s, "STEP")
+    If k <> "" Then
+        If st <> "" And st <> k Then fail "STEP changes within file"
+        st = k
+    End If
+    Set m = match(s, "^\s*TNO\s*=\s*(\d+)(\s|,|;|$)")
+    If Not m Is Nothing Then
+        t = integerKey(m.SubMatches(0)): x = "": y = ""
+        s = Mid$(s, m.Length + 1)
+    ElseIf Not match(s, "^\s*TNO\s*=") Is Nothing Then
+        fail "Malformed section TNO"
+    End If
+    If Not cfg.Exists(t) Then Exit Sub
+    k = field(s, "TNO")
+    If k <> "" Then
+        If integerKey(k) <> t Then fail "Record TNO differs from section " & t
+    End If
+    k = field(s, "X"): If k <> "" Then x = k
+    k = field(s, "Y"): If k <> "" Then y = k
+    a = cfg(t)
+    If match(s, "\b(CURRENT|CURREN|FCNTD|VMIN)\s*[:=]") Is Nothing Then Exit Sub
+    Select Case a(0)
+    Case "DC": tag = "CURREN(T)?"
+    Case "FBC": tag = "FCNTD"
+    Case "VMIN": tag = "VMIN"
+    End Select
+    If a(0) = "VMIN" And field(s, "VMIN") = "" Then tag = "FCNTD"
+    Set m = match(s, "\b(" & tag & ")\s*[:=]\s*" & NUM & "\s*([a-zA-Z]*)(\s|,|;|\]|$)")
+    If m Is Nothing Then fail "Unexpected measurement for " & t & " (" & a(0) & ")"
+    If match(x, "^-?\d+$") Is Nothing Or match(y, "^-?\d+$") Is Nothing Then fail "Missing/invalid chip X/Y"
+    Dim valueIndex As Long
+    valueIndex = 1: If a(0) = "DC" Then valueIndex = 2
+    v = Val(m.SubMatches(valueIndex)): u = UCase$(m.SubMatches(valueIndex + 2))
+    If a(0) = "DC" Then
+        If u <> "MA" And u <> "UA" Then fail "CURRENT requires original mA/uA unit"
+        If u = "MA" And a(1) = "uA" Then v = v * 1000#
+        If u = "UA" And a(1) = "mA" Then v = v / 1000#
+    ElseIf tag = "FCNTD" Then
+        If v < 0 Or Fix(v) <> v Then fail "Invalid fail bit count"
+        If a(0) = "VMIN" Then
+            k = field(s, "VOLTAGE|VDD")
+            If match(k, "^" & NUM & "V?$") Is Nothing Then fail "VMIN sweep needs VOLTAGE or VDD on each FCNTD line"
+            voltage = Val(k)
+        End If
+    ElseIf u <> "" And u <> "V" Then
+        fail "Invalid VMIN unit"
+    End If
+    rows.Add Array(idx, t, CLng(x), CLng(y), v, voltage, ln, original)
+End Sub
+Private Function sheet(b As Workbook, ByVal n As String) As Worksheet
+    Set sheet = b.Worksheets.Add(After:=b.Sheets(b.Sheets.Count)): sheet.Name = n
+End Function
+Private Sub writeRows(sh As Worksheet, records As Collection, ByVal top As Long, ByVal width As Long)
+    Dim data() As Variant, i As Long, j As Long, a As Variant
+    If records.Count = 0 Then Exit Sub
+    ReDim data(1 To records.Count, 1 To width)
+    For i = 1 To records.Count
+        a = records(i)
+        For j = 1 To width
+            data(i, j) = a(j - 1)
+        Next
+    Next
+    sh.Cells(top, 1).Resize(records.Count, width).Value2 = data
+End Sub
+Private Function wt(files As Collection, ByVal idx As Long) As Long
+    Dim a As Variant, b As Variant, i As Long
+    a = files(idx): wt = 1
+    For i = 1 To files.Count
+        b = files(i)
+        If a(1) = b(1) And a(2) = b(2) And i <> idx Then
+            If a(4) = b(4) Then fail "Ambiguous STEP: " & a(0) & " / " & b(0)
+            If b(4) < a(4) Then wt = wt + 1
+        End If
+    Next
+    If wt > 3 Then fail "More than three steps for wafer: " & a(0)
+End Function
+Private Sub scaleCells(r As Range, ByVal specials As Boolean)
+    Dim c As FormatCondition, sc As ColorScale, addr As String, expr As String
+    addr = r.Cells(1, 1).Address(False, False)
+    If specials Then
+        Set c = r.FormatConditions.Add(xlCellValue, xlEqual, "=-99.99")
+        c.Interior.Color = RGB(217, 217, 217): c.StopIfTrue = True
+        Set c = r.FormatConditions.Add(xlCellValue, xlEqual, "=99.99")
+        c.Interior.Color = RGB(221, 235, 247): c.StopIfTrue = True
+    End If
+    Dim colors As Variant, conditions As Variant, i As Long
+    colors = Array(RGB(198, 224, 180), RGB(255, 230, 153), RGB(244, 176, 132))
+    conditions = Array(addr & "<=$B$2", "AND(" & addr & ">$B$2," & addr & "<=$D$2)", addr & ">$D$2")
+    For i = 0 To 2
+        expr = "=AND(ISNUMBER(" & addr & ")," & conditions(i) & ")"
+        Set c = r.FormatConditions.Add(xlExpression, , expr)
+        c.Interior.Color = colors(i): c.SetLastPriority
+    Next
+End Sub
+Private Sub controls(sh As Worksheet)
+    sh.Range("A2").Value2 = "Low <=": sh.Range("B2").Value2 = 0
+    sh.Range("C2").Value2 = "Mid <=": sh.Range("D2").Value2 = 1
+    sh.Range("B2,D2").Interior.Color = RGB(255, 242, 204)
+End Sub
+Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As Collection, records As Collection)
+    Dim info As Worksheet, ix As Worksheet, raw As Worksheet, sh As Worksheet, mp As Worksheet
+    Dim audit As New Collection, metadata As New Collection, indices As New Collection
+    Dim values As Object, chips As Object, seen As Object, sweeps As Object, phases As Object
+    Set values = dict(): Set chips = dict(): Set seen = dict(): Set sweeps = dict(): Set phases = dict()
+    Set info = b.Sheets(1): info.Name = "Import Info": Set ix = sheet(b, "Import Index"): Set raw = sheet(b, "Records")
+    metadata.Add Array("Source file", "LOT", "WNO", "STEP", "WT")
+    indices.Add Array("WT", "TNO", "Type", "Unit", "Item name", "Wafer column", "Map")
+    audit.Add Array("Source file", "Line", "WT", "TNO", "X", "Y", "Value", "Unit", "Sweep V", "Raw record")
+    Dim i As Long, f As Variant, a As Variant, r As Variant, t As Variant, key As String, chip As String, phase As Long, w As Long, nwt As Long
+    Dim xmin As Long, xmax As Long, ymin As Long, ymax As Long, init As Boolean
+    For i = 1 To files.Count
+        f = files(i)
+        If f(1) = lot Then
+            phase = wt(files, i): phases.Add CStr(i), phase
+            If phase > nwt Then nwt = phase
+            metadata.Add Array(f(0), f(1), Format$(f(2), "00"), f(3), phase)
+        End If
+    Next
+    Dim state As Variant, unit As String
+    For Each r In records
+        If phases.Exists(CStr(r(0))) Then
+            f = files(r(0)): phase = phases(CStr(r(0))): a = cfg(r(1))
+            location = "Validate " & f(0) & " line " & r(6)
+            chip = f(2) & "|" & r(2) & "|" & r(3)
+            chips(chip) = Array(f(2), r(2), r(3))
+            key = chip & "|" & phase & "|" & r(1)
+            seen(r(0) & "|" & r(1)) = True: unit = a(1)
+            If Not IsEmpty(r(5)) Then
+                unit = "count"
+                If values.Exists(key) Then fail "Mixed direct VMIN and sweep"
+                If sweeps.Exists(key) Then
+                    state = sweeps(key)
+                Else
+                    state = Array(False, Empty, 0#)
+                End If
+                If r(4) > 0 Then state(0) = True
+                If r(4) = 0 Then
+                    If IsEmpty(state(1)) Then state(1) = r(5)
+                    If r(5) < state(1) Then state(1) = r(5)
+                End If
+                state(2) = r(4): sweeps(key) = state
+            Else
+                If sweeps.Exists(key) Then fail "Mixed direct VMIN and sweep"
+                If values.Exists(key) Then
+                    If values(key) <> r(4) Then fail "Conflicting duplicate for chip/TNO/WT"
+                End If
+                values(key) = r(4)
+            End If
+            audit.Add Array(f(0), r(6), phase, CLng(r(1)), r(2), r(3), r(4), unit, r(5), r(7))
+            If Not init Then xmin = r(2): xmax = xmin: ymin = r(3): ymax = ymin: init = True
+            If r(2) < xmin Then xmin = r(2)
+            If r(2) > xmax Then xmax = r(2)
+            If r(3) < ymin Then ymin = r(3)
+            If r(3) > ymax Then ymax = r(3)
+        End If
+    Next
+    Dim id As Variant, k As Variant
+    For Each id In phases.Keys
+        For Each t In cfg.Keys
+            If Not seen.Exists(id & "|" & t) Then fail "Missing records for TNO " & t & " in " & files(CLng(id))(0)
+        Next
+    Next
+    For Each k In sweeps.Keys
+        state = sweeps(k)
+        If Not state(0) Then
+            values(k) = 99.99
+        ElseIf state(2) > 0 Then
+            values(k) = -99.99
+        Else
+            values(k) = state(1)
+        End If
+    Next
+    Dim width As Long, height As Long, col As Long, row As Long, entry As Variant, body() As Variant, rr As Long, count As Long
+    width = xmax - xmin + 1: height = ymax - ymin + 1
+    If width * 5# + 14 > 16384 Or height * 5# + 20 > 1048576 Then fail "Chip extent exceeds Excel map limits"
+    For w = 1 To 25
+        Set sh = sheet(b, "#" & Format$(w, "00")): controls sh
+        sh.Range("A1").Value2 = lot & " / " & sh.Name
+        sh.Range("A4:B4").Value2 = Array("X", "Y")
+        count = 0
+        For Each k In chips.Keys
+            entry = chips(k): If entry(0) = w Then count = count + 1
+        Next
+        If count Then ReDim body(1 To count, 1 To 2 + nwt * cfg.Count)
+        For phase = 1 To nwt
+            For Each t In cfg.Keys
+                a = cfg(t): col = a(3) + (phase - 1) * cfg.Count
+                sh.Cells(4, col).Value2 = "WT" & phase & " / " & t & " / " & a(2) & IIf(a(1) = "NA", "", " [" & a(1) & "]")
+                If count Then scaleCells sh.Cells(5, col).Resize(count), a(0) = "VMIN"
+            Next
+        Next
+        rr = 0
+        For Each k In chips.Keys
+            entry = chips(k)
+            If entry(0) = w Then
+                rr = rr + 1: body(rr, 1) = entry(1): body(rr, 2) = entry(2)
+                For phase = 1 To nwt
+                    For Each t In cfg.Keys
+                        key = k & "|" & phase & "|" & t: a = cfg(t)
+                        If values.Exists(key) Then body(rr, a(3) + (phase - 1) * cfg.Count) = values(key)
+                    Next
+                Next
+            End If
+        Next
+        If count Then sh.Cells(5, 1).Resize(count, UBound(body, 2)).Value2 = body
+        sh.Rows(4).Font.Bold = True: sh.UsedRange.Columns.AutoFit
+    Next
+    For Each t In cfg.Keys
+        a = cfg(t)
+        For phase = 1 To nwt
+            Set mp = sheet(b, "T" & t & " WT" & phase): controls mp
+            mp.Range("A1").Value2 = lot & " / " & a(2) & " / " & mp.Name & IIf(a(1) = "NA", "", " [" & a(1) & "]")
+            indices.Add Array(phase, CLng(t), a(0), a(1), a(2), a(3) + (phase - 1) * cfg.Count, mp.Name)
+            For w = 1 To 25
+                row = 4 + ((w - 1) \ 5) * (height + 3): col = 1 + ((w - 1) Mod 5) * (width + 2)
+                mp.Cells(row, col).Value2 = "#" & Format$(w, "00")
+                ReDim body(1 To height + 1, 1 To width + 1)
+                For i = 1 To width: body(1, i + 1) = xmin + i - 1: Next
+                For i = 1 To height: body(i + 1, 1) = ymax - i + 1: Next
+                For Each k In chips.Keys
+                    entry = chips(k)
+                    If entry(0) = w Then
+                        key = k & "|" & phase & "|" & t
+                        If values.Exists(key) Then body(ymax - entry(2) + 2, entry(1) - xmin + 2) = values(key)
+                    End If
+                Next
+                mp.Cells(row + 1, col).Resize(height + 1, width + 1).Value2 = body
+                scaleCells mp.Cells(row + 2, col + 1).Resize(height, width), a(0) = "VMIN"
+            Next
+        Next
+    Next
+    info.Columns("B:D").NumberFormat = "@": raw.Columns("J").NumberFormat = "@"
+    writeRows info, metadata, 1, 5: writeRows ix, indices, 1, 7: writeRows raw, audit, 1, 10
+    For Each sh In b.Worksheets
+        sh.Rows(1).Font.Bold = True
+    Next
+    info.Columns("A:E").AutoFit: ix.Columns("A:G").AutoFit: raw.Columns("A:J").AutoFit
+    info.Activate
+End Sub
+Private Function ArraySheets(b As Workbook) As Sheets
+    Set ArraySheets = b.Worksheets
+End Function
+Public Function RunBatch(paths As Collection, ByVal parent As String, Optional ByVal chunk As Long = 65536) As String
+    Dim files As New Collection, records As New Collection, cfg As Object, lots As Object
+    Dim p As Variant, f As Variant, lot As Variant, b As Workbook, stage As String, dest As String, msg As String
+    Dim fs As Object, started As Double, seconds As Double, oldScreen As Boolean
+    On Error GoTo bad
+    oldScreen = Application.ScreenUpdating: Application.ScreenUpdating = False
+    started = Timer: Set cfg = configuration(): Set lots = dict(): Set fs = CreateObject("Scripting.FileSystemObject")
+    If paths.Count = 0 Or chunk < 1 Then fail "Empty input or invalid chunk size"
+    For Each p In paths
+        readASC CStr(p), cfg, files, records, chunk
+        f = files(files.Count): lots(f(1)) = True
+    Next
+    stage = fs.BuildPath(parent, fs.GetTempName): fs.CreateFolder stage
+    dest = fs.BuildPath(parent, "Wafer Report " & Format$(Now, "yyyymmdd-hhnnss") & "-" & fs.GetBaseName(stage))
+    Dim seq As Long, safe As String, ch As Variant
+    For Each lot In lots.Keys
+        location = "Report LOT " & lot: Set b = Workbooks.Add(xlWBATWorksheet)
+        report b, CStr(lot), cfg, files, records
+        safe = Left$(CStr(lot), 70)
+        For Each ch In Array("\", "/", ":", "*", "?", Chr$(34), "<", ">", "|")
+            safe = Replace(safe, ch, "_")
+        Next
+        seq = seq + 1
+        b.SaveAs fs.BuildPath(stage, Format$(seq, "000") & "_" & safe & ".xlsx"), xlOpenXMLWorkbook
+        b.Close False: Set b = Nothing
+    Next
+    fs.MoveFolder stage, dest: stage = ""
+    seconds = Timer - started: If seconds < 0 Then seconds = seconds + 86400
+    RunBatch = files.Count & " files / " & records.Count & " source records / " & Format$(seconds, "0.0") & " s" & vbCrLf & dest
+    Application.ScreenUpdating = oldScreen
+    Exit Function
+bad:
+    msg = Err.Description: On Error Resume Next
+    If Not b Is Nothing Then b.Close False
+    If Len(stage) Then fs.DeleteFolder stage, True
+    Application.ScreenUpdating = oldScreen
+    On Error GoTo 0: Err.Raise vbObjectError + 303, , msg
+End Function
+Public Sub ImportAndAnalyze()
+    Dim fd As FileDialog, p As Variant, paths As New Collection, parent As String
+    On Error GoTo bad
+    Set fd = Application.FileDialog(msoFileDialogFilePicker)
+    fd.AllowMultiSelect = True: fd.Filters.Clear: fd.Filters.Add "ASC", "*.asc"
+    If fd.Show <> -1 Then Exit Sub
+    For Each p In fd.SelectedItems: paths.Add CStr(p): Next
+    Set fd = Application.FileDialog(msoFileDialogFolderPicker): fd.Title = "Select report destination"
+    If fd.Show <> -1 Then Exit Sub
+    parent = fd.SelectedItems(1)
+    MsgBox RunBatch(paths, parent), vbInformation
+    Exit Sub
+bad:
+    MsgBox Err.Description, vbExclamation
+End Sub
+Public Function VerifyBatch(ByVal fileList As String, ByVal parent As String) As String
+    Dim paths As New Collection, p As Variant
+    On Error GoTo failed
+    For Each p In Split(fileList, "|"): paths.Add CStr(p): Next
+    VerifyBatch = RunBatch(paths, parent, 7)
+    Exit Function
+failed:
+    VerifyBatch = "ERROR " & Err.Description
+End Function

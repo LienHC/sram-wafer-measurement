@@ -1,0 +1,34 @@
+﻿$ErrorActionPreference='Stop'
+$dir=$PSScriptRoot
+$x=New-Object -ComObject Excel.Application
+$x.Visible=$false
+$x.DisplayAlerts=$false
+try {
+ $b=$x.Workbooks.Add(-4167)
+ $s=$b.Worksheets(1)
+ $s.Name='Config'
+ $s.Range('A1').Value2='SRAM | Wafer Measurement'
+ $s.Range('A2').Value2='下列為模擬設定，可修改或增刪。DC 使用 mA/uA，FBC 使用 NA，VMIN 使用 V。'
+ $labels=@('TNO','Type','Unit','Item name')
+ for($i=0;$i -lt 4;$i++) {$s.Cells.Item(4,$i+1)=$labels[$i]}
+ $data=@(@('500','DC','uA','ISB example'),@('501','FBC','NA','Fail count example'),@('502','VMIN','V','FBC0 Vmin example'))
+ for($r=0;$r -lt 3;$r++) {for($i=0;$i -lt 4;$i++) {$s.Cells.Item($r+5,$i+1)=$data[$r][$i]}}
+ $s.Range('A1:D1').Merge()
+ $s.Range('A2:H2').Merge()
+ $s.Range('A1:D1').Font.Size=16
+ $s.Range('A4:D4').Interior.Color=5054999
+ $s.Range('A4:D4').Font.Color=16777215
+ $s.Range('A:D').ColumnWidth=20
+ $s.Range('A5:D7').Font.Color=10444800
+ $btn=$s.Buttons().Add(590,55,120,32)
+ $btn.Caption='匯入並分析'
+ $btn.OnAction='ImportAndAnalyze'
+ $null=$b.VBProject.VBComponents.Import((Join-Path $dir Measurement.bas))
+ $path=Join-Path $dir 'SRAM Wafer Measurement.xlsm'
+ $b.SaveAs($path,52)
+ $b.Close($false)
+ $b=$x.Workbooks.Open($path)
+ $files=@('01_step30.asc','25.asc','lotB.asc','01.asc') | ForEach-Object {Join-Path $dir "examples/$_"}
+ $result=$x.Run("'"+$b.Name+"'!VerifyBatch",($files -join '|'),$dir)
+ Write-Output $result
+} finally {if ($b) {$b.Close($false)}; $x.Quit()}
