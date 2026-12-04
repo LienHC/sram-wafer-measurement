@@ -119,8 +119,7 @@ try {
 
  $module=$b.VBProject.VBComponents.Item('Measurement').CodeModule
  $originalCode=$module.Lines(1,$module.CountOfLines)
- $faultCode=[regex]::Replace($originalCode,'(?m)^(\d+)\s+combined\.SaveAs[^
-]*','$1 Err.Raise 1004, "Excel.Application", "Application-defined or object-defined error"')
+ $faultCode=[regex]::Replace($originalCode,'(?m)^(\d+)\s+combined\.SaveAs[^\r\n]*','$1 Err.Raise 1004, "Excel.Application", "Application-defined or object-defined error"')
  try {
   $module.DeleteLines(1,$module.CountOfLines)
   $module.AddFromString($faultCode)
@@ -132,4 +131,3 @@ try {
  }
 
 } finally {if ($a) {try {$a.Close($false)} catch {}};if($b){$b.Close($false)};$x.Quit()}
-
