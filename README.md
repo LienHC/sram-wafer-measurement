@@ -1,12 +1,12 @@
-# SRAM Wafer Measurement v1.9.1
+# SRAM Wafer Measurement v1.9.2
 
 從 SRAM 設備 ASC 匯入 FCNTD、CURRENT 與 Vmin，依完整 LOT ID 產生 Excel 報表。每份報表包含 有量測資料的 wafer 分頁（依 #01～#25 排序）、各 TNO × WT 的自訂 5 × 5 wafer map，以及可回查來源檔及行號的明細。
 
 ## 下載
 
-- [Excel VBA 工具（.xlsm）](https://github.com/LienHC/sram-wafer-measurement/releases/download/v1.9.1/SRAM_Wafer_Measurement_v1.9.1.xlsm)
-- [範例報表（DEMO.A，.xlsx）](https://github.com/LienHC/sram-wafer-measurement/releases/download/v1.9.1/DEMO.A_v1.9.1.xlsx)
-- [完整套件（含 VBA、模擬 ASC、範例報表與驗證腳本）](https://github.com/LienHC/sram-wafer-measurement/releases/download/v1.9.1/SRAM_Wafer_Measurement_v1.9.1.zip)
+- [Excel VBA 工具（.xlsm）](https://github.com/LienHC/sram-wafer-measurement/releases/download/v1.9.2/SRAM_Wafer_Measurement_v1.9.2.xlsm)
+- [範例報表（DEMO.A，.xlsx）](https://github.com/LienHC/sram-wafer-measurement/releases/download/v1.9.2/DEMO.A_v1.9.2.xlsx)
+- [完整套件（含 VBA、模擬 ASC、範例報表與驗證腳本）](https://github.com/LienHC/sram-wafer-measurement/releases/download/v1.9.2/SRAM_Wafer_Measurement_v1.9.2.zip)
 - [VBA 原始碼](Measurement.bas) · [Excel 測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 使用方式
@@ -43,3 +43,5 @@ wafer 分頁凍結前四列與 X/Y/CAT 欄；Map 凍結標題列；Import Info �
 Map borders 下方 D5:D29 改為自訂 wafer 片位，從 #01～#25 依列填入。D5 是矩陣左上角，D9 是第一排右上角，D29 是右下角。Map 採固定 5×5 片位；沒有量測的 wafer 位置保持空白。有量測晶粒才畫框線。空白設定自動補入尚未使用的 wafer，重複片號會提示列號。
 
 CURRENT 後為 ****、####、---- 等無效值符號時，輸出 - 並繼續匯入，Records 保留原始 ASC。
+
+FCNTD 與 VMIN 同樣支援 ****、####、---- 等符號值，輸出 - 並繼續匯入。

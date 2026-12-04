@@ -203,6 +203,17 @@ try {
  check ($a.Worksheets('T110 WT1').Range('B6').Text -eq '-' -and $a.Worksheets('Records').Range('I2').Text.Contains('CURRENT=****')) 'map dash and raw source retain unavailable current evidence'
  $a.Close($false)
 
+ [IO.File]::WriteAllText($symbolFile,"LOT=SYMBOL WNO=1 STEP=1`nTNO=110 X=1 Y=1 CURRENT=**** FCNTD: **** VMIN=****`nX=2 Y=1 FCNTD: #### VMIN=---- MV`nX=3 Y=1 FCNTD: 0 VMIN=580MV`nX=4 Y=1 VMIN=99.99V`nX=5 Y=1 VMIN=-99.99")
+ $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$symbolFile,$tempdir.FullName)
+ check (!$result.StartsWith('ERROR')) 'symbol values in all three measurement types do not interrupt import'
+ $out=($result -split "\r?\n")[-1]
+ $a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*.xlsx').FullName)
+ $w=$a.Worksheets('#01')
+ check ($w.Range('D5').Text -eq '-' -and $w.Range('E5').Text -eq '-' -and $w.Range('F5').Text -eq '-' -and $w.Range('E6').Text -eq '-' -and $w.Range('F6').Text -eq '-') 'CURRENT FCNTD and VMIN placeholders render as dash'
+ check ($w.Range('E7').Value2 -eq 0 -and $w.Range('F7').Value2 -eq 0.58 -and $w.Range('F8').Text -eq 'Pass' -and $w.Range('F9').Text -eq '-') 'FCNTD zero VMIN conversion and sentinel values remain correct'
+ check ($a.Worksheets('T110 WT1 FCNTD').Range('B6').Text -eq '-' -and $a.Worksheets('T110 WT1 VMIN').Range('B6').Text -eq '-' -and $a.Worksheets('Records').Range('I2').Text.Contains('VMIN=****')) 'FCNTD and VMIN maps preserve placeholders with source evidence'
+ $a.Close($false)
+
 } finally {if ($b) {$b.Close($false)}; $x.Quit()}
 
 

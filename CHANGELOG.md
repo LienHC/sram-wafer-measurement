@@ -1,5 +1,9 @@
 # ��������
 
+## v1.9.2
+
+Extend unavailable symbol handling to FCNTD and VMIN with dash output.
+
 ## v1.9.1
 
 Render unavailable CURRENT symbol values as dashes and continue importing valid records.

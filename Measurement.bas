@@ -189,13 +189,22 @@ Private Sub parseLine(ByVal s As String, path As String, ByVal ln As Long, cfg A
             End If
         Case "FCNTD"
             Set m = match(tail, "^(\d+)(?=[\s,;\]]|$)")
-            If m Is Nothing Then fail "FCNTD requires a nonnegative integer"
-            v = Val(m.SubMatches(0))
+            If m Is Nothing Then
+                If match(tail, "^[*#?/\-]+(?=[\s,;\]]|$)") Is Nothing Then fail "FCNTD requires a nonnegative integer or an unavailable-value symbol"
+                v = "-"
+            Else
+                v = Val(m.SubMatches(0))
+            End If
         Case "VMIN"
             Set m = match(tail, "^" & NUM & "(\s*(MV|V)\b)?(?=[\s,;\]]|$)")
-            If m Is Nothing Then fail "VMIN requires a numeric voltage in V or mV"
-            v = Val(m.SubMatches(0)): u = "V"
-            If UCase$(m.SubMatches(3)) = "MV" Then v = v / 1000#
+            u = "V"
+            If m Is Nothing Then
+                If match(tail, "^[*#?/\-]+(\s*(MV|V))?(?=[\s,;\]]|$)") Is Nothing Then fail "VMIN requires a numeric voltage or an unavailable-value symbol"
+                v = "-"
+            Else
+                v = Val(m.SubMatches(0))
+                If UCase$(m.SubMatches(3)) = "MV" Then v = v / 1000#
+            End If
         End Select
         If match(x, "^-?\d+$") Is Nothing Or match(y, "^-?\d+$") Is Nothing Then fail "Missing/invalid chip X/Y"
         rows.Add Array(idx, t, CLng(x), CLng(y), v, ln, original, tag, u)
@@ -247,7 +256,7 @@ Private Sub scaleCells(r As Range, ByVal specials As Boolean, Optional ByVal map
 End Sub
 Private Function displayValue(ByVal value As Variant, ByVal kind As String) As Variant
     displayValue = value
-    If kind = "VMIN" Then
+    If kind = "VMIN" And IsNumeric(value) Then
         If value = -99.99 Then displayValue = "-"
         If value = 99.99 Then displayValue = "Pass"
     End If

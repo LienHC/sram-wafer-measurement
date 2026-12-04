@@ -50,3 +50,7 @@ PASS CURRENT symbol values do not interrupt import
 PASS unavailable CURRENT tokens with and without units render as dash
 PASS valid converted zero and negative currents remain numeric
 PASS map dash and raw source retain unavailable current evidence
+PASS symbol values in all three measurement types do not interrupt import
+PASS CURRENT FCNTD and VMIN placeholders render as dash
+PASS FCNTD zero VMIN conversion and sentinel values remain correct
+PASS FCNTD and VMIN maps preserve placeholders with source evidence
