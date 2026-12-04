@@ -25,3 +25,10 @@ PASS one batch creates exactly one report file
 PASS same six-character LOT merges sublots without L prefixes or duplicate wafer count
 PASS duplicate STEP sublots merge records while distinct STEP ranks WT once
 PASS raw occurrences and original sublot IDs retained
+PASS parse errors include numeric code numbered VBA line source ASC line and TNO
+PASS persistent workbook error log retains original failure context
+PASS text error log created in user temp folder
+PASS native file-system error code survives cleanup and reaches caller
+PASS one batch creates exactly one report file
+PASS import can succeed after diagnostic failures
+PASS injected Excel 1004 returns original code procedure numbered line and save path

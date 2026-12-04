@@ -100,4 +100,36 @@ try {
  check ($a.Worksheets('Records').UsedRange.Rows.Count -eq 5 -and $a.Worksheets('Import Info').Range('D5').Text -eq 'FAX841A' -and $a.Worksheets('Import Info').Range('D6').Text -eq 'FAX841B') 'raw occurrences and original sublot IDs retained'
  $a.Close($false)
 
+ $s.Range('A5:C56').ClearContents()
+ $s.Range('A5').Value2='110'
+ $diagFile=Join-Path $tempdir.FullName 'diagnostic.asc'
+ @('LOT=FAX841A WNO=1 STEP=1','TNO=110 X=1 Y=1 VMIN=INVALID') | Set-Content $diagFile -Encoding ascii
+ $res=$x.Run("'"+$b.Name+"'!VerifyBatch",$diagFile,$tempdir.FullName)
+ check ($res.Contains('Error code:') -and $res -match 'VBA line: [1-9][0-9]+' -and $res.Contains('ASC line: 2 / TNO: 110') -and $res.Contains($diagFile)) 'parse errors include numeric code numbered VBA line source ASC line and TNO'
+ $log=$b.Worksheets('Error Log')
+ $last=$log.UsedRange.Rows.Count
+ check ($log.Cells.Item($last,3).Text -eq 'parseLine' -and $log.Cells.Item($last,7).Text -eq '2' -and $log.Cells.Item($last,10).Text.Contains('VMIN=INVALID')) 'persistent workbook error log retains original failure context'
+ check ((Test-Path (Join-Path $env:TEMP 'SRAM_Wafer_Measurement_Error.log')) -and $res.Contains('Error log:')) 'text error log created in user temp folder'
+ $missingParent=Join-Path $tempdir.FullName 'not-created/parent'
+ $res=$x.Run("'"+$b.Name+"'!VerifyBatch",(Join-Path $dir 'examples/01.asc'),$missingParent)
+ check ($res.Contains('Error code: 76 ') -and $res.Contains('Create output folder:') -and $res.Contains('Procedure: RunBatch')) 'native file-system error code survives cleanup and reaches caller'
+ $s.Range('A5').Value2='500'
+ runFiles @((Join-Path $dir 'examples/01.asc'))
+ check ($result.Contains('1 report /')) 'import can succeed after diagnostic failures'
+
+ $module=$b.VBProject.VBComponents.Item('Measurement').CodeModule
+ $originalCode=$module.Lines(1,$module.CountOfLines)
+ $faultCode=[regex]::Replace($originalCode,'(?m)^(\d+)\s+combined\.SaveAs[^
+]*','$1 Err.Raise 1004, "Excel.Application", "Application-defined or object-defined error"')
+ try {
+  $module.DeleteLines(1,$module.CountOfLines)
+  $module.AddFromString($faultCode)
+  $res=$x.Run("'"+$b.Name+"'!VerifyBatch",(Join-Path $dir 'examples/01.asc'),$tempdir.FullName)
+  check ($res.Contains('Error code: 1004 (0x3EC)') -and $res.Contains('Stage: Save combined report:') -and $res.Contains('Source: Excel.Application') -and $res -match 'VBA line: [1-9][0-9]+') 'injected Excel 1004 returns original code procedure numbered line and save path'
+ } finally {
+  $module.DeleteLines(1,$module.CountOfLines)
+  $module.AddFromString($originalCode)
+ }
+
 } finally {if ($a) {try {$a.Close($false)} catch {}};if($b){$b.Close($false)};$x.Quit()}
+

@@ -1,5 +1,9 @@
 # ��������
 
+## v2.0.2
+
+Preserve native error codes, number VBA source statements for Erl, and log procedure, processing stage and ASC source context in Error Log and a temp text log.
+
 ## v2.0.1
 
 Group sublots by six-character LOT prefix. Rank WT by distinct numeric STEP across sublot files for each wafer. Keep original full LOT IDs in source metadata.
