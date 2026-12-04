@@ -188,6 +188,21 @@ try {
  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$path,$tempdir.FullName)
  check ($result.Contains('Repeated wafer #25') -and $result.Contains('Config row 6')) 'duplicate custom wafer positions identify Config row'
 
+ for($n=1;$n -le 25;$n++) {$s.Cells.Item($n+4,4).Value2=('#'+$n.ToString('00'))}
+ $s.Range('A5:C56').ClearContents()
+ $s.Range('A5').Value2='110'
+ $symbolFile=Join-Path $tempdir.FullName 'symbols.asc'
+ [IO.File]::WriteAllText($symbolFile,"LOT=SYMBOL WNO=1 STEP=1`nTNO=110 X=1 Y=1 CURRENT=****`nX=2 Y=1 CURRENT=**** UA`nX=3 Y=1 CURRENT=----`nX=4 Y=1 CURRENT=0.012 MA`nX=5 Y=1 CURRENT=0 UA`nX=6 Y=1 CURRENT=-2.5 UA`nX=7 Y=1 CURRENT=####")
+ $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$symbolFile,$tempdir.FullName)
+ check (!$result.StartsWith('ERROR')) 'CURRENT symbol values do not interrupt import'
+ $out=($result -split "\r?\n")[-1]
+ $a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*.xlsx').FullName)
+ $w=$a.Worksheets('#01')
+ check ($w.Range('D5').Text -eq '-' -and $w.Range('D6').Text -eq '-' -and $w.Range('D7').Text -eq '-' -and $w.Range('D11').Text -eq '-') 'unavailable CURRENT tokens with and without units render as dash'
+ check ($w.Range('D8').Value2 -eq 12 -and $w.Range('D9').Value2 -eq 0 -and $w.Range('D10').Value2 -eq -2.5) 'valid converted zero and negative currents remain numeric'
+ check ($a.Worksheets('T110 WT1').Range('B6').Text -eq '-' -and $a.Worksheets('Records').Range('I2').Text.Contains('CURRENT=****')) 'map dash and raw source retain unavailable current evidence'
+ $a.Close($false)
+
 } finally {if ($b) {$b.Close($false)}; $x.Quit()}
 
 

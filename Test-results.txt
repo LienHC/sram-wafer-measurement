@@ -46,3 +46,7 @@ PASS records freezes column headings after reopening
 PASS filenames use six-character LOT prefixes and same-prefix LOTs receive distinct suffixes
 PASS custom #25 first and #01 last positions in five-by-five map with missing wafers blank
 PASS duplicate custom wafer positions identify Config row
+PASS CURRENT symbol values do not interrupt import
+PASS unavailable CURRENT tokens with and without units render as dash
+PASS valid converted zero and negative currents remain numeric
+PASS map dash and raw source retain unavailable current evidence

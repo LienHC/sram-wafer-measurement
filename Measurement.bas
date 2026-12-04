@@ -107,7 +107,7 @@ bad:
     Err.Raise vbObjectError + 302, , msg
 End Sub
 Private Sub parseLine(ByVal s As String, path As String, ByVal ln As Long, cfg As Object, ByVal idx As Long, rows As Collection, lot As String, w As String, st As String, t As String, x As String, y As String, categories As Object)
-    Dim m As Object, k As String, a As Variant, v As Double, u As String, tag As String, voltage As Variant
+    Dim m As Object, k As String, a As Variant, v As Variant, u As String, tag As String, voltage As Variant
     location = "Parse " & path & " line " & ln
     Dim original As String: original = s
     k = field(s, "LOTID|LOT")
@@ -170,7 +170,6 @@ Private Sub parseLine(ByVal s As String, path As String, ByVal ln As Long, cfg A
         Select Case tag
         Case "CURRENT"
             Set m = match(tail, "^" & NUM & "\s*(MA|UA)(?=[\s,;\]]|$)")
-            If m Is Nothing Then fail "CURRENT requires a numeric value and mA/uA"
             a = cfg(t)
             If a(3) <> 0 Then fail "TNO " & t & ": conflicting CURRENT units in Config rows " & a(2) & " and " & a(3)
             Select Case a(0)
@@ -178,9 +177,16 @@ Private Sub parseLine(ByVal s As String, path As String, ByVal ln As Long, cfg A
             Case "MA": u = "mA"
             Case Else: fail "Config row " & a(2) & ": CURRENT unit must be mA, uA or blank"
             End Select
-            v = Val(m.SubMatches(0))
-            If UCase$(m.SubMatches(2)) = "MA" And u = "uA" Then v = v * 1000#
-            If UCase$(m.SubMatches(2)) = "UA" And u = "mA" Then v = v / 1000#
+            If m Is Nothing Then
+                If match(tail, "^[*#?/\-]+(\s*(MA|UA))?(?=[\s,;\]]|$)") Is Nothing Then
+                    fail "CURRENT requires a numeric value with mA/uA or an unavailable-value symbol"
+                End If
+                v = "-"
+            Else
+                v = Val(m.SubMatches(0))
+                If UCase$(m.SubMatches(2)) = "MA" And u = "uA" Then v = v * 1000#
+                If UCase$(m.SubMatches(2)) = "UA" And u = "mA" Then v = v / 1000#
+            End If
         Case "FCNTD"
             Set m = match(tail, "^(\d+)(?=[\s,;\]]|$)")
             If m Is Nothing Then fail "FCNTD requires a nonnegative integer"
@@ -239,7 +245,7 @@ Private Sub scaleCells(r As Range, ByVal specials As Boolean, Optional ByVal map
         sc.SetLastPriority
     End If
 End Sub
-Private Function displayValue(ByVal value As Double, ByVal kind As String) As Variant
+Private Function displayValue(ByVal value As Variant, ByVal kind As String) As Variant
     displayValue = value
     If kind = "VMIN" Then
         If value = -99.99 Then displayValue = "-"

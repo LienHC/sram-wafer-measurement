@@ -1,5 +1,9 @@
 # ��������
 
+## v1.9.1
+
+Render unavailable CURRENT symbol values as dashes and continue importing valid records.
+
 ## v1.9.0
 
 Custom wafer position order in Config D5:D29 for the five-by-five map. Unmeasured wafer positions remain blank.
