@@ -1,12 +1,12 @@
-# SRAM Wafer Measurement v2.0.2
+# SRAM Wafer Measurement v2.0.3
 
 從 SRAM ASC 依完整 TNO 匯入 CURRENT、FCNTD、VMIN。每次執行只產生一份 Excel 報表，所有選取的 LOT 與 wafer 資料集中在同一份活頁簿。
 
 ## 下載
 
-- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.0.2/SRAM_Wafer_Measurement_v2.0.2.xlsm)
-- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.0.2/Combined_LOT_Report_v2.0.2.xlsx)
-- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.0.2/SRAM_Wafer_Measurement_v2.0.2.zip)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.0.3/SRAM_Wafer_Measurement_v2.0.3.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.0.3/Combined_LOT_Report_v2.0.3.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.0.3/SRAM_Wafer_Measurement_v2.0.3.zip)
 - [VBA 原始碼](Measurement.bas) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 設定與操作
@@ -46,3 +46,12 @@ LOT 顯示與輸出檔名均使用前六碼。單一 LOT 例如 FAX841_WT1-WT3_2
 LOT 分組固定取前六碼，子批後綴不參與分組。相同六碼與片號的相同 STEP 合併到同一 WT，依不同 STEP 數字升冪決定 WT。相同座標及測項的相同數值合併顯示，原始記錄完整保留；數值衝突時提示來源。
 
 發生錯誤時，視窗顯示原始數字／十六進位錯誤碼、程序及 VBA 行號、處理階段、ASC 檔名、來源行號、TNO 與原始內容。工具的 Error Log 保留紀錄，另在使用者 TEMP 的 SRAM_Wafer_Measurement_Error.log 追加文字記錄。請提供完整錯誤視窗或對應紀錄供定位。
+
+
+## 大量 Records 寫入
+
+Records 以每批 2,000 列寫入，每批釋放暫存陣列，原始資料欄使用固定欄寬。超過 Excel 單格 32,767 字元的 ASC 原文，第一段放在 Records，後續各段保留在 Raw Continuation；依 Records row 與 Part 順序串接可還原完整原文。
+
+寫入失敗時的診斷會顯示 writeRows 的 VBA 行號、正在寫入的輸出列範圍與該批次的來源記錄。來源資訊代表準備寫入的批次內容，可配合 Records 列範圍核對。
+
+[大量測試結果](Large-test-results.txt) 驗證 77,494 列 × 10 欄、跨 2,000 列批次邊界，以及超過 70,000 字元的原文重建。可執行 check_large.ps1 重跑。實際設備 ASC 的原始錯誤原因仍需以新版重跑的結果確認。

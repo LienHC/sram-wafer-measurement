@@ -1,5 +1,9 @@
 # ��������
 
+## v2.0.3
+
+Write Records in batches of 2,000 rows, preserve oversized raw text in indexed continuation rows, replace full raw-column AutoFit with bounded widths, and capture writeRows error context. Verified 77,494 by 10 Records cells and lossless reconstruction of a 70,000-character raw payload.
+
 ## v2.0.2
 
 Preserve native error codes, number VBA source statements for Erl, and log procedure, processing stage and ASC source context in Error Log and a temp text log.
