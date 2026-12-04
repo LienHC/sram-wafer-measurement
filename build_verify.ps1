@@ -39,5 +39,7 @@ try {
  $b=$x.Workbooks.Open($path)
  $files=@('01_step30.asc','25.asc','lotB.asc','01.asc') | ForEach-Object {Join-Path $dir "examples/$_"}
  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",($files -join '|'),$dir)
+ if ($result.StartsWith("ERROR ")) { throw $result }
  Write-Output $result
 } finally {if ($b) {$b.Close($false)}; $x.Quit()}
+

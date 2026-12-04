@@ -203,12 +203,15 @@ Private Sub controls(sh As Worksheet)
     sh.Range("C2").Value2 = "Mid <=": sh.Range("D2").Value2 = 1
     sh.Range("B2,D2").Interior.Color = RGB(255, 242, 204)
 End Sub
-Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As Collection, records As Collection)
+Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As Collection, records As Collection, ByRef skipped As Long)
     Dim info As Worksheet, ix As Worksheet, raw As Worksheet, sh As Worksheet, mp As Worksheet
     Dim audit As New Collection, metadata As New Collection, indices As New Collection
     Dim values As Object, chips As Object, seen As Object, sweeps As Object, phases As Object
     Set values = dict(): Set chips = dict(): Set seen = dict(): Set sweeps = dict(): Set phases = dict()
     Set info = b.Sheets(1): info.Name = "Import Info": Set ix = sheet(b, "Import Index"): Set raw = sheet(b, "Records")
+    Dim present As Object, columns As Object, notes As New Collection, warnings As Worksheet
+    Set present = dict(): Set columns = dict()
+    notes.Add Array("Source ASC", "Wafer", "WT", "TNO", "Status")
     Dim chipCounts(1 To 25) As Long, waferCount As Long
     metadata.Add Array("Wafer", "WT", "STEP", "LOT ID", "Source ASC")
     indices.Add Array("WT", "TNO", "Type", "Unit", "Item name", "Wafer column", "Map")
@@ -232,6 +235,7 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
             If Not chips.Exists(chip) Then chipCounts(f(2)) = chipCounts(f(2)) + 1
             chips(chip) = Array(f(2), r(2), r(3))
             key = chip & "|" & phase & "|" & r(1)
+            present(phase & "|" & r(1)) = True
             seen(r(0) & "|" & r(1)) = True: unit = a(1)
             If Not IsEmpty(r(5)) Then
                 unit = "count"
@@ -265,9 +269,25 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
     Dim id As Variant, k As Variant
     For Each id In phases.Keys
         For Each t In cfg.Keys
-            If Not seen.Exists(id & "|" & t) Then fail "Missing records for TNO " & t & " in " & files(CLng(id))(0)
+            If Not seen.Exists(id & "|" & t) Then
+                f = files(CLng(id))
+                notes.Add Array(f(0), "#" & Format$(f(2), "00"), "WT" & phases(id), CLng(t), "Skipped: no matching measurement")
+                skipped = skipped + 1
+            End If
         Next
     Next
+    For phase = 1 To nwt
+        For Each t In cfg.Keys
+            key = phase & "|" & t
+            If present.Exists(key) Then columns.Add key, columns.Count + 3
+        Next
+    Next
+    If notes.Count > 1 Then
+        Set warnings = sheet(b, "Import Warnings")
+        writeRows warnings, notes, 1, 5
+        headerBand warnings.Range("A1:E1")
+        warnings.UsedRange.Columns.AutoFit
+    End If
     For Each k In sweeps.Keys
         state = sweeps(k)
         If Not state(0) Then
@@ -283,23 +303,25 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
     If width * 5# + 14 > 16384 Or height * 5# + 20 > 1048576 Then fail "Chip extent exceeds Excel map limits"
     For w = 1 To 25
         count = chipCounts(w)
-        If count = 0 Then GoTo nextWafer
-        waferCount = waferCount + 1
         For phase = 1 To nwt
             For Each id In phases.Keys
                 f = files(CLng(id))
                 If f(2) = w And phases(id) = phase Then metadata.Add Array("#" & Format$(w, "00"), "WT" & phase, f(3), lot, f(0))
             Next
         Next
+        If count = 0 Then GoTo nextWafer
+        waferCount = waferCount + 1
         Set sh = sheet(b, "#" & Format$(w, "00")): controls sh
         sh.Range("A1").Value2 = lot & " / " & sh.Name
         sh.Range("A4:B4").Value2 = Array("X", "Y")
-        If count Then ReDim body(1 To count, 1 To 2 + nwt * cfg.Count)
+        If count Then ReDim body(1 To count, 1 To 2 + columns.Count)
         For phase = 1 To nwt
             For Each t In cfg.Keys
-                a = cfg(t): col = a(3) + (phase - 1) * cfg.Count
+                If Not columns.Exists(phase & "|" & t) Then GoTo nextHeader
+                a = cfg(t): col = columns(phase & "|" & t)
                 sh.Cells(4, col).Value2 = "WT" & phase & " / " & t & " / " & a(2) & IIf(a(1) = "NA", "", " [" & a(1) & "]")
                 If count Then scaleCells sh.Cells(5, col).Resize(count), a(0) = "VMIN"
+nextHeader:
             Next
         Next
         rr = 0
@@ -310,22 +332,23 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
                 For phase = 1 To nwt
                     For Each t In cfg.Keys
                         key = k & "|" & phase & "|" & t: a = cfg(t)
-                        If values.Exists(key) Then body(rr, a(3) + (phase - 1) * cfg.Count) = values(key)
+                        If values.Exists(key) Then body(rr, columns(phase & "|" & t)) = values(key)
                     Next
                 Next
             End If
         Next
         If count Then sh.Cells(5, 1).Resize(count, UBound(body, 2)).Value2 = body
-        headerBand sh.Cells(4, 1).Resize(1, 2 + nwt * cfg.Count)
+        headerBand sh.Cells(4, 1).Resize(1, 2 + columns.Count)
         sh.UsedRange.Columns.AutoFit
 nextWafer:
     Next
     For Each t In cfg.Keys
         a = cfg(t)
         For phase = 1 To nwt
+            If Not columns.Exists(phase & "|" & t) Then GoTo nextMap
             Set mp = sheet(b, "T" & t & " WT" & phase): controls mp
             mp.Range("A1").Value2 = lot & " / " & a(2) & " / " & mp.Name & IIf(a(1) = "NA", "", " [" & a(1) & "]")
-            indices.Add Array(phase, CLng(t), a(0), a(1), a(2), a(3) + (phase - 1) * cfg.Count, mp.Name)
+            indices.Add Array(phase, CLng(t), a(0), a(1), a(2), columns(phase & "|" & t), mp.Name)
             For w = 1 To 25
                 row = 4 + ((w - 1) \ 5) * (height + 3): col = 1 + ((w - 1) Mod 5) * (width + 2)
                 mp.Cells(row, col).Value2 = "#" & Format$(w, "00")
@@ -342,6 +365,7 @@ nextWafer:
                 mp.Cells(row + 1, col).Resize(height + 1, width + 1).Value2 = body
                 scaleCells mp.Cells(row + 2, col + 1).Resize(height, width), a(0) = "VMIN"
             Next
+nextMap:
         Next
     Next
     info.Range("A4:E" & (3 + metadata.Count)).NumberFormat = "@": raw.Columns("J").NumberFormat = "@"
@@ -389,6 +413,7 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
     Next
     stage = fs.BuildPath(parent, fs.GetTempName): fs.CreateFolder stage
     dest = fs.BuildPath(parent, "Wafer Report " & Format$(Now, "yyyymmdd-hhnnss") & "-" & fs.GetBaseName(stage))
+    Dim skipped As Long
     Dim seq As Long, safe As String, ch As Variant
     For Each lot In lots.Keys
         location = "Report LOT " & lot: Set b = Workbooks.Add(xlWBATWorksheet)
@@ -396,7 +421,7 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
         b.Styles("Normal").Font.Size = 11
         b.Styles("Normal").HorizontalAlignment = xlCenter
         b.Styles("Normal").VerticalAlignment = xlCenter
-        report b, CStr(lot), cfg, files, records
+        report b, CStr(lot), cfg, files, records, skipped
         safe = Left$(CStr(lot), 70)
         For Each ch In Array("\", "/", ":", "*", "?", Chr$(34), "<", ">", "|")
             safe = Replace(safe, ch, "_")
@@ -407,7 +432,7 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
     Next
     fs.MoveFolder stage, dest: stage = ""
     seconds = Timer - started: If seconds < 0 Then seconds = seconds + 86400
-    RunBatch = files.Count & " files / " & records.Count & " source records / " & Format$(seconds, "0.0") & " s" & vbCrLf & dest
+    RunBatch = files.Count & " files / " & records.Count & " source records / " & skipped & " skipped file-TNO pairs / " & Format$(seconds, "0.0") & " s" & vbCrLf & dest
     Application.ScreenUpdating = oldScreen
     Exit Function
 bad:

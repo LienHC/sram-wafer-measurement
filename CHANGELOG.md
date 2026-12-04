@@ -1,4 +1,8 @@
-# ª©¥»¬ö¿ý
+# ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+
+## v1.1.1
+
+Missing TNO measurements generate per-file warnings. Reports include only observed WT/TNO combinations and preserve metadata for unmatched lots.
 
 ## v1.1.0
 
@@ -10,6 +14,7 @@ ASC import now uses one multi-select dialog. Reports are saved beside the first 
 
 ## v1.0.0
 
-­º¦¸¿W¥ßµo¦æ¡C´£¨Ñ Config ¥|Äæ³]©w¡B¦h LOT ¤ÀÀÉ¡B¨C¤ù wafer ³Ì¦h¤T­Ó WT¡BFCNTD¡þCURRENT¡þVmin ¶×¤J¡B25 ¤ù wafer ¦a¹Ï¤Î³v­¶¦â¶¥¡Cªþ¥ó¥]§t¤w¤º´O VBA ªº Excel¡B¥Ü½d³øªí»P§¹¾ã®M¥ó¡C
+ï¿½ï¿½ï¿½ï¿½ï¿½Wï¿½ßµoï¿½ï¿½Cï¿½ï¿½ï¿½ï¿½ Config ï¿½|ï¿½ï¿½]ï¿½wï¿½Bï¿½h LOT ï¿½ï¿½ï¿½É¡Bï¿½Cï¿½ï¿½ wafer ï¿½Ì¦hï¿½Tï¿½ï¿½ WTï¿½BFCNTDï¿½ï¿½CURRENTï¿½ï¿½Vmin ï¿½×¤Jï¿½B25 ï¿½ï¿½ wafer ï¿½aï¿½Ï¤Î³vï¿½ï¿½ï¿½â¶¥ï¿½Cï¿½ï¿½ï¿½ï¿½]ï¿½tï¿½wï¿½ï¿½ï¿½O VBA ï¿½ï¿½ Excelï¿½Bï¿½Ü½dï¿½ï¿½ï¿½ï¿½ï¿½Pï¿½ï¿½ï¿½ï¿½Mï¿½ï¿½C
 
-«áÄòµo¦æ¨Ï¥Î·sª©¥»¼ÐÅÒ»P§tª©¸¹ªºªþ¥óÀÉ¦W¡CREADME ªº¤U¸ü°Ï«ü¦V·í¦¸¥¿¦¡ª©¥»¡A¾ú¥vª©¥»«O¯d¦b [Releases](https://github.com/LienHC/sram-wafer-measurement/releases)¡C
+ï¿½ï¿½ï¿½ï¿½oï¿½ï¿½Ï¥Î·sï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ò»Pï¿½tï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É¦Wï¿½CREADME ï¿½ï¿½ï¿½Uï¿½ï¿½ï¿½Ï«ï¿½ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Aï¿½ï¿½ï¿½vï¿½ï¿½ï¿½ï¿½ï¿½Oï¿½dï¿½b [Releases](https://github.com/LienHC/sram-wafer-measurement/releases)ï¿½C
+
