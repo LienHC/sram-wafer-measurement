@@ -1,4 +1,8 @@
-# ç‰ˆæœ¬ç´€éŒ„
+# ª©¥»¬ö¿ı
+
+## v1.1.0
+
+Only measured wafers receive worksheets. Import Info groups source files by wafer and WT with a lot summary, filters and centered headers. Report and Config cells use centered alignment.
 
 ## v1.0.1
 
@@ -6,6 +10,6 @@ ASC import now uses one multi-select dialog. Reports are saved beside the first 
 
 ## v1.0.0
 
-é¦–æ¬¡ç¨ç«‹ç™¼è¡Œã€‚æä¾› Config å››æ¬„è¨­å®šã€å¤š LOT åˆ†æª”ã€æ¯ç‰‡ wafer æœ€å¤šä¸‰å€‹ WTã€FCNTDï¼CURRENTï¼Vmin åŒ¯å…¥ã€25 ç‰‡ wafer åœ°åœ–åŠé€é è‰²éšã€‚é™„ä»¶åŒ…å«å·²å…§åµŒ VBA çš„ Excelã€ç¤ºç¯„å ±è¡¨èˆ‡å®Œæ•´å¥—ä»¶ã€‚
+­º¦¸¿W¥ßµo¦æ¡C´£¨Ñ Config ¥|Äæ³]©w¡B¦h LOT ¤ÀÀÉ¡B¨C¤ù wafer ³Ì¦h¤T­Ó WT¡BFCNTD¡şCURRENT¡şVmin ¶×¤J¡B25 ¤ù wafer ¦a¹Ï¤Î³v­¶¦â¶¥¡Cªş¥ó¥]§t¤w¤º´O VBA ªº Excel¡B¥Ü½d³øªí»P§¹¾ã®M¥ó¡C
 
-å¾ŒçºŒç™¼è¡Œä½¿ç”¨æ–°ç‰ˆæœ¬æ¨™ç±¤èˆ‡å«ç‰ˆè™Ÿçš„é™„ä»¶æª”åã€‚README çš„ä¸‹è¼‰å€æŒ‡å‘ç•¶æ¬¡æ­£å¼ç‰ˆæœ¬ï¼Œæ­·å²ç‰ˆæœ¬ä¿ç•™åœ¨ [Releases](https://github.com/LienHC/sram-wafer-measurement/releases)ã€‚
+«áÄòµo¦æ¨Ï¥Î·sª©¥»¼ĞÅÒ»P§tª©¸¹ªºªş¥óÀÉ¦W¡CREADME ªº¤U¸ü°Ï«ü¦V·í¦¸¥¿¦¡ª©¥»¡A¾ú¥vª©¥»«O¯d¦b [Releases](https://github.com/LienHC/sram-wafer-measurement/releases)¡C

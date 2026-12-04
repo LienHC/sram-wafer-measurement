@@ -1,4 +1,4 @@
-$ErrorActionPreference='Stop'
+﻿$ErrorActionPreference='Stop'
 $dir=$PSScriptRoot
 $output=(Get-ChildItem $dir -Directory -Filter 'Wafer Report *' | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
 function check($ok,$message) {if (!$ok) {throw $message}; Write-Output "PASS $message"}
@@ -13,7 +13,10 @@ try {
  check ($s.Range('E5').Value2 -eq 99.99 -and $s.Range('E6').Value2 -eq -99.99 -and $s.Range('E7').Value2 -eq 0.8) 'three FBC0 Vmin sweep outcomes'
  check ($s.Range('E5').DisplayFormat.Interior.Color -eq 16247773 -and $s.Range('E6').DisplayFormat.Interior.Color -eq 14277081) 'sentinel fills are light blue and gray'
  check ($a.Worksheets('Records').UsedRange.Rows.Count -eq 28) 'all 27 raw occurrences including duplicates retained; TNO 5000 excluded'
- check ($a.Worksheets('Import Info').Range('E2').Value2 -eq 2 -and $a.Worksheets('Import Info').Range('E4').Value2 -eq 1) 'STEP 2 and STEP 30 sorted despite reverse selection'
+ $info=$a.Worksheets('Import Info')
+ check ($info.Range('C5').Value2 -eq 'WTT2' -and $info.Range('B6').Value2 -eq 'WT2' -and $info.Range('A7').Value2 -eq '#25') 'LOT metadata sorted by wafer and WT'
+ check ($info.Range('A1').HorizontalAlignment -eq -4108 -and $s.Range('C5').HorizontalAlignment -eq -4108 -and $info.Range('A1').MergeCells) 'centered title and wafer measurements'
+ check ((@($a.Worksheets | Where-Object Name -like '#*' | ForEach-Object Name) -join ',') -eq '#01,#25') 'two-wafer lot has exactly #01 and #25'
  $m=$a.Worksheets('T500 WT1')
  check ($m.Range('B6').Value2 -eq 12 -and $m.Range('Z26').Value2 -eq 12) 'wafer 01 and 25 mapped at opposite corners of 5 by 5 layout'
  $before=$m.Range('B6').DisplayFormat.Interior.Color
@@ -21,7 +24,7 @@ try {
  check ($before -ne $m.Range('B6').DisplayFormat.Interior.Color -and $s.Range('B2').Value2 -eq 0) 'map thresholds change local fill independently'
  $a.Close($false)
  $a=$x.Workbooks.Open((Get-ChildItem $output -Filter '*DEMO.B.xlsx').FullName)
- check ($a.Worksheets('Import Info').UsedRange.Rows.Count -eq 2 -and $a.Worksheets('#25').UsedRange.Rows.Count -lt 5) 'second full lot ID isolated; absent wafer remains empty'
+ check ((@($a.Worksheets | Where-Object Name -like '#*' | ForEach-Object Name) -join ',') -eq '#01') 'single-wafer lot has exactly #01' 
  $a.Close($false)
  $s=$b.Worksheets('Config')
  $s.Cells.Item(5,3)='mA'

@@ -194,6 +194,10 @@ Private Sub scaleCells(r As Range, ByVal specials As Boolean)
         c.Interior.Color = colors(i): c.SetLastPriority
     Next
 End Sub
+Private Sub headerBand(r As Range)
+    r.Interior.Color = RGB(23, 50, 77)
+    r.Font.Color = vbWhite: r.Font.Bold = True: r.RowHeight = 26
+End Sub
 Private Sub controls(sh As Worksheet)
     sh.Range("A2").Value2 = "Low <=": sh.Range("B2").Value2 = 0
     sh.Range("C2").Value2 = "Mid <=": sh.Range("D2").Value2 = 1
@@ -205,7 +209,8 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
     Dim values As Object, chips As Object, seen As Object, sweeps As Object, phases As Object
     Set values = dict(): Set chips = dict(): Set seen = dict(): Set sweeps = dict(): Set phases = dict()
     Set info = b.Sheets(1): info.Name = "Import Info": Set ix = sheet(b, "Import Index"): Set raw = sheet(b, "Records")
-    metadata.Add Array("Source file", "LOT", "WNO", "STEP", "WT")
+    Dim chipCounts(1 To 25) As Long, waferCount As Long
+    metadata.Add Array("Wafer", "WT", "STEP", "LOT ID", "Source ASC")
     indices.Add Array("WT", "TNO", "Type", "Unit", "Item name", "Wafer column", "Map")
     audit.Add Array("Source file", "Line", "WT", "TNO", "X", "Y", "Value", "Unit", "Sweep V", "Raw record")
     Dim i As Long, f As Variant, a As Variant, r As Variant, t As Variant, key As String, chip As String, phase As Long, w As Long, nwt As Long
@@ -215,7 +220,7 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
         If f(1) = lot Then
             phase = wt(files, i): phases.Add CStr(i), phase
             If phase > nwt Then nwt = phase
-            metadata.Add Array(f(0), f(1), Format$(f(2), "00"), f(3), phase)
+
         End If
     Next
     Dim state As Variant, unit As String
@@ -224,6 +229,7 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
             f = files(r(0)): phase = phases(CStr(r(0))): a = cfg(r(1))
             location = "Validate " & f(0) & " line " & r(6)
             chip = f(2) & "|" & r(2) & "|" & r(3)
+            If Not chips.Exists(chip) Then chipCounts(f(2)) = chipCounts(f(2)) + 1
             chips(chip) = Array(f(2), r(2), r(3))
             key = chip & "|" & phase & "|" & r(1)
             seen(r(0) & "|" & r(1)) = True: unit = a(1)
@@ -276,13 +282,18 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
     width = xmax - xmin + 1: height = ymax - ymin + 1
     If width * 5# + 14 > 16384 Or height * 5# + 20 > 1048576 Then fail "Chip extent exceeds Excel map limits"
     For w = 1 To 25
+        count = chipCounts(w)
+        If count = 0 Then GoTo nextWafer
+        waferCount = waferCount + 1
+        For phase = 1 To nwt
+            For Each id In phases.Keys
+                f = files(CLng(id))
+                If f(2) = w And phases(id) = phase Then metadata.Add Array("#" & Format$(w, "00"), "WT" & phase, f(3), lot, f(0))
+            Next
+        Next
         Set sh = sheet(b, "#" & Format$(w, "00")): controls sh
         sh.Range("A1").Value2 = lot & " / " & sh.Name
         sh.Range("A4:B4").Value2 = Array("X", "Y")
-        count = 0
-        For Each k In chips.Keys
-            entry = chips(k): If entry(0) = w Then count = count + 1
-        Next
         If count Then ReDim body(1 To count, 1 To 2 + nwt * cfg.Count)
         For phase = 1 To nwt
             For Each t In cfg.Keys
@@ -305,7 +316,9 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
             End If
         Next
         If count Then sh.Cells(5, 1).Resize(count, UBound(body, 2)).Value2 = body
-        sh.Rows(4).Font.Bold = True: sh.UsedRange.Columns.AutoFit
+        headerBand sh.Cells(4, 1).Resize(1, 2 + nwt * cfg.Count)
+        sh.UsedRange.Columns.AutoFit
+nextWafer:
     Next
     For Each t In cfg.Keys
         a = cfg(t)
@@ -331,12 +344,32 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
             Next
         Next
     Next
-    info.Columns("B:D").NumberFormat = "@": raw.Columns("J").NumberFormat = "@"
-    writeRows info, metadata, 1, 5: writeRows ix, indices, 1, 7: writeRows raw, audit, 1, 10
+    info.Range("A4:E" & (3 + metadata.Count)).NumberFormat = "@": raw.Columns("J").NumberFormat = "@"
+    writeRows info, metadata, 4, 5: writeRows ix, indices, 1, 7: writeRows raw, audit, 1, 10
     For Each sh In b.Worksheets
         sh.Rows(1).Font.Bold = True
     Next
     info.Columns("A:E").AutoFit: ix.Columns("A:G").AutoFit: raw.Columns("A:J").AutoFit
+    With info
+        .Range("A1:E1").Merge
+        .Range("A1").Value2 = "LOT ID / WT Information"
+        headerBand .Range("A1:E1")
+        .Range("A1").Font.Size = 16
+        .Rows(1).RowHeight = 32
+        .Range("A2:E2").Merge
+        .Range("A2").Value2 = "LOT " & lot & "    |    Wafers: " & waferCount & "    |    ASC files: " & phases.Count
+        .Range("A2:E2").Interior.Color = RGB(221, 235, 247)
+        .Rows(2).RowHeight = 24
+        headerBand .Range("A4:E4")
+        .Columns("A:C").ColumnWidth = 14
+        .Columns("D").ColumnWidth = Application.Max(18, Len(lot) + 4)
+        .Columns("E").ColumnWidth = Application.Min(75, Application.Max(24, .Columns("E").ColumnWidth))
+        .Range("E5:E" & (3 + metadata.Count)).WrapText = True
+        .Range("A5:E" & (3 + metadata.Count)).Rows.AutoFit
+        .Range("A4:E" & (3 + metadata.Count)).AutoFilter
+    End With
+    headerBand ix.Range("A1:G1")
+    headerBand raw.Range("A1:J1")
     info.Activate
 End Sub
 Private Function ArraySheets(b As Workbook) As Sheets
@@ -361,6 +394,8 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
         location = "Report LOT " & lot: Set b = Workbooks.Add(xlWBATWorksheet)
         b.Styles("Normal").Font.Name = "Calibri"
         b.Styles("Normal").Font.Size = 11
+        b.Styles("Normal").HorizontalAlignment = xlCenter
+        b.Styles("Normal").VerticalAlignment = xlCenter
         report b, CStr(lot), cfg, files, records
         safe = Left$(CStr(lot), 70)
         For Each ch In Array("\", "/", ":", "*", "?", Chr$(34), "<", ">", "|")

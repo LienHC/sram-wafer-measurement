@@ -7,6 +7,8 @@ try {
  $b=$x.Workbooks.Add(-4167)
  $b.Styles.Item("Normal").Font.Name="Calibri"
  $b.Styles.Item("Normal").Font.Size=11
+ $b.Styles.Item("Normal").HorizontalAlignment=-4108
+ $b.Styles.Item("Normal").VerticalAlignment=-4108
  $s=$b.Worksheets(1)
  $s.Name='Config'
  $s.Range('A1').Value2='SRAM | Wafer Measurement'
@@ -17,6 +19,9 @@ try {
  for($r=0;$r -lt 3;$r++) {for($i=0;$i -lt 4;$i++) {$s.Cells.Item($r+5,$i+1)=$data[$r][$i]}}
  $s.Range('A1:D1').Merge()
  $s.Range('A2:H2').Merge()
+ $s.Range('A1:D1').Interior.Color=5059095
+ $s.Range('A1:D1').Font.Color=16777215
+ $s.Rows.Item(1).RowHeight=32
  $s.Range('A1:D1').Font.Size=16
  $s.Range('A4:D4').Interior.Color=5054999
  $s.Range('A4:D4').Font.Color=16777215
