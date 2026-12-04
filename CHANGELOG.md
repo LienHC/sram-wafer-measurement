@@ -1,5 +1,9 @@
 # ��������
 
+## v1.8.2
+
+Use only the first six LOT ID characters in output filenames. Add a trailing suffix for same-prefix filename collisions.
+
 ## v1.8.1
 
 Freeze wafer headers and coordinate/category columns, map titles and log headings for scrolling.

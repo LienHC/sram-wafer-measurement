@@ -1,12 +1,12 @@
-# SRAM Wafer Measurement v1.8.1
+# SRAM Wafer Measurement v1.8.2
 
 從 SRAM 設備 ASC 匯入 FCNTD、CURRENT 與 Vmin，依完整 LOT ID 產生 Excel 報表。每份報表包含 有量測資料的 wafer 分頁（依 #01～#25 排序）、各 TNO × WT 的 5 × 5 wafer map，以及可回查來源檔及行號的明細。
 
 ## 下載
 
-- [Excel VBA 工具（.xlsm）](https://github.com/LienHC/sram-wafer-measurement/releases/download/v1.8.1/SRAM_Wafer_Measurement_v1.8.1.xlsm)
-- [範例報表（DEMO.A，.xlsx）](https://github.com/LienHC/sram-wafer-measurement/releases/download/v1.8.1/DEMO.A_v1.8.1.xlsx)
-- [完整套件（含 VBA、模擬 ASC、範例報表與驗證腳本）](https://github.com/LienHC/sram-wafer-measurement/releases/download/v1.8.1/SRAM_Wafer_Measurement_v1.8.1.zip)
+- [Excel VBA 工具（.xlsm）](https://github.com/LienHC/sram-wafer-measurement/releases/download/v1.8.2/SRAM_Wafer_Measurement_v1.8.2.xlsm)
+- [範例報表（DEMO.A，.xlsx）](https://github.com/LienHC/sram-wafer-measurement/releases/download/v1.8.2/DEMO.A_v1.8.2.xlsx)
+- [完整套件（含 VBA、模擬 ASC、範例報表與驗證腳本）](https://github.com/LienHC/sram-wafer-measurement/releases/download/v1.8.2/SRAM_Wafer_Measurement_v1.8.2.zip)
 - [VBA 原始碼](Measurement.bas) · [Excel 測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 使用方式
@@ -37,6 +37,6 @@ Config 的 Sort Maps 按鈕依 TNO 數字、WT 數字升冪整理所有已開啟
 
 匯入時 Excel 左下角顯示階段進度與已用時間，完成視窗列出總耗時（hh:mm:ss）。進度依讀檔、建立及儲存階段計算。資料分頁與 Map 在前，Import Info、Import Index、Records、Import Warnings 等記錄頁排在最後。
 
-匯入完成自動開啟各 LOT 報表。檔名範例 FAX841ABC_WT1-WT3_2pcs_TNOdata_20261204.xlsx。使用完整 LOT ID、實際 WT 範圍、有效 wafer 分頁數及執行當天日期。
+匯入完成自動開啟各 LOT 報表。檔名範例 FAX841_WT1-WT3_2pcs_TNOdata_20261204.xlsx。檔名僅使用 LOT ID 前六碼、實際 WT 範圍、有效 wafer 分頁數及執行當天日期。
 
 wafer 分頁凍結前四列與 X/Y/CAT 欄；Map 凍結標題列；Import Info 凍結前四列，其他記錄頁凍結欄頭。

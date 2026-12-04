@@ -52,3 +52,4 @@ PASS wafer freezes four header rows and X Y plus both WT CAT columns
 PASS map keeps title row visible
 PASS import info freezes summary and table header
 PASS records freezes column headings after reopening
+PASS filenames use six-character LOT prefixes and same-prefix LOTs receive distinct suffixes

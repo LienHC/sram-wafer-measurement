@@ -176,6 +176,17 @@ try {
  check ($a.Windows(1).FreezePanes -and $a.Windows(1).SplitRow -eq 1) 'records freezes column headings after reopening'
  $a.Close($false)
 
+ $s.Range('A5:D56').ClearContents()
+ $s.Range('A5').Value2='502'
+ $long1=Join-Path $tempdir.FullName 'long1.asc'
+ $long2=Join-Path $tempdir.FullName 'long2.asc'
+ [IO.File]::WriteAllText($long1,$src.Replace('DEMO.A','FAX841ABC'))
+ [IO.File]::WriteAllText($long2,$src.Replace('DEMO.A','FAX841XYZ'))
+ $result=$x.Run("'"+$b.Name+"'!VerifyBatch",("$long1|$long2"),$tempdir.FullName)
+ $out=($result -split "\r?\n")[-1]
+ $names=@(Get-ChildItem $out -Filter '*.xlsx' | ForEach-Object Name)
+ check ($names.Count -eq 2 -and @($names | Where-Object {$_ -notlike 'FAX841_WT1_1pcs_TNOdata_*.xlsx' -or $_ -match 'ABC|XYZ'}).Count -eq 0) 'filenames use six-character LOT prefixes and same-prefix LOTs receive distinct suffixes'
+
 } finally {if ($b) {$b.Close($false)}; $x.Quit()}
 
 

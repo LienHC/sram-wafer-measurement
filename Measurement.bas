@@ -515,7 +515,7 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
         report b, CStr(lot), cfg, files, records, skipped
         SortMapSheets b
 
-        safe = Left$(CStr(lot), 70)
+        safe = Left$(CStr(lot), 6)
         For Each ch In Array("\", "/", ":", "*", "?", Chr$(34), "<", ">", "|")
             safe = Replace(safe, ch, "_")
         Next
@@ -534,7 +534,7 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
         wtLabel = "WT1"
         If maxWT > 1 Then wtLabel = wtLabel & "-WT" & maxWT
         reportName = safe & "_" & wtLabel & "_" & pcs & "pcs_TNOdata_" & Format$(Date, "yyyymmdd") & ".xlsx"
-        If fs.FileExists(fs.BuildPath(stage, reportName)) Then reportName = seq & "_" & reportName
+        If fs.FileExists(fs.BuildPath(stage, reportName)) Then reportName = Left$(reportName, Len(reportName) - 5) & "_" & seq & ".xlsx"
         b.SaveAs fs.BuildPath(stage, reportName), xlOpenXMLWorkbook
         FreezeReportPanes b
         b.Save
