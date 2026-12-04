@@ -50,16 +50,11 @@ Private Function configuration() As Object
                 If (prior(0) = "DC") <> (typ = "DC") Or prior(1) <> u Then
                     fail "TNO " & k & ": Type or DC Unit conflicts with Config row " & prior(3)
                 End If
-                If nm <> "" Then
-                    If prior(2) <> "" And StrComp(prior(2), nm, vbTextCompare) <> 0 Then
-                        fail "TNO " & k & ": Item name conflicts with Config row " & prior(4)
-                    End If
-                    If prior(2) = "" Then
-                        prior(2) = nm: prior(4) = r: d(k) = prior
-                    End If
+                If prior(2) = "" And nm <> "" Then
+                    prior(2) = nm: d(k) = prior
                 End If
             Else
-                d.Add k, Array(typ, u, nm, r, r)
+                d.Add k, Array(typ, u, nm, r)
             End If
         End If
     Next
@@ -146,34 +141,38 @@ Private Sub parseLine(ByVal s As String, path As String, ByVal ln As Long, cfg A
     End If
     k = field(s, "X"): If k <> "" Then x = k
     k = field(s, "Y"): If k <> "" Then y = k
-    a = cfg(t)
-    If a(0) = "DC" Then
-        If match(s, "\bCURREN(T)?\s*[:=]") Is Nothing Then Exit Sub
-        Set m = match(s, "\bCURREN(T)?\s*[:=]\s*" & NUM & "\s*(MA|UA)(?=\s|,|;|$)")
-        If m Is Nothing Then fail "CURRENT requires a numeric value and mA/uA"
-        v = Val(m.SubMatches(1)): u = UCase$(m.SubMatches(3))
-        If u = "MA" And a(1) = "uA" Then v = v * 1000#
-        If u = "UA" And a(1) = "mA" Then v = v / 1000#
-    Else
-        Static numericField As Object
-        If numericField Is Nothing Then
-            Set numericField = CreateObject("VBScript.RegExp")
-            numericField.Global = True: numericField.IgnoreCase = True
-            numericField.pattern = "\b([A-Z_][A-Z0-9_]*)\s*[:=]\s*" & NUM & "(?=[a-zA-Z]*([\s,;\]]|$))"
-        End If
-        Dim found As Boolean
-        For Each m In numericField.Execute(s)
-            Select Case UCase$(m.SubMatches(0))
-            Case "X", "Y", "TNO", "STEP", "LOT", "LOTID", "WNO", "VDD", "VOLTAGE", "CAT", "CATLST"
-            Case Else
-                If found Then fail "Multiple scalar measurement fields"
-                v = Val(m.SubMatches(1)): found = True
-            End Select
-        Next
-        If Not found Then Exit Sub
+    Static labels As Object
+    If labels Is Nothing Then
+        Set labels = CreateObject("VBScript.RegExp")
+        labels.Global = True: labels.IgnoreCase = True
+        labels.pattern = "\b(CURRENT|FCNTD|VMIN)\s*[:=]\s*"
     End If
-    If match(x, "^-?\d+$") Is Nothing Or match(y, "^-?\d+$") Is Nothing Then fail "Missing/invalid chip X/Y"
-    rows.Add Array(idx, t, CLng(x), CLng(y), v, ln, original)
+    Dim hit As Object, tail As String
+    For Each hit In labels.Execute(s)
+        tag = UCase$(hit.SubMatches(0))
+        tail = Mid$(s, hit.FirstIndex + hit.Length + 1)
+        u = ""
+        Select Case tag
+        Case "CURRENT"
+            Set m = match(tail, "^" & NUM & "\s*(MA|UA)(?=[\s,;\]]|$)")
+            If m Is Nothing Then fail "CURRENT requires a numeric value and mA/uA"
+            a = cfg(t): u = a(1)
+            If u = "" Then u = "uA"
+            v = Val(m.SubMatches(0))
+            If UCase$(m.SubMatches(2)) = "MA" And u = "uA" Then v = v * 1000#
+            If UCase$(m.SubMatches(2)) = "UA" And u = "mA" Then v = v / 1000#
+        Case "FCNTD"
+            Set m = match(tail, "^(\d+)(?=[\s,;\]]|$)")
+            If m Is Nothing Then fail "FCNTD requires a nonnegative integer"
+            v = Val(m.SubMatches(0))
+        Case "VMIN"
+            Set m = match(tail, "^" & NUM & "(\s*V\b)?(?=[\s,;\]]|$)")
+            If m Is Nothing Then fail "VMIN requires a numeric voltage"
+            v = Val(m.SubMatches(0)): u = "V"
+        End Select
+        If match(x, "^-?\d+$") Is Nothing Or match(y, "^-?\d+$") Is Nothing Then fail "Missing/invalid chip X/Y"
+        rows.Add Array(idx, t, CLng(x), CLng(y), v, ln, original, tag, u)
+    Next
 End Sub
 Private Function sheet(b As Workbook, ByVal n As String) As Worksheet
     Set sheet = b.Worksheets.Add(After:=b.Sheets(b.Sheets.Count)): sheet.Name = n
@@ -234,7 +233,7 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
     Dim chipCounts(1 To 25) As Long, waferCount As Long
     metadata.Add Array("Wafer", "WT", "STEP", "LOT ID", "Source ASC")
     indices.Add Array("WT", "TNO", "Type", "Unit", "Item name", "Wafer column", "Map")
-    audit.Add Array("Source file", "Line", "WT", "TNO", "X", "Y", "Value", "Unit", "Raw record")
+    audit.Add Array("Source file", "Line", "WT", "TNO", "X", "Y", "Value", "Unit", "Raw record", "Measurement")
     Dim i As Long, f As Variant, a As Variant, r As Variant, t As Variant, key As String, chip As String, phase As Long, w As Long, nwt As Long
     Dim xmin As Long, xmax As Long, ymin As Long, ymax As Long, init As Boolean
     For i = 1 To files.Count
@@ -245,7 +244,8 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
 
         End If
     Next
-    Dim state As Variant, unit As String
+    Dim kind As Variant, unit As String, series As Variant, parts As Variant, mapName As String
+    Dim multiplicity As Object: Set multiplicity = dict()
     For Each r In records
         If phases.Exists(CStr(r(0))) Then
             f = files(r(0)): phase = phases(CStr(r(0))): a = cfg(r(1))
@@ -253,14 +253,16 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
             chip = f(2) & "|" & r(2) & "|" & r(3)
             If Not chips.Exists(chip) Then chipCounts(f(2)) = chipCounts(f(2)) + 1
             chips(chip) = Array(f(2), r(2), r(3))
-            key = chip & "|" & phase & "|" & r(1)
-            present(phase & "|" & r(1)) = True
-            seen(r(0) & "|" & r(1)) = True: unit = a(1)
+            series = phase & "|" & r(1) & "|" & r(7)
+            key = chip & "|" & series
+            If Not present.Exists(series) Then multiplicity(phase & "|" & r(1)) = multiplicity(phase & "|" & r(1)) + 1
+            present(series) = r(8)
+            seen(r(0) & "|" & r(1)) = True: unit = r(8)
             If values.Exists(key) Then
                 If values(key) <> r(4) Then fail "Conflicting duplicate for chip/TNO/WT"
             End If
             values(key) = r(4)
-            audit.Add Array(f(0), r(5), phase, CLng(r(1)), r(2), r(3), r(4), unit, r(6))
+            audit.Add Array(f(0), r(5), phase, CLng(r(1)), r(2), r(3), r(4), unit, r(6), r(7))
             If Not init Then xmin = r(2): xmax = xmin: ymin = r(3): ymax = ymin: init = True
             If r(2) < xmin Then xmin = r(2)
             If r(2) > xmax Then xmax = r(2)
@@ -280,8 +282,10 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
     Next
     For phase = 1 To nwt
         For Each t In cfg.Keys
-            key = phase & "|" & t
-            If present.Exists(key) Then columns.Add key, columns.Count + 3
+            For Each kind In Array("CURRENT", "FCNTD", "VMIN")
+                key = phase & "|" & t & "|" & kind
+                If present.Exists(key) Then columns.Add key, columns.Count + 3
+            Next
         Next
     Next
     If notes.Count > 1 Then
@@ -309,17 +313,15 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
         sh.Range("A1").Value2 = lot & " / " & sh.Name
         sh.Range("A4:B4").Value2 = Array("X", "Y")
         If count Then ReDim body(1 To count, 1 To 2 + columns.Count + nwt)
+        For Each series In columns.Keys
+            parts = Split(series, "|"): t = parts(1): kind = parts(2)
+            a = cfg(t): col = columns(series): unit = present(series)
+            sh.Cells(3, col).Value2 = "WT" & parts(0) & " " & kind & IIf(unit = "", "", " [" & unit & "]")
+            sh.Cells(4, col).Value2 = CLng(t)
+            If Len(a(2)) Then sh.Cells(4, col).AddComment CStr(a(2))
+            If kind = "VMIN" Then scaleCells sh.Cells(5, col).Resize(count), True
+        Next
         For phase = 1 To nwt
-            For Each t In cfg.Keys
-                If Not columns.Exists(phase & "|" & t) Then GoTo nextHeader
-                a = cfg(t): col = columns(phase & "|" & t)
-                sh.Cells(3, col).Value2 = "WT" & phase
-                If a(0) = "DC" Then sh.Cells(3, col).Value2 = "WT" & phase & " [" & a(1) & "]"
-                sh.Cells(4, col).Value2 = CLng(t)
-                If Len(a(2)) Then sh.Cells(4, col).AddComment CStr(a(2))
-                If a(0) <> "DC" Then scaleCells sh.Cells(5, col).Resize(count), True
-nextHeader:
-            Next
             sh.Cells(3, 2 + columns.Count + phase).Value2 = "WT" & phase
             sh.Cells(4, 2 + columns.Count + phase).Value2 = "CAT"
         Next
@@ -335,11 +337,9 @@ nextHeader:
                         If f(5).Exists(xy) Then body(rr, 2 + columns.Count + phases(id)) = f(5)(xy)
                     End If
                 Next
-                For phase = 1 To nwt
-                    For Each t In cfg.Keys
-                        key = k & "|" & phase & "|" & t: a = cfg(t)
-                        If values.Exists(key) Then body(rr, columns(phase & "|" & t)) = values(key)
-                    Next
+                For Each series In columns.Keys
+                    key = k & "|" & series
+                    If values.Exists(key) Then body(rr, columns(series)) = values(key)
                 Next
             End If
         Next
@@ -350,13 +350,13 @@ nextHeader:
         sh.UsedRange.ColumnWidth = 14
 nextWafer:
     Next
-    For Each t In cfg.Keys
-        a = cfg(t)
-        For phase = 1 To nwt
-            If Not columns.Exists(phase & "|" & t) Then GoTo nextMap
-            Set mp = sheet(b, "T" & t & " WT" & phase)
-            mp.Range("A1").Value2 = lot & " / " & a(2) & " / " & mp.Name & IIf(a(1) = "", "", " [" & a(1) & "]")
-            indices.Add Array(phase, CLng(t), a(0), a(1), a(2), columns(phase & "|" & t), mp.Name)
+    For Each series In columns.Keys
+            parts = Split(series, "|"): phase = CLng(parts(0)): t = parts(1): kind = parts(2)
+            a = cfg(t): unit = present(series): mapName = "T" & t & " WT" & phase
+            If multiplicity(phase & "|" & t) > 1 Then mapName = mapName & " " & kind
+            Set mp = sheet(b, mapName)
+            mp.Range("A1").Value2 = lot & " / " & a(2) & " / " & mp.Name & IIf(unit = "", "", " [" & unit & "]")
+            indices.Add Array(phase, CLng(t), kind, unit, a(2), columns(series), mp.Name)
             For w = 1 To 25
                 row = 4 + ((w - 1) \ 5) * (height + 3): col = 1 + ((w - 1) Mod 5) * (width + 2)
                 mp.Cells(row, col).Value2 = "#" & Format$(w, "00")
@@ -366,22 +366,20 @@ nextWafer:
                 For Each k In chips.Keys
                     entry = chips(k)
                     If entry(0) = w Then
-                        key = k & "|" & phase & "|" & t
+                        key = k & "|" & series
                         If values.Exists(key) Then body(ymax - entry(2) + 2, entry(1) - xmin + 2) = values(key)
                     End If
                 Next
                 mp.Cells(row + 1, col).Resize(height + 1, width + 1).Value2 = body
-                scaleCells mp.Cells(row + 2, col + 1).Resize(height, width), a(0) <> "DC", a(0) = "DC"
+                scaleCells mp.Cells(row + 2, col + 1).Resize(height, width), kind = "VMIN", kind = "CURRENT"
             Next
-nextMap:
-        Next
     Next
     info.Range("A4:E" & (3 + metadata.Count)).NumberFormat = "@": raw.Columns("I").NumberFormat = "@"
-    writeRows info, metadata, 4, 5: writeRows ix, indices, 1, 7: writeRows raw, audit, 1, 9
+    writeRows info, metadata, 4, 5: writeRows ix, indices, 1, 7: writeRows raw, audit, 1, 10
     For Each sh In b.Worksheets
         sh.Rows(1).Font.Bold = True
     Next
-    info.Columns("A:E").AutoFit: ix.Columns("A:G").AutoFit: raw.Columns("A:I").AutoFit
+    info.Columns("A:E").AutoFit: ix.Columns("A:G").AutoFit: raw.Columns("A:J").AutoFit
     With info
         .Range("A1:E1").Merge
         .Range("A1").Value2 = "LOT ID / WT Information"
@@ -401,7 +399,7 @@ nextMap:
         .Range("A4:E" & (3 + metadata.Count)).AutoFilter
     End With
     headerBand ix.Range("A1:G1")
-    headerBand raw.Range("A1:I1")
+    headerBand raw.Range("A1:J1")
     info.Activate
 End Sub
 Private Function ArraySheets(b As Workbook) As Sheets

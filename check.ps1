@@ -36,7 +36,7 @@ try {
  $a.Close($false)
  $src=[IO.File]::ReadAllText($path)
  $bad=Join-Path $tempdir.FullName 'bad.asc'
- foreach($pair in @(@('X=2 Y=3 CURRENT: 12 UA','X=2 Y=3 CURRENT: 15 UA'),@('X=2 Y=3 CURRENT: 12 UA','X=2 Y=3 TNO=501 CURRENT: 12 UA'),@('STEP=WTT2','STEP=WTT2 WNO=01'+[Environment]::NewLine+'WNO=02'))) {
+ foreach($pair in @(@('X=2 Y=3 CURRENT= 12 UA','X=2 Y=3 CURRENT= 15 UA'),@('X=2 Y=3 CURRENT= 12 UA','X=2 Y=3 TNO=501 CURRENT= 12 UA'),@('STEP=WTT2','STEP=WTT2 WNO=01'+[Environment]::NewLine+'WNO=02'))) {
   [IO.File]::WriteAllText($bad,$src.Replace($pair[0],($pair[1..($pair.Length-1)] -join '')))
   $failed=$false
   $errMsg=$x.Run("'"+$b.Name+"'!VerifyBatch",$bad,$tempdir.FullName)
@@ -78,10 +78,22 @@ try {
  $a.Close($false)
  $s.Range('D6').Value2='Different name'
  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$path,$tempdir.FullName)
- check ($result.Contains('Config row 56') -and $result.Contains('TNO 501: Item name conflicts with Config row 6')) 'conflicting names identify both rows and TNO'
+ check (!$result.StartsWith('ERROR')) 'different descriptions never block import'
  $s.Range('B56').Value2='DC'
  $s.Range('C56').Value2='mA'
  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$path,$tempdir.FullName)
  check ($result.Contains('TNO 501: Type or DC Unit conflicts with Config row 6')) 'incompatible definitions identify the original row'
+
+ $s.Range('A5:D56').ClearContents()
+ $s.Range('A5').Value2='110'
+ $raw110=Join-Path $tempdir.FullName '110.asc'
+ [IO.File]::WriteAllText($raw110,"LOT=CHECK WNO=1 STEP=1`nTNO= 1100 X=1 Y=1 CURRENT= 999 UA`nTNO= 110 X=1 Y=1 OTHER=456 CURRENT=0.1 MA FCNTD: 0 VMIN= -99.99`nX=2 Y=1 VMIN=99.99 VDD=0.8`nRESULT=123")
+ $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$raw110,$tempdir.FullName)
+ $out=($result -split "\r?\n")[-1]
+ $a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*.xlsx').FullName)
+ $w=$a.Worksheets('#01')
+ check ($w.Range('C5').Value2 -eq 100 -and $w.Range('D5').Value2 -eq 0 -and $w.Range('E5').Value2 -eq -99.99 -and $w.Range('E6').Value2 -eq 99.99) 'TNO 110 alone selects all three raw measurements and excludes 1100'
+ check ($a.Worksheets('Records').UsedRange.Rows.Count -eq 5 -and $a.Worksheets('T110 WT1 VMIN').Name -eq 'T110 WT1 VMIN') 'unrelated numeric fields ignored and mixed measurements have independent maps'
+ $a.Close($false)
 
 } finally {if ($b) {$b.Close($false)}; $x.Quit()}

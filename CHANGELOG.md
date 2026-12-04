@@ -1,5 +1,9 @@
 # ��������
 
+## v1.3.0
+
+Select by exact TNO and read CURRENT, FCNTD and VMIN from raw labels. Item descriptions are optional display text. Each observed measurement has its own column and map.
+
 ## v1.2.1
 
 Allow blank item names, merge compatible repeated TNO definitions, and identify conflicting rows explicitly.
@@ -25,5 +29,6 @@ ASC import now uses one multi-select dialog. Reports are saved beside the first 
 �����W�ߵo��C���� Config �|��]�w�B�h LOT ���ɡB�C�� wafer �̦h�T�� WT�BFCNTD��CURRENT��Vmin �פJ�B25 �� wafer �a�Ϥγv���ⶥ�C����]�t�w���O VBA �� Excel�B�ܽd�����P����M��C
 
 ����o��ϥηs�������һP�t�����������ɦW�CREADME ���U���ϫ��V�������������A���v�����O�d�b [Releases](https://github.com/LienHC/sram-wafer-measurement/releases)�C
+
 
 

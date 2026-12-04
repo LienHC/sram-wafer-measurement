@@ -12,8 +12,8 @@ PASS numeric TNO header with item name note
 PASS CATLST decoded separately by WT and chip
 PASS single-wafer lot has exactly #01
 PASS editable Config changes unit to mA
-PASS reject invalid input without partial report: X=2 Y=3 CURRENT: 12 UA -> X=2 Y=3 CURRENT: 15 UA
-PASS reject invalid input without partial report: X=2 Y=3 CURRENT: 12 UA -> X=2 Y=3 TNO=501 CURRENT: 12 UA
+PASS reject invalid input without partial report: X=2 Y=3 CURRENT= 12 UA -> X=2 Y=3 CURRENT= 15 UA
+PASS reject invalid input without partial report: X=2 Y=3 CURRENT= 12 UA -> X=2 Y=3 TNO=501 CURRENT= 12 UA
 PASS reject invalid input without partial report: STEP=WTT2 -> STEP=WTT2 WNO=01
 PASS mixed batch reports four skipped pairs
 PASS missing TNO skipped; later Vmin data and index shift together
@@ -22,5 +22,7 @@ PASS zero-match lot retains file metadata and warnings only alongside empty inde
 PASS same TNO missing on one wafer remains blank while measured zero survives on another
 PASS row 56 duplicate with optional blank names keeps one numeric TNO
 PASS compatible duplicate supplies missing item name
-PASS conflicting names identify both rows and TNO
+PASS different descriptions never block import
 PASS incompatible definitions identify the original row
+PASS TNO 110 alone selects all three raw measurements and excludes 1100
+PASS unrelated numeric fields ignored and mixed measurements have independent maps
