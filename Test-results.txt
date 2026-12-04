@@ -48,3 +48,7 @@ PASS generated workbook opens on wafer data with log tabs last
 PASS failure restores status bar and releases import guard
 PASS filenames include full lot, observed WT range, unique measured wafer count and current date
 PASS both completed LOT reports automatically open from final destination
+PASS wafer freezes four header rows and X Y plus both WT CAT columns
+PASS map keeps title row visible
+PASS import info freezes summary and table header
+PASS records freezes column headings after reopening

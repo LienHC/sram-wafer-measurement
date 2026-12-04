@@ -165,6 +165,17 @@ try {
  check (($opened.Count -eq 2) -and (($opened | ForEach-Object Name) -contains $nameA)) 'both completed LOT reports automatically open from final destination'
  foreach($report in $opened) {$report.Close($false)}
 
+ $a=$x.Workbooks.Open((Get-ChildItem $output -Filter 'DEMO.A_*.xlsx').FullName)
+ $a.Worksheets('#01').Activate()
+ check ($a.Windows(1).FreezePanes -and $a.Windows(1).SplitRow -eq 4 -and $a.Windows(1).SplitColumn -eq 4) 'wafer freezes four header rows and X Y plus both WT CAT columns'
+ $a.Worksheets('T500 WT1').Activate()
+ check ($a.Windows(1).FreezePanes -and $a.Windows(1).SplitRow -eq 1 -and $a.Windows(1).SplitColumn -eq 0) 'map keeps title row visible'
+ $a.Worksheets('Import Info').Activate()
+ check ($a.Windows(1).FreezePanes -and $a.Windows(1).SplitRow -eq 4) 'import info freezes summary and table header'
+ $a.Worksheets('Records').Activate()
+ check ($a.Windows(1).FreezePanes -and $a.Windows(1).SplitRow -eq 1) 'records freezes column headings after reopening'
+ $a.Close($false)
+
 } finally {if ($b) {$b.Close($false)}; $x.Quit()}
 
 

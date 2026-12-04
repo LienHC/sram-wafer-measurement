@@ -1,5 +1,9 @@
 # ��������
 
+## v1.8.1
+
+Freeze wafer headers and coordinate/category columns, map titles and log headings for scrolling.
+
 ## v1.8.0
 
 Open all completed LOT reports and name them with full lot ID, WT range, measured wafer count, TNOdata and current date.

@@ -514,6 +514,7 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
         b.Styles("Normal").VerticalAlignment = xlCenter
         report b, CStr(lot), cfg, files, records, skipped
         SortMapSheets b
+
         safe = Left$(CStr(lot), 70)
         For Each ch In Array("\", "/", ":", "*", "?", Chr$(34), "<", ">", "|")
             safe = Replace(safe, ch, "_")
@@ -535,6 +536,8 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
         reportName = safe & "_" & wtLabel & "_" & pcs & "pcs_TNOdata_" & Format$(Date, "yyyymmdd") & ".xlsx"
         If fs.FileExists(fs.BuildPath(stage, reportName)) Then reportName = seq & "_" & reportName
         b.SaveAs fs.BuildPath(stage, reportName), xlOpenXMLWorkbook
+        FreezeReportPanes b
+        b.Save
         reportNames.Add reportName
         b.Close False: Set b = Nothing
     Next
@@ -565,6 +568,39 @@ bad:
     running = False
     On Error GoTo 0: Err.Raise vbObjectError + 303, , msg
 End Function
+Private Sub FreezeReportPanes(ByVal book As Workbook)
+    Dim oldScreen As Boolean: oldScreen = Application.ScreenUpdating
+    Application.ScreenUpdating = True
+    Dim sh As Worksheet, win As Window, freezeRows As Long, freezeColumns As Long, c As Long
+    Set win = book.Windows(1)
+    For Each sh In book.Worksheets
+        freezeRows = 1: freezeColumns = 0
+        If Left$(sh.Name, 1) = "#" Then
+            freezeRows = 4: freezeColumns = 2
+            For c = 3 To sh.Cells(4, sh.Columns.Count).End(xlToLeft).Column
+                If sh.Cells(4, c).Value2 <> "CAT" Then Exit For
+                freezeColumns = c
+            Next
+        ElseIf sh.Name = "Import Info" Then
+            freezeRows = 4
+        End If
+        ' Pane settings are optional display features.
+        On Error Resume Next
+        book.Activate
+        sh.Activate
+        Set win = Application.ActiveWindow
+        win.View = xlNormalView
+        win.WindowState = xlNormal
+        sh.Cells(freezeRows + 1, freezeColumns + 1).Select
+        If win.FreezePanes Then win.FreezePanes = False
+        win.SplitColumn = freezeColumns
+        win.SplitRow = freezeRows
+        win.FreezePanes = True
+        On Error GoTo 0
+    Next
+    book.Worksheets(1).Activate
+    Application.ScreenUpdating = oldScreen
+End Sub
 Public Function SortMapSheets(ByVal book As Workbook) As Long
     Dim maps As New Collection, sh As Worksheet, candidate As Worksheet
     Dim m As Object, other As Object, i As Long, position As Long
