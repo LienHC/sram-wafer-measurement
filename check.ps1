@@ -9,7 +9,7 @@ try {
  $a=$x.Workbooks.Open((Get-ChildItem $output -Filter '*DEMO.A.xlsx').FullName)
  $s=$a.Worksheets('#01')
  check ($s.Range('C5').Value2 -eq 12) '0.012 mA and 12 uA merge to 12 uA'
- check ($s.Range('D5').Value2 -eq 0 -and $null -eq $s.Range('D6').Value2) 'measured zero differs from missing chip measurement'
+ check ($s.Range('D5').Value2 -eq 0 -and $null -eq $s.Range('C6').Value2) 'measured zero differs from missing chip measurement'
  check ($s.Range('E5').Value2 -eq 99.99 -and $s.Range('E6').Value2 -eq -99.99 -and $s.Range('E7').Value2 -eq 0.8) 'direct non-DC scalar and both sentinels'
  check ($s.Range('E5').DisplayFormat.Interior.Color -eq 16247773 -and $s.Range('E6').DisplayFormat.Interior.Color -eq 14277081) 'sentinel fills are light blue and gray'
  check ($a.Worksheets('Records').UsedRange.Rows.Count -eq 19) 'all 18 raw occurrences including duplicates retained; TNO 5000 excluded'
@@ -27,7 +27,10 @@ try {
  check ((@($a.Worksheets | Where-Object Name -like '#*' | ForEach-Object Name) -join ',') -eq '#01') 'single-wafer lot has exactly #01' 
  $a.Close($false)
  $s=$b.Worksheets('Config')
- $s.Cells.Item(5,3)='mA'
+ check ($s.Range('A4').Text -eq 'TNO' -and $s.Range('B4').Text -eq 'Unit' -and $s.Range('C4').Text -eq 'Item name' -and $s.Range('D4').Text -eq '' -and $s.Columns.Item(3).ColumnWidth -eq 120) 'three-column Config with Item name width 120'
+ $btn=$s.Buttons().Item(1)
+ check ($btn.Top -ge $s.Range('A3').Top -and ($btn.Top+$btn.Height) -le $s.Range('A4').Top -and $btn.OnAction -like '*ImportAndAnalyze') 'bound import button fits above the table'
+ $s.Cells.Item(5,2)='mA'
  $tempdir=New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString()))
  $path=Join-Path $dir 'examples/01.asc'
  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$path,$tempdir.FullName)
@@ -64,27 +67,27 @@ try {
  $a.Close($false)
 
  $s.Range('A56').Value2='501'
- $s.Range('D6').ClearContents()
+ $s.Range('C6').ClearContents()
  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$path,$tempdir.FullName)
  $out=($result -split "\r?\n")[-1]
  $a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*.xlsx').FullName)
  check ($a.Worksheets('Import Index').UsedRange.Rows.Count -eq 4 -and $null -eq $a.Worksheets('#01').Range('D4').Comment -and $a.Worksheets('#01').Range('D4').Value2 -eq 501) 'row 56 duplicate with optional blank names keeps one numeric TNO'
  $a.Close($false)
- $s.Range('D56').Value2='Named at row 56'
+ $s.Range('C56').Value2='Named at row 56'
  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$path,$tempdir.FullName)
  $out=($result -split "\r?\n")[-1]
  $a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*.xlsx').FullName)
  check ($a.Worksheets('#01').Range('D4').Comment.Text() -eq 'Named at row 56') 'compatible duplicate supplies missing item name'
  $a.Close($false)
- $s.Range('D6').Value2='Different name'
+ $s.Range('C6').Value2='Different name'
  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$path,$tempdir.FullName)
  check (!$result.StartsWith('ERROR')) 'different descriptions never block import'
- $s.Range('B56').Value2='DC'
- $s.Range('C56').Value2='mA'
+ $s.Range('A56').Value2='500'
+ $s.Range('B56').Value2='uA'
  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$path,$tempdir.FullName)
- check ($result.Contains('TNO 501: Type or DC Unit conflicts with Config row 6')) 'incompatible definitions identify the original row'
+ check ($result.Contains('TNO 500: conflicting CURRENT units in Config rows 5 and 56')) 'incompatible definitions identify the original row'
 
- $s.Range('A5:D56').ClearContents()
+ $s.Range('A5:C56').ClearContents()
  $s.Range('A5').Value2='110'
  $raw110=Join-Path $tempdir.FullName '110.asc'
  [IO.File]::WriteAllText($raw110,"LOT=CHECK WNO=1 STEP=1`nTNO= 1100 X=1 Y=1 CURRENT= 999 UA`nTNO= 110 X=1 Y=1 OTHER=456 CURRENT=0.1 MA FCNTD: 0 VMIN= -99.99`nX=2 Y=1 VMIN=99.99 VDD=0.8`nRESULT=123")

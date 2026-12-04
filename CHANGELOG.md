@@ -1,5 +1,9 @@
 # ��������
 
+## v1.4.0
+
+Config now contains TNO, Unit and Item name. The importer detects types from ASC labels. Item name is 120 characters wide and the import button sits above the table.
+
 ## v1.3.0
 
 Select by exact TNO and read CURRENT, FCNTD and VMIN from raw labels. Item descriptions are optional display text. Each observed measurement has its own column and map.

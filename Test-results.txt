@@ -11,6 +11,8 @@ PASS no Low or Mid controls
 PASS numeric TNO header with item name note
 PASS CATLST decoded separately by WT and chip
 PASS single-wafer lot has exactly #01
+PASS three-column Config with Item name width 120
+PASS bound import button fits above the table
 PASS editable Config changes unit to mA
 PASS reject invalid input without partial report: X=2 Y=3 CURRENT= 12 UA -> X=2 Y=3 CURRENT= 15 UA
 PASS reject invalid input without partial report: X=2 Y=3 CURRENT= 12 UA -> X=2 Y=3 TNO=501 CURRENT= 12 UA

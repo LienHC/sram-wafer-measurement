@@ -30,31 +30,28 @@ Private Function integerKey(ByVal s As String) As String
     integerKey = CStr(CLng(s))
 End Function
 Private Function configuration() As Object
-    Dim d As Object, sh As Worksheet, r As Long, k As String, typ As String, u As String, nm As String
+    Dim d As Object, sh As Worksheet, r As Long, k As String, u As String, nm As String
     Set d = dict(): Set sh = ThisWorkbook.Worksheets("Config")
     For r = 5 To sh.Cells(sh.Rows.Count, 1).End(xlUp).Row
         location = "Config row " & r
-        If Application.CountA(sh.Cells(r, 1).Resize(1, 4)) Then
+        If Application.CountA(sh.Cells(r, 1).Resize(1, 3)) Then
             k = integerKey(Trim$(CStr(sh.Cells(r, 1).Value2)))
-            typ = UCase$(Trim$(sh.Cells(r, 2).Value2)): u = UCase$(Trim$(sh.Cells(r, 3).Value2))
-            nm = Trim$(sh.Cells(r, 4).Value2)
-            If typ = "DC" Then
-                If u <> "MA" And u <> "UA" Then fail "DC requires mA or uA"
-                If u = "MA" Then u = "mA" Else u = "uA"
-            Else
-                u = ""
-            End If
+            u = UCase$(Trim$(sh.Cells(r, 2).Value2))
+            nm = Trim$(sh.Cells(r, 3).Value2)
             Dim prior As Variant
             If d.Exists(k) Then
                 prior = d(k)
-                If (prior(0) = "DC") <> (typ = "DC") Or prior(1) <> u Then
-                    fail "TNO " & k & ": Type or DC Unit conflicts with Config row " & prior(3)
+                If prior(1) = "" Then prior(1) = nm
+                If u <> "" Then
+                    If prior(0) = "" Then
+                        prior(0) = u: prior(2) = r
+                    ElseIf prior(0) <> u Then
+                        prior(3) = r
+                    End If
                 End If
-                If prior(2) = "" And nm <> "" Then
-                    prior(2) = nm: d(k) = prior
-                End If
+                d(k) = prior
             Else
-                d.Add k, Array(typ, u, nm, r)
+                d.Add k, Array(u, nm, r, 0)
             End If
         End If
     Next
@@ -156,8 +153,13 @@ Private Sub parseLine(ByVal s As String, path As String, ByVal ln As Long, cfg A
         Case "CURRENT"
             Set m = match(tail, "^" & NUM & "\s*(MA|UA)(?=[\s,;\]]|$)")
             If m Is Nothing Then fail "CURRENT requires a numeric value and mA/uA"
-            a = cfg(t): u = a(1)
-            If u = "" Then u = "uA"
+            a = cfg(t)
+            If a(3) <> 0 Then fail "TNO " & t & ": conflicting CURRENT units in Config rows " & a(2) & " and " & a(3)
+            Select Case a(0)
+            Case "", "UA": u = "uA"
+            Case "MA": u = "mA"
+            Case Else: fail "Config row " & a(2) & ": CURRENT unit must be mA, uA or blank"
+            End Select
             v = Val(m.SubMatches(0))
             If UCase$(m.SubMatches(2)) = "MA" And u = "uA" Then v = v * 1000#
             If UCase$(m.SubMatches(2)) = "UA" And u = "mA" Then v = v / 1000#
@@ -318,7 +320,7 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
             a = cfg(t): col = columns(series): unit = present(series)
             sh.Cells(3, col).Value2 = "WT" & parts(0) & " " & kind & IIf(unit = "", "", " [" & unit & "]")
             sh.Cells(4, col).Value2 = CLng(t)
-            If Len(a(2)) Then sh.Cells(4, col).AddComment CStr(a(2))
+            If Len(a(1)) Then sh.Cells(4, col).AddComment CStr(a(1))
             If kind = "VMIN" Then scaleCells sh.Cells(5, col).Resize(count), True
         Next
         For phase = 1 To nwt
@@ -355,8 +357,8 @@ nextWafer:
             a = cfg(t): unit = present(series): mapName = "T" & t & " WT" & phase
             If multiplicity(phase & "|" & t) > 1 Then mapName = mapName & " " & kind
             Set mp = sheet(b, mapName)
-            mp.Range("A1").Value2 = lot & " / " & a(2) & " / " & mp.Name & IIf(unit = "", "", " [" & unit & "]")
-            indices.Add Array(phase, CLng(t), kind, unit, a(2), columns(series), mp.Name)
+            mp.Range("A1").Value2 = lot & " / " & a(1) & " / " & mp.Name & IIf(unit = "", "", " [" & unit & "]")
+            indices.Add Array(phase, CLng(t), kind, unit, a(1), columns(series), mp.Name)
             For w = 1 To 25
                 row = 4 + ((w - 1) \ 5) * (height + 3): col = 1 + ((w - 1) Mod 5) * (width + 2)
                 mp.Cells(row, col).Value2 = "#" & Format$(w, "00")

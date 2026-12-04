@@ -12,22 +12,26 @@ try {
  $s=$b.Worksheets(1)
  $s.Name='Config'
  $s.Range('A1').Value2='SRAM | Wafer Measurement'
- $s.Range('A2').Value2='Edit the example rows. Select TNOs. ASC labels identify CURRENT, FCNTD and VMIN. Item name is optional.'
- $labels=@('TNO','Type','Unit','Item name')
- for($i=0;$i -lt 4;$i++) {$s.Cells.Item(4,$i+1)=$labels[$i]}
- $data=@(@('500','DC','uA','ISB example'),@('501','FBC','NA','Fail count example'),@('502','Scalar','','Scalar result example'))
- for($r=0;$r -lt 3;$r++) {for($i=0;$i -lt 4;$i++) {$s.Cells.Item($r+5,$i+1)=$data[$r][$i]}}
- $s.Range('A1:D1').Merge()
- $s.Range('A2:H2').Merge()
- $s.Range('A1:D1').Interior.Color=5059095
- $s.Range('A1:D1').Font.Color=16777215
+ $s.Range('A2').Value2='Enter a TNO. Unit applies to CURRENT only (mA or uA). Item name is optional.'
+ $labels=@('TNO','Unit','Item name')
+ for($i=0;$i -lt 3;$i++) {$s.Cells.Item(4,$i+1)=$labels[$i]}
+ $data=@(@('500','uA','ISB example'),@('501','','Fail count example'),@('502','','Minimum voltage example'))
+ for($r=0;$r -lt 3;$r++) {for($i=0;$i -lt 3;$i++) {$s.Cells.Item($r+5,$i+1)=$data[$r][$i]}}
+ $s.Range('A1:C1').Merge()
+ $s.Range('A2:C2').Merge()
+ $s.Range('A1:C1').Interior.Color=5059095
+ $s.Range('A1:C1').Font.Color=16777215
  $s.Rows.Item(1).RowHeight=32
- $s.Range('A1:D1').Font.Size=16
- $s.Range('A4:D4').Interior.Color=5054999
- $s.Range('A4:D4').Font.Color=16777215
- $s.Range('A:D').ColumnWidth=20
- $s.Range('A5:D7').Font.Color=10444800
- $btn=$s.Buttons().Add(590,55,120,32)
+ $s.Range('A1:C1').Font.Size=16
+ $s.Range('A4:C4').Interior.Color=5054999
+ $s.Range('A4:C4').Font.Color=16777215
+ $s.Range('A:B').ColumnWidth=16
+ $s.Columns.Item(3).ColumnWidth=120
+ $s.Range('A5:C7').Font.Color=10444800
+ $s.Rows.Item(3).RowHeight=34
+ $anchor=$s.Range('A3:B3')
+ $btn=$s.Buttons().Add($anchor.Left+4,$anchor.Top+4,$anchor.Width-8,26)
+ $btn.Placement=2
  $btn.Caption='Import and Analyze'
  $btn.Font.Name="Calibri"
  $btn.Font.Size=11
