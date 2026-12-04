@@ -10,9 +10,10 @@ try {
  $s=$a.Worksheets('#01')
  check ($s.Range('C5').Value2 -eq 12) '0.012 mA and 12 uA merge to 12 uA'
  check ($s.Range('D5').Value2 -eq 0 -and $null -eq $s.Range('C6').Value2) 'measured zero differs from missing chip measurement'
- check ($s.Range('E5').Value2 -eq 99.99 -and $s.Range('E6').Value2 -eq -99.99 -and $s.Range('E7').Value2 -eq 0.8) 'direct non-DC scalar and both sentinels'
+ check ($s.Range('E5').Value2 -eq 99.99 -and $s.Range('E6').Value2 -eq -99.99 -and $s.Range('E7').Value2 -eq 0.58) 'direct non-DC scalar and both sentinels'
  check ($s.Range('E5').DisplayFormat.Interior.Color -eq 16247773 -and $s.Range('E6').DisplayFormat.Interior.Color -eq 14277081) 'sentinel fills are light blue and gray'
  check ($a.Worksheets('Records').UsedRange.Rows.Count -eq 19) 'all 18 raw occurrences including duplicates retained; TNO 5000 excluded'
+ check ($s.Range('E7').Text -eq '0.58 V' -and $a.Worksheets('T502 WT1').Range('E7').Value2 -eq 0.58) '580.0MV saved as numeric 0.58 volts on wafer and map'
  $info=$a.Worksheets('Import Info')
  check ($info.Range('C5').Value2 -eq 'WTT2' -and $info.Range('B6').Value2 -eq 'WT2' -and $info.Range('A7').Value2 -eq '#25') 'LOT metadata sorted by wafer and WT'
  check ($info.Range('A1').HorizontalAlignment -eq -4108 -and $s.Range('C5').HorizontalAlignment -eq -4108 -and $info.Range('A1').MergeCells) 'centered title and wafer measurements'
@@ -90,7 +91,7 @@ try {
  $s.Range('A5:C56').ClearContents()
  $s.Range('A5').Value2='110'
  $raw110=Join-Path $tempdir.FullName '110.asc'
- [IO.File]::WriteAllText($raw110,"LOT=CHECK WNO=1 STEP=1`nTNO= 1100 X=1 Y=1 CURRENT= 999 UA`nTNO= 110 X=1 Y=1 OTHER=456 CURRENT=0.1 MA FCNTD: 0 VMIN= -99.99`nX=2 Y=1 VMIN=99.99 VDD=0.8`nRESULT=123")
+ [IO.File]::WriteAllText($raw110,"LOT=CHECK WNO=1 STEP=1`nTNO= 1100 X=1 Y=1 CURRENT= 999 UA`nTNO= 110 X=1 Y=1 OTHER=456 CURRENT=0.1 MA FCNTD: 0 VMIN= -99.99V`nX=2 Y=1 VMIN=99990 mV VDD=0.8`nRESULT=123")
  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$raw110,$tempdir.FullName)
  $out=($result -split "\r?\n")[-1]
  $a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*.xlsx').FullName)

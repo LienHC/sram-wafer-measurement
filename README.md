@@ -1,12 +1,12 @@
-# SRAM Wafer Measurement v1.4.0
+# SRAM Wafer Measurement v1.4.1
 
 從 SRAM 設備 ASC 匯入 FCNTD、CURRENT 與 Vmin，依完整 LOT ID 產生 Excel 報表。每份報表包含 有量測資料的 wafer 分頁（依 #01～#25 排序）、各 TNO × WT 的 5 × 5 wafer map，以及可回查來源檔及行號的明細。
 
 ## 下載
 
-- [Excel VBA 工具（.xlsm）](https://github.com/LienHC/sram-wafer-measurement/releases/download/v1.4.0/SRAM_Wafer_Measurement_v1.4.0.xlsm)
-- [範例報表（DEMO.A，.xlsx）](https://github.com/LienHC/sram-wafer-measurement/releases/download/v1.4.0/DEMO.A_v1.4.0.xlsx)
-- [完整套件（含 VBA、模擬 ASC、範例報表與驗證腳本）](https://github.com/LienHC/sram-wafer-measurement/releases/download/v1.4.0/SRAM_Wafer_Measurement_v1.4.0.zip)
+- [Excel VBA 工具（.xlsm）](https://github.com/LienHC/sram-wafer-measurement/releases/download/v1.4.1/SRAM_Wafer_Measurement_v1.4.1.xlsm)
+- [範例報表（DEMO.A，.xlsx）](https://github.com/LienHC/sram-wafer-measurement/releases/download/v1.4.1/DEMO.A_v1.4.1.xlsx)
+- [完整套件（含 VBA、模擬 ASC、範例報表與驗證腳本）](https://github.com/LienHC/sram-wafer-measurement/releases/download/v1.4.1/SRAM_Wafer_Measurement_v1.4.1.zip)
 - [VBA 原始碼](Measurement.bas) · [Excel 測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 使用方式
@@ -26,3 +26,5 @@
 Item name 可留白。相容的重複 TNO 依第一筆的位置合併，可由後列補上名稱。描述不同時採第一個非空白名稱。若同一電流測項的輸出單位衝突，提示會列出 TNO 和兩筆 Config 列號。
 
 例如 Config 只填入 TNO 110，即讀取完整 TNO=110 段落中的 CURRENT=、FCNTD:、VMIN=，略過 TNO=1100 與其他數值欄位。同一 TNO 的不同量測分欄輸出。CURRENT 預設以 uA 輸出，亦可在 Unit 欄指定 mA 或 uA。
+
+VMIN 統一以 V 輸出。例：580.0MV 或 580 mV 均為 0.58 V；有 V 或無單位的數值直接按 V 讀取。特殊值底色依換算後的電壓判定。

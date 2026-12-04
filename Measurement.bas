@@ -168,9 +168,10 @@ Private Sub parseLine(ByVal s As String, path As String, ByVal ln As Long, cfg A
             If m Is Nothing Then fail "FCNTD requires a nonnegative integer"
             v = Val(m.SubMatches(0))
         Case "VMIN"
-            Set m = match(tail, "^" & NUM & "(\s*V\b)?(?=[\s,;\]]|$)")
-            If m Is Nothing Then fail "VMIN requires a numeric voltage"
+            Set m = match(tail, "^" & NUM & "(\s*(MV|V)\b)?(?=[\s,;\]]|$)")
+            If m Is Nothing Then fail "VMIN requires a numeric voltage in V or mV"
             v = Val(m.SubMatches(0)): u = "V"
+            If UCase$(m.SubMatches(3)) = "MV" Then v = v / 1000#
         End Select
         If match(x, "^-?\d+$") Is Nothing Or match(y, "^-?\d+$") Is Nothing Then fail "Missing/invalid chip X/Y"
         rows.Add Array(idx, t, CLng(x), CLng(y), v, ln, original, tag, u)
@@ -207,6 +208,7 @@ Private Sub scaleCells(r As Range, ByVal specials As Boolean, Optional ByVal map
     Dim c As FormatCondition, sc As ColorScale
 
     If specials Then
+        r.NumberFormat = "General"" V"""
         Set c = r.FormatConditions.Add(xlCellValue, xlEqual, "=-99.99")
         c.Interior.Color = RGB(217, 217, 217): c.StopIfTrue = True
         Set c = r.FormatConditions.Add(xlCellValue, xlEqual, "=99.99")

@@ -3,6 +3,7 @@ PASS measured zero differs from missing chip measurement
 PASS direct non-DC scalar and both sentinels
 PASS sentinel fills are light blue and gray
 PASS all 18 raw occurrences including duplicates retained; TNO 5000 excluded
+PASS 580.0MV saved as numeric 0.58 volts on wafer and map
 PASS LOT metadata sorted by wafer and WT
 PASS centered title and wafer measurements
 PASS two-wafer lot has exactly #01 and #25

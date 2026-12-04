@@ -1,5 +1,9 @@
 # ��������
 
+## v1.4.1
+
+Normalize VMIN millivolt inputs to numeric volts, including attached MV suffixes.
+
 ## v1.4.0
 
 Config now contains TNO, Unit and Item name. The importer detects types from ASC labels. Item name is 120 characters wide and the import button sits above the table.
