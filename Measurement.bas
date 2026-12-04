@@ -266,7 +266,7 @@ Private Sub headerBand(r As Range)
     r.Font.Color = vbWhite: r.Font.Bold = True: r.RowHeight = 26
 End Sub
 Private Function waferOrder() As Variant
-    Dim result(1 To 25) As Long, used As Object, r As Long, n As Long, text As String
+    Dim result(1 To 25) As Long, used As Object, r As Long, n As Long, text As String, count As Long
     Set used = dict()
     For r = 1 To 25
         location = "Config row " & r + 4 & " / Map order"
@@ -277,14 +277,14 @@ Private Function waferOrder() As Variant
             If n < 1 Or n > 25 Then fail "Wafer number must be #01 through #25"
             If used.Exists(CStr(n)) Then fail "Repeated wafer #" & Format$(n, "00") & "; first set at Config row " & used(CStr(n))
             used.Add CStr(n), r + 4
-            result(r) = n
+            count = count + 1: result(count) = n
         End If
     Next
     For r = 1 To 25
         If result(r) = 0 Then
             For n = 1 To 25
                 If Not used.Exists(CStr(n)) Then
-                    result(r) = n: used.Add CStr(n), r + 4: Exit For
+                    count = count + 1: result(count) = n: used.Add CStr(n), r + 4: Exit For
                 End If
             Next
         End If
@@ -431,7 +431,7 @@ nextWafer:
                 If values.Exists(k & "|" & series) Then mapWafers(CStr(entry(0))) = True
             Next
             mapCount = mapWafers.Count
-            mapColumns = 5: slot = 0
+            mapColumns = Application.Min(5, mapCount): slot = 0
             parts = Split(series, "|"): phase = CLng(parts(0)): t = parts(1): kind = parts(2)
             a = cfg(t): unit = present(series): mapName = "T" & t & " WT" & phase
             If multiplicity(phase & "|" & t) > 1 Then mapName = mapName & " " & kind
@@ -442,11 +442,13 @@ nextWafer:
             mp.Range("A1").Font.Size = 16
             mp.Range("A1").Value2 = Left$(lot, 6) & " / " & a(1) & " / " & mp.Name & IIf(unit = "", "", " [" & unit & "]")
             indices.Add Array(phase, CLng(t), kind, unit, a(1), columns(series), mp.Name)
-            For slot = 0 To 24
-                w = order(slot + 1)
+            Dim orderIndex As Long
+            For orderIndex = 1 To 25
+                w = order(orderIndex)
                 If Not mapWafers.Exists(CStr(w)) Then GoTo nextMapWafer
                 row = 4 + (slot \ mapColumns) * (height + 2): col = 1 + (slot Mod mapColumns) * (width + 1)
 
+                slot = slot + 1
                 mp.Cells(row, col).Resize(1, width + 1).Merge
                 headerBand mp.Cells(row, col).MergeArea
                 mp.Cells(row, col).Value2 = "#" & Format$(w, "00")
@@ -512,7 +514,8 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
     Dim files As New Collection, records As New Collection, cfg As Object, lots As Object
     Dim p As Variant, f As Variant, lot As Variant, b As Workbook, stage As String, dest As String, msg As String
     Dim fs As Object, started As Double, seconds As Double, oldScreen As Boolean
-    Dim oldStatus As Variant, oldStatusVisible As Boolean
+    Dim oldStatus As Variant, oldStatusVisible As Boolean, oldAlerts As Boolean
+    oldAlerts = Application.DisplayAlerts
     If running Then Err.Raise vbObjectError + 304, , "An import is already running"
     running = True
     oldStatus = Application.StatusBar: oldStatusVisible = Application.DisplayStatusBar
@@ -534,10 +537,13 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
     stage = fs.BuildPath(parent, fs.GetTempName): fs.CreateFolder stage
     dest = fs.BuildPath(parent, "Wafer Report " & Format$(Now, "yyyymmdd-hhnnss") & "-" & fs.GetBaseName(stage))
     Dim skipped As Long
-    Dim seq As Long, safe As String, ch As Variant, reportName As String
+    Dim safe As String, ch As Variant, reportName As String
     Dim reportNames As New Collection, reportPath As Variant, openWarning As String
+    Dim combined As Workbook, prefix As String, ixRow As Long
     Dim sh As Worksheet, pcs As Long, maxWT As Long, wtLabel As String, fileIndex As Long
     lotTotal = lots.Count: lotNumber = 0
+    Set combined = Workbooks.Add(xlWBATWorksheet)
+    combined.Worksheets(1).Name = "Building"
     For Each lot In lots.Keys
         lotNumber = lotNumber + 1
         progress 0.5 + 0.45 * (lotNumber - 1) / lotTotal, "Building LOT " & lot, True
@@ -547,34 +553,46 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
         b.Styles("Normal").HorizontalAlignment = xlCenter
         b.Styles("Normal").VerticalAlignment = xlCenter
         report b, CStr(lot), cfg, files, records, skipped, order
-        SortMapSheets b
-
-        safe = Left$(CStr(lot), 6)
-        For Each ch In Array("\", "/", ":", "*", "?", Chr$(34), "<", ">", "|")
-            safe = Replace(safe, ch, "_")
-        Next
-        progress 0.5 + 0.45 * lotNumber / lotTotal, "Saving LOT " & lot, True
-        seq = seq + 1
-        pcs = 0: maxWT = 0
-        For Each sh In b.Worksheets
-            If Left$(sh.Name, 1) = "#" Then pcs = pcs + 1
-        Next
-        For fileIndex = 1 To files.Count
-            f = files(fileIndex)
-            If f(1) = lot Then
-                maxWT = Application.Max(maxWT, wt(files, fileIndex))
-            End If
-        Next
-        wtLabel = "WT1"
-        If maxWT > 1 Then wtLabel = wtLabel & "-WT" & maxWT
-        reportName = safe & "_" & wtLabel & "_" & pcs & "pcs_TNOdata_" & Format$(Date, "yyyymmdd") & ".xlsx"
-        If fs.FileExists(fs.BuildPath(stage, reportName)) Then reportName = Left$(reportName, Len(reportName) - 5) & "_" & seq & ".xlsx"
-        b.SaveAs fs.BuildPath(stage, reportName), xlOpenXMLWorkbook
-        FreezeReportPanes b
-        b.Save
-        reportNames.Add reportName
+        prefix = ""
+        If lots.Count > 1 Then prefix = "L" & Format$(lotNumber, "00") & "_"
+        If prefix <> "" Then
+            For Each sh In b.Worksheets
+                sh.Name = prefix & sh.Name
+            Next
+            Set sh = b.Worksheets(prefix & "Import Index")
+            For ixRow = 2 To sh.Cells(sh.Rows.Count, 1).End(xlUp).Row
+                sh.Cells(ixRow, 7).Value2 = prefix & sh.Cells(ixRow, 7).Value2
+            Next
+        End If
+        b.Worksheets.Copy After:=combined.Sheets(combined.Sheets.Count)
         b.Close False: Set b = Nothing
     Next
+    oldAlerts = Application.DisplayAlerts
+    Application.DisplayAlerts = False
+    combined.Worksheets("Building").Delete
+    Application.DisplayAlerts = oldAlerts
+    SortMapSheets combined
+    pcs = 0: maxWT = 0
+    For Each sh In combined.Worksheets
+        If Left$(logicalName(sh.Name), 1) = "#" Then pcs = pcs + 1
+    Next
+    For fileIndex = 1 To files.Count
+        maxWT = Application.Max(maxWT, wt(files, fileIndex))
+    Next
+    f = files(1): safe = Left$(CStr(f(1)), 6)
+    For Each ch In Array("\", "/", ":", "*", "?", Chr$(34), "<", ">", "|")
+        safe = Replace(safe, ch, "_")
+    Next
+    wtLabel = "WT1"
+    If maxWT > 1 Then wtLabel = wtLabel & "-WT" & maxWT
+    If lots.Count > 1 Then wtLabel = wtLabel & "_" & lots.Count & "lots"
+    reportName = safe & "_" & wtLabel & "_" & pcs & "pcs_TNOdata_" & Format$(Date, "yyyymmdd") & ".xlsx"
+    progress 0.97, "Saving combined report", True
+    combined.SaveAs fs.BuildPath(stage, reportName), xlOpenXMLWorkbook
+    FreezeReportPanes combined
+    combined.Save
+    reportNames.Add reportName
+    combined.Close False: Set combined = Nothing
     fs.MoveFolder stage, dest: stage = ""
     If openReports Then
         For Each reportPath In reportNames
@@ -588,7 +606,7 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
     End If
     progress 1, "Complete", True
     seconds = ((CDbl(Date) + Timer / 86400#) - runStarted) * 86400#
-    RunBatch = files.Count & " files / " & records.Count & " source records / " & skipped & " skipped file-TNO pairs / " & "Elapsed time: " & elapsedText() & " (" & Format$(seconds, "0.0") & " s)" & IIf(openWarning = "", "", vbCrLf & openWarning) & vbCrLf & dest
+    RunBatch = "1 report / " & files.Count & " files / " & records.Count & " source records / " & skipped & " skipped file-TNO pairs / " & "Elapsed time: " & elapsedText() & " (" & Format$(seconds, "0.0") & " s)" & IIf(openWarning = "", "", vbCrLf & openWarning) & vbCrLf & dest
     Application.StatusBar = oldStatus: Application.DisplayStatusBar = oldStatusVisible
     running = False
     Application.ScreenUpdating = oldScreen
@@ -596,11 +614,17 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
 bad:
     msg = Err.Description: On Error Resume Next
     If Not b Is Nothing Then b.Close False
+    If Not combined Is Nothing Then combined.Close False
+    Application.DisplayAlerts = oldAlerts
     If Len(stage) Then fs.DeleteFolder stage, True
     Application.ScreenUpdating = oldScreen
     Application.StatusBar = oldStatus: Application.DisplayStatusBar = oldStatusVisible
     running = False
     On Error GoTo 0: Err.Raise vbObjectError + 303, , msg
+End Function
+Private Function logicalName(ByVal name As String) As String
+    logicalName = name
+    If Not match(name, "^L\d+_") Is Nothing Then logicalName = Mid$(name, InStr(name, "_") + 1)
 End Function
 Private Sub FreezeReportPanes(ByVal book As Workbook)
     Dim oldScreen As Boolean: oldScreen = Application.ScreenUpdating
@@ -609,13 +633,13 @@ Private Sub FreezeReportPanes(ByVal book As Workbook)
     Set win = book.Windows(1)
     For Each sh In book.Worksheets
         freezeRows = 1: freezeColumns = 0
-        If Left$(sh.Name, 1) = "#" Then
+        If Left$(logicalName(sh.Name), 1) = "#" Then
             freezeRows = 4: freezeColumns = 2
             For c = 3 To sh.Cells(4, sh.Columns.Count).End(xlToLeft).Column
                 If sh.Cells(4, c).Value2 <> "CAT" Then Exit For
                 freezeColumns = c
             Next
-        ElseIf sh.Name = "Import Info" Then
+        ElseIf logicalName(sh.Name) = "Import Info" Then
             freezeRows = 4
         End If
         ' Pane settings are optional display features.
@@ -639,12 +663,12 @@ Public Function SortMapSheets(ByVal book As Workbook) As Long
     Dim maps As New Collection, sh As Worksheet, candidate As Worksheet
     Dim m As Object, other As Object, i As Long, position As Long
     For Each sh In book.Worksheets
-        Set m = match(sh.Name, "^T(\d+) WT(\d+)( (CURRENT|FCNTD|VMIN))?$")
+        Set m = match(logicalName(sh.Name), "^T(\d+) WT(\d+)( (CURRENT|FCNTD|VMIN))?$")
         If Not m Is Nothing Then
             position = maps.Count + 1
             For i = 1 To maps.Count
                 Set candidate = maps(i)
-                Set other = match(candidate.Name, "^T(\d+) WT(\d+)( (CURRENT|FCNTD|VMIN))?$")
+                Set other = match(logicalName(candidate.Name), "^T(\d+) WT(\d+)( (CURRENT|FCNTD|VMIN))?$")
                 If CLng(m.SubMatches(0)) < CLng(other.SubMatches(0)) Then
                     position = i: Exit For
                 End If
@@ -668,14 +692,16 @@ Public Function SortMapSheets(ByVal book As Workbook) As Long
         Set sh = maps(i)
         If sh.Index <> book.Sheets.Count Then sh.Move After:=book.Sheets(book.Sheets.Count)
     Next
-    Dim logName As Variant
+    Dim logName As Variant, logs As New Collection
     For Each logName In Array("Import Info", "Import Index", "Records", "Import Warnings", "Log")
         For Each sh In book.Worksheets
-            If sh.Name = logName Then
-                If sh.Index <> book.Sheets.Count Then sh.Move After:=book.Sheets(book.Sheets.Count)
-                Exit For
+            If logicalName(sh.Name) = logName Then
+                logs.Add sh
             End If
         Next
+    Next
+    For Each sh In logs
+        If sh.Index <> book.Sheets.Count Then sh.Move After:=book.Sheets(book.Sheets.Count)
     Next
     book.Worksheets(1).Activate
     SortMapSheets = maps.Count
@@ -687,7 +713,7 @@ Public Sub SortOpenMaps()
     For Each book In Application.Workbooks
         eligible = False
         For Each sh In book.Worksheets
-            If sh.Name = "Import Index" Then eligible = True
+            If logicalName(sh.Name) = "Import Index" Then eligible = True
         Next
         If eligible Then total = total + SortMapSheets(book)
     Next

@@ -1,5 +1,9 @@
 # ��������
 
+## v2.0.0
+
+One combined workbook per import, including multiple LOTs with distinct sheet prefixes. Wafer priority defaults to blank. Maps compact measured wafers in manual priority order followed by ascending wafer number. Missing wafer positions are skipped.
+
 ## v1.9.2
 
 Extend unavailable symbol handling to FCNTD and VMIN with dash output.

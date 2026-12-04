@@ -1,47 +1,44 @@
-# SRAM Wafer Measurement v1.9.2
+# SRAM Wafer Measurement v2.0.0
 
-從 SRAM 設備 ASC 匯入 FCNTD、CURRENT 與 Vmin，依完整 LOT ID 產生 Excel 報表。每份報表包含 有量測資料的 wafer 分頁（依 #01～#25 排序）、各 TNO × WT 的自訂 5 × 5 wafer map，以及可回查來源檔及行號的明細。
+從 SRAM ASC 依完整 TNO 匯入 CURRENT、FCNTD、VMIN。每次執行只產生一份 Excel 報表，所有選取的 LOT 與 wafer 資料集中在同一份活頁簿。
 
 ## 下載
 
-- [Excel VBA 工具（.xlsm）](https://github.com/LienHC/sram-wafer-measurement/releases/download/v1.9.2/SRAM_Wafer_Measurement_v1.9.2.xlsm)
-- [範例報表（DEMO.A，.xlsx）](https://github.com/LienHC/sram-wafer-measurement/releases/download/v1.9.2/DEMO.A_v1.9.2.xlsx)
-- [完整套件（含 VBA、模擬 ASC、範例報表與驗證腳本）](https://github.com/LienHC/sram-wafer-measurement/releases/download/v1.9.2/SRAM_Wafer_Measurement_v1.9.2.zip)
-- [VBA 原始碼](Measurement.bas) · [Excel 測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.0.0/SRAM_Wafer_Measurement_v2.0.0.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.0.0/Combined_LOT_Report_v2.0.0.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.0.0/SRAM_Wafer_Measurement_v2.0.0.zip)
+- [VBA 原始碼](Measurement.bas) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
-## 使用方式
+## 設定與操作
 
-1. 用桌面版 Excel 開啟工具，依公司巨集政策啟用 VBA。
-2. 在 Config 第 5 列起設定 TNO、Unit、Item name。預填 500～502 供模擬檔使用。程式依 ASC 標籤辨識量測型態。B 欄僅指定電流的輸出單位，留白使用 uA；C 欄為描述，欄寬 120。
-3. 按 **Import and Analyze**，一次選取一或多個 ASC。工具會在第一個所選 ASC 的資料夾內自動建立獨立報表目錄，完成時顯示完整路徑。相同 LOT 的各 wafer 可各有 1～3 個 STEP，依 STEP 數字排序為 WT1～WT3。
-4. 從 Import Info 核對來源檔與 WT，從 Import Index 查看 TNO 對應欄位；Records 保存明細。wafer 分頁第 2 列標示 WT，第 3 列只顯示電流單位，第 4 列顯示數字 TNO，儲存格註解保留 item name。各 WT 的 CAT 取自 TNO 1000 的 CATLST，以第一個 1 的位置判定，缺值留白。
+1. 使用桌面 Excel 開啟工具並依公司政策啟用 VBA。
+2. Config 第五列起，A 欄填 TNO，B 欄選填電流輸出單位 mA 或 uA，留白預設 uA。C 欄 Item name 為選填說明，欄寬 120。
+3. D 欄 Map borders 下方 D5:D29 預設留白。可填 #01～#25 作為 wafer 排序優先順序，由上到下讀取。這份清單獨立於 A:C 的 TNO 設定。
+4. 按 Import and Analyze，多選 ASC。只開啟一次選檔視窗。結果存到第一份 ASC 所在目錄下的新報表資料夾，完成後自動開啟唯一的一份報表。
+5. Sort Maps 可按 TNO 數字與 WT 數字升冪整理已開啟報表的地圖分頁。
 
-## 量測與核對
+## 地圖與分頁
 
-完整 TNO 數字必須一致。相同 chip、WT、TNO 的相同直接量測值合併，原始記錄仍逐筆保留；相異值會提示衝突。缺值留白。僅讀取 CURRENT、FCNTD 與 VMIN 三種量測。只有 VMIN 套用特殊值底色：99.99 輸出淺藍底 Pass，-99.99 輸出灰底 -，其餘照原值輸出。
+地圖只排列當前 TNO、WT、量測有資料的 wafer，沒有資料的片號會略過，排列中不保留缺片位置。手動填入的片號優先，其餘有效片號按升冪接續。每排最多五片，圖與圖之間無空白儲存格。僅有量測值的晶粒畫框線。
 
-以 [4 份模擬 ASC](examples/) 執行原生 Excel 驗證。可用同組檔案核對 [DEMO.A 與 DEMO.B 報表](demo/)。實機 ASC 的欄位與單位寫法仍待設備樣本核對。
-勾選的 ASC 缺少指定 TNO 時自動略過，明細列於 Import Warnings。僅為有量測的 WT × TNO 建立欄位與地圖，部分 wafer 缺項留白。零命中的 LOT 仍保留來源資訊。
+單一 LOT 使用 #01、T110 WT1 等分頁名稱。多 LOT 使用 L01_、L02_ 等前綴，完整 LOT ID 可從各 LOT 的 Import Info 核對。同片號跨 LOT 會保留為不同分頁與地圖。
 
-Item name 可留白。相容的重複 TNO 依第一筆的位置合併，可由後列補上名稱。描述不同時採第一個非空白名稱。若同一電流測項的輸出單位衝突，提示會列出 TNO 和兩筆 Config 列號。
+wafer 明細凍結前四列及 X/Y/CAT 欄，第 2 列標 WT 與量測，第 3 列僅電流欄標 uA/mA，第 4 列為數字 TNO，item name 放在註解。Map 凍結標題列。Import Info、Import Index、Records、Import Warnings 等記錄頁排在最後。
 
-例如 Config 只填入 TNO 110，即讀取完整 TNO=110 段落中的 CURRENT=、FCNTD:、VMIN=，略過 TNO=1100 與其他數值欄位。同一 TNO 的不同量測分欄輸出。CURRENT 預設以 uA 輸出，亦可在 Unit 欄指定 mA 或 uA。
+## 量測與來源核對
 
-VMIN 統一以 V 輸出。例：580.0MV 或 580 mV 均為 0.58 V；有 V 或無單位的數值直接按 V 讀取。特殊值底色依換算後的電壓判定。
+- 精確比對完整 TNO。設定 110 可讀取 TNO=110，略過 TNO=1100。
+- CURRENT 依原始 mA/uA 換算。FCNTD 為 Fail Bit Count。
+- VMIN 統一以 V 的數值輸出，例如 580.0MV 為 0.58。99.99 顯示淺藍底 Pass，-99.99 顯示灰底 -。
+- 三種量測遇到 ****、####、---- 等符號值時輸出 -，繼續處理後續資料。Records 保留 ASC 原文、來源檔、行號及量測型態。
+- 缺少指定 TNO 時略過並記錄在 Import Warnings。資料矛盾或檔頭錯誤時會提示來源，驗證失敗不留下半份報表。
+- CAT 取自 TNO=1000 的 CATLST，按第一個 1 的位置判定，依各 WT 保留。
+- 左下狀態列顯示階段進度與耗時，完成訊息列出總耗時。
 
-Wafer Map 使用前六碼 LOT 標題與格線。wafer 資料頁的各 WT CAT 由 C 欄開始排列。一般 VMIN 顯示數字；Records 保留可核對的原始記錄與換算數值。
+## 檔名
 
+LOT 顯示與輸出檔名均使用前六碼。單一 LOT 例如 FAX841_WT1-WT3_2pcs_TNOdata_20261204.xlsx。多 LOT 例如 FAX841_WT1-WT2_2lots_3pcs_TNOdata_20261204.xlsx，前綴取第一份來源檔的 LOT 前六碼，片數為所有 LOT 的有效 wafer 總數。完整 LOT ID 保存在報表內供核對。
 
-Config 的 Sort Maps 按鈕依 TNO 數字、WT 數字升冪整理所有已開啟報表的 Map 分頁，執行後請儲存報表。新匯入報表自動套用相同排序。Config 第 1、2 列合併範圍涵蓋 A:D。
+## 驗證
 
-匯入時 Excel 左下角顯示階段進度與已用時間，完成視窗列出總耗時（hh:mm:ss）。進度依讀檔、建立及儲存階段計算。資料分頁與 Map 在前，Import Info、Import Index、Records、Import Warnings 等記錄頁排在最後。
-
-匯入完成自動開啟各 LOT 報表。檔名範例 FAX841_WT1-WT3_2pcs_TNOdata_20261204.xlsx。檔名僅使用 LOT ID 前六碼、實際 WT 範圍、有效 wafer 分頁數及執行當天日期。
-
-wafer 分頁凍結前四列與 X/Y/CAT 欄；Map 凍結標題列；Import Info 凍結前四列，其他記錄頁凍結欄頭。
-
-Map borders 下方 D5:D29 改為自訂 wafer 片位，從 #01～#25 依列填入。D5 是矩陣左上角，D9 是第一排右上角，D29 是右下角。Map 採固定 5×5 片位；沒有量測的 wafer 位置保持空白。有量測晶粒才畫框線。空白設定自動補入尚未使用的 wafer，重複片號會提示列號。
-
-CURRENT 後為 ****、####、---- 等無效值符號時，輸出 - 並繼續匯入，Records 保留原始 ASC。
-
-FCNTD 與 VMIN 同樣支援 ****、####、---- 等符號值，輸出 - 並繼續匯入。
+以 [模擬 ASC](examples/) 在桌面 Excel 驗證每次只輸出一份、跨 LOT 同片號隔離、預設空白及手動排序、缺片緊密排列、凍結、特殊值與缺項處理。實機 ASC 欄位仍需與設備樣本核對。

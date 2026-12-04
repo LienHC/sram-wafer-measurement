@@ -1,56 +1,23 @@
-PASS 0.012 mA and 12 uA merge to 12 uA
-PASS measured zero differs from missing chip measurement
-PASS direct non-DC scalar and both sentinels
-PASS sentinel fills are light blue and gray
-PASS all 18 raw occurrences including duplicates retained; TNO 5000 excluded
-PASS 580.0MV saved as numeric 0.58 volts on wafer and map
-PASS LOT metadata sorted by wafer and WT
-PASS centered title and wafer measurements
-PASS two-wafer lot has exactly #01 and #25
-PASS wafer 01 and 25 mapped at adjacent compact maps
-PASS no Low or Mid controls
-PASS numeric TNO header with item name note
-PASS CATLST decoded separately by WT and chip
-PASS single-wafer lot has exactly #01
-PASS three-column Config with Item name width 120
-PASS bound import button fits above the table
-PASS editable Config changes unit to mA
-PASS reject invalid input without partial report: X=2 Y=3 CURRENT= 12 UA -> X=2 Y=3 CURRENT= 15 UA
-PASS reject invalid input without partial report: X=2 Y=3 CURRENT= 12 UA -> X=2 Y=3 TNO=501 CURRENT= 12 UA
-PASS reject invalid input without partial report: STEP=WTT2 -> STEP=WTT2 WNO=01
-PASS mixed batch reports four skipped pairs
-PASS missing TNO skipped; later Vmin data and index shift together
-PASS missing TNO has no empty map
-PASS zero-match lot retains file metadata and warnings only alongside empty index and records
-PASS same TNO missing on one wafer remains blank while measured zero survives on another
-PASS row 56 duplicate with optional blank names keeps one numeric TNO
-PASS compatible duplicate supplies missing item name
-PASS different descriptions never block import
-PASS incompatible definitions identify the original row
-PASS TNO 110 alone selects all three raw measurements and excludes 1100
-PASS unrelated numeric fields ignored and mixed measurements have independent maps
-PASS six-character map title, chip borders and VMIN statuses
-PASS CAT starts in C and row 3 contains only current units
-PASS six measured wafers wrap after five with no spacer rows or columns
-PASS Config title rows span A:D and Sort Maps button is bound
-PASS numeric TNO and WT sort places metadata last
-PASS completion includes elapsed time and restores original status bar
-PASS generated workbook opens on wafer data with log tabs last
-PASS failure restores status bar and releases import guard
-PASS filenames include full lot, observed WT range, unique measured wafer count and current date
-PASS both completed LOT reports automatically open from final destination
-PASS wafer freezes four header rows and X Y plus both WT CAT columns
-PASS map keeps title row visible
-PASS import info freezes summary and table header
-PASS records freezes column headings after reopening
-PASS filenames use six-character LOT prefixes and same-prefix LOTs receive distinct suffixes
-PASS custom #25 first and #01 last positions in five-by-five map with missing wafers blank
-PASS duplicate custom wafer positions identify Config row
-PASS CURRENT symbol values do not interrupt import
-PASS unavailable CURRENT tokens with and without units render as dash
-PASS valid converted zero and negative currents remain numeric
-PASS map dash and raw source retain unavailable current evidence
-PASS symbol values in all three measurement types do not interrupt import
-PASS CURRENT FCNTD and VMIN placeholders render as dash
-PASS FCNTD zero VMIN conversion and sentinel values remain correct
-PASS FCNTD and VMIN maps preserve placeholders with source evidence
+PASS default wafer priority is blank
+PASS one batch creates exactly one report file
+PASS only combined report automatically opens
+PASS combined filename has six-character LOT prefix WT range lot count and total wafers
+PASS same wafer number in different LOT IDs stays distinct
+PASS complete lot metadata retained in single workbook
+PASS all 24 parsed records retained
+PASS blank priority packs measured wafers without missing slots
+PASS VMIN statuses and conversion preserved
+PASS map index points to prefixed tabs
+PASS all lot logs grouped last
+PASS prefixed wafer freezes headers and CAT
+PASS one batch creates exactly one report file
+PASS manual priority skips absent #02 and packs remaining measured wafers
+PASS one batch creates exactly one report file
+PASS six maps wrap after five without spacer rows
+PASS one batch creates exactly one report file
+PASS three measurement types preserve symbols and numbers by exact TNO
+PASS sentinel rules and six-character filename retained
+PASS one batch creates exactly one report file
+PASS missing TNO and empty LOT warnings coexist in one workbook
+PASS invalid order leaves no partial report and restores status
+PASS failure in later LOT removes staging and publishes no partial combined report
