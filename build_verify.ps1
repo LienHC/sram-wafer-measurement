@@ -26,11 +26,12 @@ try {
  $s.Range('A4:C4').Interior.Color=5054999
  $s.Range('A4:C4').Font.Color=16777215
  $s.Range('D4').Value2='Map borders'
- $s.Range('D5:D7').Value2='Data'
+ $s.Range('D5:D29').NumberFormat='@'
+ for($i=1;$i -le 25;$i++) {$s.Cells.Item($i+4,4).Value2=('#'+$i.ToString('00'))}
  $s.Columns.Item(4).ColumnWidth=18
  $s.Range('D4').Interior.Color=5054999
  $s.Range('D4').Font.Color=16777215
- $s.Range('D5:D1000').Validation.Add(3,1,1,'Data,All,None')
+ $null=$s.Range('D4').AddComment('Wafer positions: D5:D29, left to right and top to bottom in the 5 x 5 map. Missing wafers leave their assigned positions blank.')
  $s.Range('A:B').ColumnWidth=16
  $s.Columns.Item(3).ColumnWidth=120
  $s.Range('A5:C7').Font.Color=10444800

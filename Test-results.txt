@@ -31,15 +31,6 @@ PASS TNO 110 alone selects all three raw measurements and excludes 1100
 PASS unrelated numeric fields ignored and mixed measurements have independent maps
 PASS six-character map title, chip borders and VMIN statuses
 PASS CAT starts in C and row 3 contains only current units
-PASS measured cell border mode Data
-PASS unmeasured cell border mode Data
-PASS one wafer produces one compact map
-PASS measured cell border mode All
-PASS unmeasured cell border mode All
-PASS one wafer produces one compact map
-PASS measured cell border mode None
-PASS unmeasured cell border mode None
-PASS one wafer produces one compact map
 PASS six measured wafers wrap after five with no spacer rows or columns
 PASS Config title rows span A:D and Sort Maps button is bound
 PASS numeric TNO and WT sort places metadata last
@@ -53,3 +44,5 @@ PASS map keeps title row visible
 PASS import info freezes summary and table header
 PASS records freezes column headings after reopening
 PASS filenames use six-character LOT prefixes and same-prefix LOTs receive distinct suffixes
+PASS custom #25 first and #01 last positions in five-by-five map with missing wafers blank
+PASS duplicate custom wafer positions identify Config row

@@ -55,9 +55,6 @@ Private Function configuration() As Object
             k = integerKey(Trim$(CStr(sh.Cells(r, 1).Value2)))
             u = UCase$(Trim$(sh.Cells(r, 2).Value2))
             nm = Trim$(sh.Cells(r, 3).Value2)
-            borderMode = UCase$(Trim$(sh.Cells(r, 4).Value2))
-            If borderMode = "" Then borderMode = "DATA"
-            If borderMode <> "DATA" And borderMode <> "ALL" And borderMode <> "NONE" Then fail "Map borders must be Data, All or None"
             Dim prior As Variant
             If d.Exists(k) Then
                 prior = d(k)
@@ -71,7 +68,7 @@ Private Function configuration() As Object
                 End If
                 d(k) = prior
             Else
-                d.Add k, Array(u, nm, r, 0, borderMode)
+                d.Add k, Array(u, nm, r, 0)
             End If
         End If
     Next
@@ -253,7 +250,33 @@ Private Sub headerBand(r As Range)
     r.Interior.Color = RGB(23, 50, 77)
     r.Font.Color = vbWhite: r.Font.Bold = True: r.RowHeight = 26
 End Sub
-Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As Collection, records As Collection, ByRef skipped As Long)
+Private Function waferOrder() As Variant
+    Dim result(1 To 25) As Long, used As Object, r As Long, n As Long, text As String
+    Set used = dict()
+    For r = 1 To 25
+        location = "Config row " & r + 4 & " / Map order"
+        text = Trim$(CStr(ThisWorkbook.Worksheets("Config").Cells(r + 4, 4).Value2))
+        If Left$(text, 1) = "#" Then text = Mid$(text, 2)
+        If text <> "" Then
+            n = CLng(integerKey(text))
+            If n < 1 Or n > 25 Then fail "Wafer number must be #01 through #25"
+            If used.Exists(CStr(n)) Then fail "Repeated wafer #" & Format$(n, "00") & "; first set at Config row " & used(CStr(n))
+            used.Add CStr(n), r + 4
+            result(r) = n
+        End If
+    Next
+    For r = 1 To 25
+        If result(r) = 0 Then
+            For n = 1 To 25
+                If Not used.Exists(CStr(n)) Then
+                    result(r) = n: used.Add CStr(n), r + 4: Exit For
+                End If
+            Next
+        End If
+    Next
+    waferOrder = result
+End Function
+Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As Collection, records As Collection, ByRef skipped As Long, ByVal order As Variant)
     Dim info As Worksheet, ix As Worksheet, raw As Worksheet, sh As Worksheet, mp As Worksheet
     Dim audit As New Collection, metadata As New Collection, indices As New Collection
     Dim values As Object, chips As Object, seen As Object, phases As Object
@@ -393,7 +416,7 @@ nextWafer:
                 If values.Exists(k & "|" & series) Then mapWafers(CStr(entry(0))) = True
             Next
             mapCount = mapWafers.Count
-            mapColumns = Application.Min(5, mapCount): slot = 0
+            mapColumns = 5: slot = 0
             parts = Split(series, "|"): phase = CLng(parts(0)): t = parts(1): kind = parts(2)
             a = cfg(t): unit = present(series): mapName = "T" & t & " WT" & phase
             If multiplicity(phase & "|" & t) > 1 Then mapName = mapName & " " & kind
@@ -404,10 +427,11 @@ nextWafer:
             mp.Range("A1").Font.Size = 16
             mp.Range("A1").Value2 = Left$(lot, 6) & " / " & a(1) & " / " & mp.Name & IIf(unit = "", "", " [" & unit & "]")
             indices.Add Array(phase, CLng(t), kind, unit, a(1), columns(series), mp.Name)
-            For w = 1 To 25
+            For slot = 0 To 24
+                w = order(slot + 1)
                 If Not mapWafers.Exists(CStr(w)) Then GoTo nextMapWafer
                 row = 4 + (slot \ mapColumns) * (height + 2): col = 1 + (slot Mod mapColumns) * (width + 1)
-                slot = slot + 1
+
                 mp.Cells(row, col).Resize(1, width + 1).Merge
                 headerBand mp.Cells(row, col).MergeArea
                 mp.Cells(row, col).Value2 = "#" & Format$(w, "00")
@@ -422,12 +446,7 @@ nextWafer:
                     End If
                 Next
                 mp.Cells(row + 1, col).Resize(height + 1, width + 1).Value2 = body
-                If a(4) = "ALL" Then
-                With mp.Cells(row + 1, col).Resize(height + 1, width + 1).Borders
-                    .LineStyle = xlContinuous: .Weight = xlThin: .Color = RGB(181, 195, 208)
-                End With
-                End If
-                If a(4) = "DATA" Then
+
                     For Each k In chips.Keys
                         entry = chips(k)
                         If entry(0) = w And values.Exists(k & "|" & series) Then
@@ -436,7 +455,6 @@ nextWafer:
                             End With
                         End If
                     Next
-                End If
                 mp.Cells(row + 1, col).Resize(1, width + 1).Interior.Color = RGB(221, 235, 247)
                 mp.Cells(row + 1, col).Resize(height + 1, 1).Interior.Color = RGB(221, 235, 247)
                 scaleCells mp.Cells(row + 2, col + 1).Resize(height, width), kind = "VMIN", kind = "CURRENT"
@@ -487,6 +505,7 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
     runStarted = (CDbl(Date) + Timer / 86400#): lastProgress = 0
     On Error GoTo bad
     oldScreen = Application.ScreenUpdating: Application.ScreenUpdating = False
+    Dim order As Variant: order = waferOrder()
     started = Timer: Set cfg = configuration(): Set lots = dict(): Set fs = CreateObject("Scripting.FileSystemObject")
     progress 0, "Validating Config", True
     fileTotal = paths.Count: fileNumber = 0
@@ -512,7 +531,7 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
         b.Styles("Normal").Font.Size = 11
         b.Styles("Normal").HorizontalAlignment = xlCenter
         b.Styles("Normal").VerticalAlignment = xlCenter
-        report b, CStr(lot), cfg, files, records, skipped
+        report b, CStr(lot), cfg, files, records, skipped, order
         SortMapSheets b
 
         safe = Left$(CStr(lot), 6)

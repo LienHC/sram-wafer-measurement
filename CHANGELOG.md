@@ -1,5 +1,9 @@
 # ��������
 
+## v1.9.0
+
+Custom wafer position order in Config D5:D29 for the five-by-five map. Unmeasured wafer positions remain blank.
+
 ## v1.8.2
 
 Use only the first six LOT ID characters in output filenames. Add a trailing suffix for same-prefix filename collisions.

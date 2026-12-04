@@ -19,7 +19,7 @@ try {
  check ($info.Range('A1').HorizontalAlignment -eq -4108 -and $s.Range('E5').HorizontalAlignment -eq -4108 -and $info.Range('A1').MergeCells) 'centered title and wafer measurements'
  check ((@($a.Worksheets | Where-Object Name -like '#*' | ForEach-Object Name) -join ',') -eq '#01,#25') 'two-wafer lot has exactly #01 and #25'
  $m=$a.Worksheets('T500 WT1')
- check ($m.Range('B6').Value2 -eq 12 -and $m.Range('G6').Value2 -eq 12) 'wafer 01 and 25 mapped at adjacent compact maps'
+ check ($m.Range('B6').Value2 -eq 12 -and $m.Range('V22').Value2 -eq 12) 'wafer 01 and 25 mapped at adjacent compact maps'
  check ($null -eq $s.Range('B2').Value2 -and $null -eq $m.Range('D2').Value2) 'no Low or Mid controls'
  check ($s.Range('E4').Value2 -eq 500 -and $s.Range('E4').Comment.Text() -eq 'ISB example') 'numeric TNO header with item name note'
  check ($s.Range('C5').Value2 -eq 2 -and $s.Range('D5').Value2 -eq 3 -and $null -eq $s.Range('C6').Value2) 'CATLST decoded separately by WT and chip'
@@ -88,7 +88,7 @@ try {
  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$path,$tempdir.FullName)
  check ($result.Contains('TNO 500: conflicting CURRENT units in Config rows 5 and 56')) 'incompatible definitions identify the original row'
 
- $s.Range('A5:D56').ClearContents()
+ $s.Range('A5:C56').ClearContents()
  $s.Range('A5').Value2='110'
  $raw110=Join-Path $tempdir.FullName '110.asc'
  [IO.File]::WriteAllText($raw110,"LOT=FAX841TEST WNO=1 STEP=1`nTNO= 1100 X=1 Y=1 CURRENT= 999 UA`nTNO= 110 X=1 Y=1 OTHER=456 CURRENT=0.1 MA FCNTD: 0 VMIN= -99.99V`nX=2 Y=1 VMIN=99990 mV VDD=0.8`nRESULT=123")
@@ -103,21 +103,8 @@ try {
  check ($w.Range('C4').Text -eq 'CAT' -and $w.Range('D3').Text -eq 'uA' -and $w.Range('E3').Text -eq '' -and $w.Range('F3').Text -eq '') 'CAT starts in C and row 3 contains only current units'
  $a.Close($false)
 
- $s.Range('A5:D56').ClearContents()
+ $s.Range('A5:C56').ClearContents()
  $s.Range('A5').Value2='502'
- foreach($mode in @('Data','All','None')) {
-  $s.Range('D5').Value2=$mode
-  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$path,$tempdir.FullName)
-  $out=($result -split "\r?\n")[-1]
-  $a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*.xlsx').FullName)
-  $m=$a.Worksheets('T502 WT1')
-  $expected=if($mode -eq 'None') {-4142} else {1}
-  check ($m.Range('E7').Borders.Item(10).LineStyle -eq $expected) ("measured cell border mode "+$mode)
-  $expected=if($mode -eq 'All') {1} else {-4142}
-  check ($m.Range('D6').Borders.Item(8).LineStyle -eq $expected) ("unmeasured cell border mode "+$mode)
-  check ($m.UsedRange.Columns.Count -eq 5 -and $m.UsedRange.Rows.Count -eq 7) 'one wafer produces one compact map'
-  $a.Close($false)
- }
  $paths=@()
  for($wno=1;$wno -le 6;$wno++){
   $f=Join-Path $tempdir.FullName ("wafer"+$wno+".asc")
@@ -152,7 +139,7 @@ try {
  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",(Join-Path $tempdir.FullName 'missing.asc'),$tempdir.FullName)
  check ($result.StartsWith('ERROR') -and $x.StatusBar -eq 'Original status' -and !$x.DisplayStatusBar) 'failure restores status bar and releases import guard'
 
- $s.Range('A5:D56').ClearContents()
+ $s.Range('A5:C56').ClearContents()
  $s.Range('A5').Value2='502'
  $files=@((Join-Path $dir 'examples/01.asc'),(Join-Path $dir 'examples/01_step30.asc'),(Join-Path $dir 'examples/25.asc'),(Join-Path $dir 'examples/lotB.asc'))
  $result=$x.Run("'"+$b.Name+"'!VerifyBatch",($files -join '|'),$tempdir.FullName,$true)
@@ -176,7 +163,7 @@ try {
  check ($a.Windows(1).FreezePanes -and $a.Windows(1).SplitRow -eq 1) 'records freezes column headings after reopening'
  $a.Close($false)
 
- $s.Range('A5:D56').ClearContents()
+ $s.Range('A5:C56').ClearContents()
  $s.Range('A5').Value2='502'
  $long1=Join-Path $tempdir.FullName 'long1.asc'
  $long2=Join-Path $tempdir.FullName 'long2.asc'
@@ -187,6 +174,21 @@ try {
  $names=@(Get-ChildItem $out -Filter '*.xlsx' | ForEach-Object Name)
  check ($names.Count -eq 2 -and @($names | Where-Object {$_ -notlike 'FAX841_WT1_1pcs_TNOdata_*.xlsx' -or $_ -match 'ABC|XYZ'}).Count -eq 0) 'filenames use six-character LOT prefixes and same-prefix LOTs receive distinct suffixes'
 
+ $s.Range('A5:C56').ClearContents()
+ $s.Range('A5').Value2='502'
+ $s.Range('D5').Value2='#25'
+ $s.Range('D29').Value2='#01'
+ $result=$x.Run("'"+$b.Name+"'!VerifyBatch",((Join-Path $dir 'examples/01.asc')+'|'+(Join-Path $dir 'examples/25.asc')),$tempdir.FullName)
+ $out=($result -split "\r?\n")[-1]
+ $a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*.xlsx').FullName)
+ $m=$a.Worksheets('T502 WT1')
+ check ($m.Range('A4').Text -eq '#25' -and $m.Range('U20').Text -eq '#01' -and $null -eq $m.Range('F4').Value2 -and $m.Range('B6').Text -eq 'Pass' -and $m.Range('V22').Text -eq 'Pass') 'custom #25 first and #01 last positions in five-by-five map with missing wafers blank'
+ $a.Close($false)
+ $s.Range('D6').Value2='#25'
+ $result=$x.Run("'"+$b.Name+"'!VerifyBatch",$path,$tempdir.FullName)
+ check ($result.Contains('Repeated wafer #25') -and $result.Contains('Config row 6')) 'duplicate custom wafer positions identify Config row'
+
 } finally {if ($b) {$b.Close($false)}; $x.Quit()}
+
 
 
