@@ -478,6 +478,7 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
         b.Styles("Normal").HorizontalAlignment = xlCenter
         b.Styles("Normal").VerticalAlignment = xlCenter
         report b, CStr(lot), cfg, files, records, skipped
+        SortMapSheets b
         safe = Left$(CStr(lot), 70)
         For Each ch In Array("\", "/", ":", "*", "?", Chr$(34), "<", ">", "|")
             safe = Replace(safe, ch, "_")
@@ -498,6 +499,59 @@ bad:
     Application.ScreenUpdating = oldScreen
     On Error GoTo 0: Err.Raise vbObjectError + 303, , msg
 End Function
+Public Function SortMapSheets(ByVal book As Workbook) As Long
+    Dim maps As New Collection, sh As Worksheet, candidate As Worksheet
+    Dim m As Object, other As Object, i As Long, position As Long
+    For Each sh In book.Worksheets
+        Set m = match(sh.Name, "^T(\d+) WT(\d+)( (CURRENT|FCNTD|VMIN))?$")
+        If Not m Is Nothing Then
+            position = maps.Count + 1
+            For i = 1 To maps.Count
+                Set candidate = maps(i)
+                Set other = match(candidate.Name, "^T(\d+) WT(\d+)( (CURRENT|FCNTD|VMIN))?$")
+                If CLng(m.SubMatches(0)) < CLng(other.SubMatches(0)) Then
+                    position = i: Exit For
+                End If
+                If CLng(m.SubMatches(0)) = CLng(other.SubMatches(0)) Then
+                    If CLng(m.SubMatches(1)) < CLng(other.SubMatches(1)) Then
+                        position = i: Exit For
+                    End If
+                    If CLng(m.SubMatches(1)) = CLng(other.SubMatches(1)) And sh.Name < candidate.Name Then
+                        position = i: Exit For
+                    End If
+                End If
+            Next
+            If position <= maps.Count Then
+                maps.Add sh, Before:=position
+            Else
+                maps.Add sh
+            End If
+        End If
+    Next
+    For i = 1 To maps.Count
+        Set sh = maps(i)
+        If sh.Index <> book.Sheets.Count Then sh.Move After:=book.Sheets(book.Sheets.Count)
+    Next
+    SortMapSheets = maps.Count
+End Function
+Public Sub SortOpenMaps()
+    Dim book As Workbook, sh As Worksheet, eligible As Boolean, total As Long, oldScreen As Boolean
+    On Error GoTo bad
+    oldScreen = Application.ScreenUpdating: Application.ScreenUpdating = False
+    For Each book In Application.Workbooks
+        eligible = False
+        For Each sh In book.Worksheets
+            If sh.Name = "Import Index" Then eligible = True
+        Next
+        If eligible Then total = total + SortMapSheets(book)
+    Next
+    Application.ScreenUpdating = oldScreen
+    MsgBox total & " map sheets sorted by TNO and WT (ascending). Save the report to keep the order.", vbInformation
+    Exit Sub
+bad:
+    Application.ScreenUpdating = oldScreen
+    MsgBox book.Name & vbCrLf & Err.Description, vbExclamation
+End Sub
 Public Sub ImportAndAnalyze()
     Dim fd As FileDialog, p As Variant, paths As New Collection, parent As String
     On Error GoTo bad

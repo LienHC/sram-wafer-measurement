@@ -17,12 +17,12 @@ try {
  for($i=0;$i -lt 3;$i++) {$s.Cells.Item(4,$i+1)=$labels[$i]}
  $data=@(@('500','uA','ISB example'),@('501','','Fail count example'),@('502','','Minimum voltage example'))
  for($r=0;$r -lt 3;$r++) {for($i=0;$i -lt 3;$i++) {$s.Cells.Item($r+5,$i+1)=$data[$r][$i]}}
- $s.Range('A1:C1').Merge()
- $s.Range('A2:C2').Merge()
- $s.Range('A1:C1').Interior.Color=5059095
- $s.Range('A1:C1').Font.Color=16777215
+ $s.Range('A1:D1').Merge()
+ $s.Range('A2:D2').Merge()
+ $s.Range('A1:D1').Interior.Color=5059095
+ $s.Range('A1:D1').Font.Color=16777215
  $s.Rows.Item(1).RowHeight=32
- $s.Range('A1:C1').Font.Size=16
+ $s.Range('A1:D1').Font.Size=16
  $s.Range('A4:C4').Interior.Color=5054999
  $s.Range('A4:C4').Font.Color=16777215
  $s.Range('D4').Value2='Map borders'
@@ -42,6 +42,13 @@ try {
  $btn.Font.Name="Calibri"
  $btn.Font.Size=11
  $btn.OnAction='ImportAndAnalyze'
+ $anchor=$s.Range('D3')
+ $sort=$s.Buttons().Add($anchor.Left+4,$anchor.Top+4,$anchor.Width-8,26)
+ $sort.Caption='Sort Maps'
+ $sort.Font.Name='Calibri'
+ $sort.Font.Size=11
+ $sort.Placement=2
+ $sort.OnAction='SortOpenMaps'
  $null=$b.VBProject.VBComponents.Import((Join-Path $dir Measurement.bas))
  $path=Join-Path $dir 'SRAM Wafer Measurement.xlsm'
  $b.SaveAs($path,52)

@@ -1,5 +1,9 @@
 # ��������
 
+## v1.6.1
+
+Sort Maps button orders open report maps by numeric TNO and WT. New reports use ascending map order. Config title rows span all four columns.
+
 ## v1.6.0
 
 Compact observed-wafer maps with no spacer cells and configurable Data, All or None borders per TNO.

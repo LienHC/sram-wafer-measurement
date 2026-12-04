@@ -131,6 +131,15 @@ try {
  check ($m.Range('U4').Text -eq '#05' -and $m.Range('A8').Text -eq '#06' -and $m.UsedRange.Columns.Count -eq 25 -and $m.UsedRange.Rows.Count -eq 11) 'six measured wafers wrap after five with no spacer rows or columns'
  $a.Close($false)
 
+ check ($b.Worksheets('Config').Range('A1').MergeArea.Columns.Count -eq 4 -and $b.Worksheets('Config').Range('A2').MergeArea.Columns.Count -eq 4 -and $b.Worksheets('Config').Buttons().Item(2).OnAction -like '*SortOpenMaps') 'Config title rows span A:D and Sort Maps button is bound'
+ $a=$x.Workbooks.Add(-4167)
+ $a.Worksheets(1).Name='Import Info'
+ foreach($name in @('T110 WT2','T9 WT3','T110 WT1 VMIN','T9 WT1','T110 WT1 FCNTD')) { $z=$a.Worksheets.Add(); $z.Name=$name }
+ $count=$x.Run("'"+$b.Name+"'!SortMapSheets",$a)
+ $names=@($a.Worksheets | ForEach-Object Name)
+ check ($count -eq 5 -and ($names -join '|') -eq 'Import Info|T9 WT1|T9 WT3|T110 WT1 FCNTD|T110 WT1 VMIN|T110 WT2') 'numeric TNO and WT sort keeps metadata ahead of grouped maps'
+ $a.Close($false)
+
 } finally {if ($b) {$b.Close($false)}; $x.Quit()}
 
 
