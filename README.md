@@ -1,12 +1,12 @@
-# SRAM Wafer Measurement v2.8.4
+# SRAM Wafer Measurement v2.8.5
 
 從 SRAM ASC 依完整 TNO 匯入 CURRENT、FCNTD、VMIN。每次執行只產生一份 Excel 報表，所有選取的 LOT 與 wafer 資料集中在同一份活頁簿。
 
 ## 下載
 
-- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.4/SRAM_Wafer_Measurement_v2.8.4.xlsm)
-- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.4/Combined_LOT_Report_v2.8.4.xlsx)
-- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.4/SRAM_Wafer_Measurement_v2.8.4.zip)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.5/SRAM_Wafer_Measurement_v2.8.5.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.5/Combined_LOT_Report_v2.8.5.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.5/SRAM_Wafer_Measurement_v2.8.5.zip)
 - [VBA 主模組](Measurement.bas) · [磁碟暫存類別](RecordStore.cls) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 設定與操作
@@ -221,7 +221,7 @@ v2.6.2 第 7110 行位於 wafer WT 標頭寫入。模擬多 LOT／WT 在原版�
 
 整合原 A1:C2 的 LOT／wafer／WT 為單列合併標題 A1:C1，取消獨立 WT 與電流單位列。各數字 TNO 可由儲存格註解核對 WT、量測型態、uA/mA 與說明。篩選移至第 2 列，資料自第 3 列開始，凍結窗格同步調整。Map、List 與 Box Plot 的資料與版面維持既有流程。
 
-原始碼套件中的執行檔採版本檔名 SRAM_Wafer_Measurement_v2.8.4.xlsm；先前版本仍可從 Releases 下載。
+原始碼套件中的執行檔採版本檔名 SRAM_Wafer_Measurement_v2.8.5.xlsm；先前版本仍可從 Releases 下載。
 
 ## 按需 Box Plot 與導覽 v2.8.2
 
@@ -239,3 +239,7 @@ ASC 的 FCNTD（輸出型態 FBC）在 Map 與 List 固定使用整數格式 0�
 ## 圖表起點與 Map 導覽 v2.8.4
 
 Box Plot 的 Y 軸最小值固定為 0（線性與對數顯示均適用）；負值仍保留在原始資料與統計中，但位於顯示範圍之外。圖表左緣位於凍結的 X/Y 欄右側並額外留 12 點間距。Map 新增 Go to List 按鈕，依 Import Index 跳至同 LOT／TNO／WT／型態的 List 區塊。既有 Back to Index、按需生成與 FBC 整數格式保留。[本次必要驗證](Plot-navigation-test-results.txt)。
+
+## Map Y 軸升冪 v2.8.5
+
+所有 Wafer Map 的 Y 座標由上到下依數字由小到大排列，含負座標。分批寫入、晶粒數值與空白 wafer 外形格線使用同一升冪座標換算；X 軸、Map 片號順序、List 與來源數值維持不變。[本次必要驗證](Map-Y-order-test-results.txt)。

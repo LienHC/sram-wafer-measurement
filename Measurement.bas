@@ -1225,19 +1225,19 @@ Private Sub writeMapGrid(sh As Worksheet, ByVal top As Long, ByVal left As Long,
 8400 For i = 1 To width: data(1, i + 1) = xmin + i - 1: Next
 8410 sh.Cells(top + 1, left).Resize(1, width + 1).Value2 = data
 8420 Erase data
-8430 For yTop = ymax To ymin Step -bandRows
-8440 used = Application.Min(bandRows, yTop - ymin + 1)
+8430 For yTop = ymin To ymax Step bandRows
+8440 used = Application.Min(bandRows, ymax - yTop + 1)
 8450 ReDim data(1 To used, 1 To width + 1)
-8460 For i = 1 To used: data(i, 1) = yTop - i + 1: Next
+8460 For i = 1 To used: data(i, 1) = yTop + i - 1: Next
 8470 For Each key In chips.Keys
 8480 chip = chips(key)
-8490 If chip(0) = wafer And chip(2) <= yTop And chip(2) > yTop - used Then
+8490 If chip(0) = wafer And chip(2) >= yTop And chip(2) < yTop + used Then
 8500 measurement = key & "|" & series
-8510 If values.Exists(measurement) Then data(yTop - chip(2) + 1, chip(1) - xmin + 2) = displayValue(values(measurement), kind)
+8510 If values.Exists(measurement) Then data(chip(2) - yTop + 1, chip(1) - xmin + 2) = displayValue(values(measurement), kind)
             End If
         Next
-8520 location = "Write map " & sh.Name & " wafer #" & Format$(wafer, "00") & " Y=" & yTop & " to " & yTop - used + 1
-8530 sh.Cells(top + 2 + ymax - yTop, left).Resize(used, width + 1).Value2 = data
+8520 location = "Write map " & sh.Name & " wafer #" & Format$(wafer, "00") & " Y=" & yTop & " to " & yTop + used - 1
+8530 sh.Cells(top + 2 + yTop - ymin, left).Resize(used, width + 1).Value2 = data
 8540 Erase data
 8550 progress 0.5, "Writing map " & sh.Name
     Next
@@ -1408,10 +1408,10 @@ Private Sub mapSolidBorders(target As Range)
 9660 .LineStyle = xlContinuous: .Weight = xlThin: .Color = RGB(181, 195, 208)
     End With
 End Sub
-Private Sub applyMapBorders(sh As Worksheet, spans As Collection, ByVal top As Long, ByVal left As Long, ByVal xmin As Long, ByVal ymax As Long)
+Private Sub applyMapBorders(sh As Worksheet, spans As Collection, ByVal top As Long, ByVal left As Long, ByVal xmin As Long, ByVal ymin As Long)
     Dim span As Variant, block As Range, batch As Range, count As Long
 9670 For Each span In spans
-9680 Set block = sh.Cells(top + 2 + ymax - span(0), left + 1 + span(1) - xmin).Resize(1, span(2))
+9680 Set block = sh.Cells(top + 2 + span(0) - ymin, left + 1 + span(1) - xmin).Resize(1, span(2))
 9690 If batch Is Nothing Then Set batch = block Else Set batch = Application.Union(batch, block)
 9700 count = count + 1
 9710 If count = 64 Then
@@ -1718,7 +1718,7 @@ nextWafer:
 11960 mapSolidBorders mp.Cells(row, col).MergeArea
 11970 mapSolidBorders mp.Cells(row + 1, col).Resize(1, width + 1)
 11980 mapSolidBorders mp.Cells(row + 1, col).Resize(height + 1, 1)
-11990 applyMapBorders mp, borderSpans(CStr(w)), row, col, xmin, ymax
+11990 applyMapBorders mp, borderSpans(CStr(w)), row, col, xmin, ymin
 12000 nameMapRange mp, "WM_Data_" & Format$(w, "00"), mp.Cells(row + 2, col + 1).Resize(height, width)
 nextMapWafer:
             Next

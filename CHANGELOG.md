@@ -1,5 +1,9 @@
 # ��������
 
+## v2.8.5
+
+Order Map Y coordinates ascending from top to bottom. Align bounded row-band writes, chip values and dashed shape-border spans with the same ascending transform, including negative Y values. Preserve X order and source/List values. Focused native Excel checks cover ascending labels, numeric alignment and CAT-only blank borders.
+
 ## v2.8.4
 
 Fix every Box Plot Y-axis minimum at zero, including log display; retain negative raw values/statistics outside the visible range. Position charts beyond frozen coordinate columns plus 12 pt spacing. Add Go to List buttons on Maps, resolving the same LOT/TNO/WT/type block through Import Index. Verify only navigation, zero axis bounds and chart offset.
