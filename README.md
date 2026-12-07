@@ -1,12 +1,12 @@
-﻿# SRAM Wafer Measurement v2.6.0
+﻿# SRAM Wafer Measurement v2.6.1
 
 從 SRAM ASC 依完整 TNO 匯入 CURRENT、FCNTD、VMIN。每次執行只產生一份 Excel 報表，所有選取的 LOT 與 wafer 資料集中在同一份活頁簿。
 
 ## 下載
 
-- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.6.0/SRAM_Wafer_Measurement_v2.6.0.xlsm)
-- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.6.0/Combined_LOT_Report_v2.6.0.xlsx)
-- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.6.0/SRAM_Wafer_Measurement_v2.6.0.zip)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.6.1/SRAM_Wafer_Measurement_v2.6.1.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.6.1/Combined_LOT_Report_v2.6.1.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.6.1/SRAM_Wafer_Measurement_v2.6.1.zip)
 - [VBA 主模組](Measurement.bas) · [磁碟暫存類別](RecordStore.cls) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 設定與操作
@@ -93,8 +93,8 @@ By wafer 分頁的 X、Y 與各 WT CAT 欄寬縮為 6，量測欄維持 14，座
 
 Map 下方提供 Color1～Color8、From、To 與 Apply Colors。首次匯入依該 Map 所有 wafer 的有效數值自動產生區間，並套用預設顏色。座標、空白、Pass 與 - 都不參與區間計算，實測 0 會保留。
 
-- FCNTD 使用含上下限的整數區間，依實際最小與最大值估算每組寬度。
-- CURRENT 與 VMIN 依實際最小／最大值計算八組連續區間，使用 Excel Round 產生兩位小數的界限，最小步距 0.01；必要時向外補足以涵蓋原始最大值。From 含下限，To 不含上限，第八組含上限。單值資料也會產生有效遞增區間。
+- 新報表的 FCNTD 使用整數界限，下一階 From 直接參照上一階 To。共用界限歸下一階，最後一階包含 To，避免相同數值重複歸類。舊版未連動報表保留原有含上下限的規則。
+- Color Range 的儲存格使用 ROUND 公式產生預設界限，下一階 From 直接參照上一階 To（例如 =F15）。修改某階 To=5，下一階 From 立即成為 5，後續 To 依原步距繼續計算。單值資料也會產生有效遞增區間，最後一階預設涵蓋原始最大值。
 - 可修改 From、To，再按 Apply Colors。Color1～Color8 標籤的儲存格底色也可自行更換，按鈕會採用這些顏色。
 - 空白晶粒保留外形框線。VMIN 的 Pass 與 - 使用原本的固定底色。只有 Pass 或 - 的 Map，區間預設留白。
 - 表格下方顯示有效數值筆數與未涵蓋的筆數。重疊、順序錯誤或非數字的區間會提示錯誤，保留上一次成功套用的色彩。
@@ -107,7 +107,7 @@ Map 下方提供 Color1～Color8、From、To 與 Apply Colors。首次匯入依�
 
 Wafer 標題使用 RGB(252,213,180)，X/Y 軸使用 RGB(217,217,217)。八階配色由低至高為 RGB(51,102,255)、(0,204,255)、(0,255,255)、(204,255,255)、(255,255,153)、(255,204,0)、(255,153,0)、(255,102,0)，最低階使用白字。依提供的八個 RGB 採用八階。
 
-同張 Map 與量化表統一數值格式。FCNTD 保留整數，CURRENT/VMIN 顯示兩位小數；量化表使用相同格式。極小數可能顯示 0.00，原始數值與上色比較仍保留完整精度。資料、座標、片號標題及區間欄啟用 Shrink to fit，儲存值保持原精度。
+Map 依原始數值顯示：≥100 不顯示小數，1≤數值<100 顯示一位小數，<1 保留數據所需小數位（0.81、0.765）；0 顯示 0，極小非零值可用科學記號。Color Range 使用一般數值格式以供編輯公式。資料、座標、片號標題及區間欄保留自動縮字容錯，儲存值與上色比較保持原精度。
 
 ## TNO List 整合
 
@@ -156,3 +156,20 @@ Map 與量化表最多顯示小數點後兩位，CURRENT/VMIN 固定兩位，FCN
 - 進度比例不倒退。Excel 將狀態列重設為 Boolean False 或文字 FALSE 時，會補回進度文字，避免 50% 階段顯示 False；完成／失敗後仍恢復原狀態設定。
 
 [List 與進度驗證](List-test-results.txt) 包含各 wafer 數值核對、跨 WT／型態分區、缺失資料、模擬列數上限續頁、篩選、分頁順序與 FALSE 狀態恢復。測試使用本機 64-bit Excel 與模擬 ASC；32-bit 實機尚未驗證，既有 ShrinkToFit 容錯繼續保留。
+
+## 公式連動與數值顯示 v2.6.1
+
+Color Range 的 ROUND 位於儲存格公式中。第一階 From 是起點，之後各階 From 參照前一階 To；To 使用 ROUND(本階 From + 預設步距, 位數)，一般使用 15 位，極小步距增加 ROUND 位數以避免界限歸零；最後一階初始值涵蓋原始最大值。可直接輸入 To 覆蓋該儲存格公式，下一階 From 仍會立即連動。修改完成後按 Apply Colors，才會驗證並更新上色；尚未套用時保留上一次有效色彩。
+
+新的所有量測 Map 共用 [From, To) 規則，最末階包含 To。例如 Color1 To=5、Color2 From=5，原始值 5 歸 Color2。修改造成反向、重疊或 FCNTD 非整數界限時，原有驗證會保留上一次成功上色結果。既有舊報表的未連動整數區間仍可使用。
+
+| 原始數值 | Map 顯示 |
+|---:|---:|
+| 100.49 | 100 |
+| 99.94 | 99.9 |
+| 1.04 | 1.0 |
+| 0.81 | 0.81 |
+| 0.765 | 0.765 |
+| 0 | 0 |
+
+此規則僅修改 Map 顯示，Wafer、List、Records 與原始數值均保留。100% 比例、既有版面、分頁排序及 ShrinkToFit 容錯維持。新舊上色、即時公式、存檔重開與各數值門檻已透過 [Excel 測試](Map-color-test-results.txt) 核對。

@@ -1,5 +1,5 @@
 PASS dynamic color reports import
-PASS eight FCNTD bands dynamically cover 0 through 79 with inclusive integer ranges
+PASS eight linked count bands cover 0 through 79 without shared-boundary overlap
 PASS current bands use only actual values and ignore axis coordinates and blank chips
 PASS continuous bounds use voltage data without Pass and dash sentinels
 PASS initial coloring assigns integer boundary values to matching bands
@@ -16,18 +16,43 @@ PASS requested palette RGB at band 7
 PASS requested palette RGB at band 8
 PASS wafer title peach and both axes gray match requested RGB values
 PASS lowest color uses white text in map and legend
-PASS decimal places are consistent between numeric maps and their range tables
+PASS Map decimal display follows magnitude rather than fixed two decimals
 PASS data title axis and legend cells enable automatic text fitting
+PASS editing To to 5 immediately links next From to 5 and keeps applied colors unchanged until Apply
 PASS actual button callback applies edited ranges and label fill colors
+PASS raw value 5 belongs to the next color when previous To and next From both equal 5
 PASS editing one map leaves another map independent
 PASS unmatched values are reported and stay unfilled
 PASS invalid overlapping bounds preserve previously applied colors
 PASS saved report retains scoped settings button and hidden applied snapshots
 PASS native Excel color panel preview rendered
+PASS color panel preview contains rendered content
 PASS multiple LOT reports include color panels
 PASS copied and renamed maps retain local references to the correct output workbook
 PASS recoloring works after LOT sheet prefixing and reopening
 PASS Sort Maps reconnects color buttons after tool filename changes
 PASS existing seven-band reports still recolor with the updated tool
 PASS tiny currents import with display precision protection
-PASS tiny raw numeric values remain intact while map and thresholds display only two decimals
+PASS tiny numeric values retain their meaningful fractional digits
+PASS mixed-magnitude numeric display fixture imports
+PASS Map display 100.49 becomes 100
+PASS display formatting preserves raw numeric value
+PASS Map display 123.9 becomes 124
+PASS display formatting preserves raw numeric value
+PASS Map display 99.94 becomes 99.9
+PASS display formatting preserves raw numeric value
+PASS Map display 1.04 becomes 1.0
+PASS display formatting preserves raw numeric value
+PASS Map display 0.81 becomes 0.81
+PASS display formatting preserves raw numeric value
+PASS Map display 0.765 becomes 0.765
+PASS display formatting preserves raw numeric value
+PASS Map display 0 becomes 0
+PASS display formatting preserves raw numeric value
+PASS Map display 0.00000000000000000001 becomes 1.0E-20
+PASS display formatting preserves raw numeric value
+PASS Map display -0.765 becomes -0.765
+PASS display formatting preserves raw numeric value
+PASS live linked formulas and fractional display survive saving and reopening
+PASS all-tiny data uses sufficient ROUND precision without collapsing color ranges
+PASS tiny default ranges stay ordered and cover both nonzero values

@@ -101,6 +101,6 @@ End Function
  }
  check ($pages -gt 1 -and $counts.CURRENT -eq 30 -and $counts.VMIN -eq 30) 'all thirty coordinate rows per measurement survive block and page boundaries'
  $map=$b.Worksheets('T110 WT1 VMIN')
- check ([math]::Abs($map.Range('WM_Lower').Cells.Item(1,1).Value2-0.58) -lt 1e-12 -and $map.Range('WM_Upper').Cells.Item(8,1).Value2 -ge 0.609 -and $map.Range('WM_Status').Text.Contains('0 outside ranges')) 'Round-derived ranges start cleanly at 0.58 and cover all raw precision values'
+ check ([math]::Abs($map.Range('WM_Lower').Cells.Item(1,1).Value2-0.58) -lt 1e-12 -and $map.Range('WM_Upper').Cells.Item(8,1).Value2 -ge 0.609 -and $map.Range('WM_Status').Text.Contains('0 outside ranges')) 'formula-driven ranges start at 0.58 and cover all raw precision values'
  $module.DeleteLines(1,$module.CountOfLines);$module.AddFromString($original)
 }finally{if($b){$b.Close($false)};if($tool){$tool.Close($false)};$x.Quit()}

@@ -3,5 +3,5 @@ PASS fault injection targets only the optional ShrinkToFit setter
 PASS every ShrinkToFit call can raise Excel 1004 without aborting a complete multi-LOT report
 PASS all 24 audit records remain after optional formatting failures
 PASS wafer and List values remain intact after display failures
-PASS Map sentinel and two-decimal data output survive display failures
+PASS Map sentinel and adaptive data formatting survive display failures
 PASS Map zoom and frozen title remain usable without shrinking

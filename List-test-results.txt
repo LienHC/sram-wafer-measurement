@@ -210,4 +210,4 @@ PASS continuation preserves aligned numeric values
 PASS missing wafer record stays blank on continuation
 PASS continuation preserves aligned numeric values
 PASS all thirty coordinate rows per measurement survive block and page boundaries
-PASS Round-derived ranges start cleanly at 0.58 and cover all raw precision values
+PASS formula-driven ranges start at 0.58 and cover all raw precision values

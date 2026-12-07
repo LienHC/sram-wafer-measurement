@@ -34,7 +34,7 @@ End Function
  check ($a.Worksheets('L01_Records').UsedRange.Rows.Count+$a.Worksheets('L02_Records').UsedRange.Rows.Count -eq 26) 'all 24 audit records remain after optional formatting failures'
  check ($a.Worksheets('L01_#01').Range('E5').Value2 -eq 12 -and $a.Worksheets('L01_List T500').Range('C3').Value2 -eq 12) 'wafer and List values remain intact after display failures'
  $map=$a.Worksheets('L01_T502 WT1')
- check ($map.Range('B4').Text -eq 'Pass' -and $map.Range('E5').Value2 -eq 0.58 -and $map.Range('E5').NumberFormat -eq '0.00') 'Map sentinel and two-decimal data output survive display failures'
+ check ($map.Range('B4').Text -eq 'Pass' -and $map.Range('E5').Value2 -eq 0.58 -and $map.Range('E5').NumberFormat -like '[[]>=100[]]*') 'Map sentinel and adaptive data formatting survive display failures'
  $map.Activate();check ($a.Windows(1).Zoom -eq 100 -and $a.Windows(1).FreezePanes) 'Map zoom and frozen title remain usable without shrinking'
  $a.Close($false)
  $module.DeleteLines(1,$module.CountOfLines);$module.AddFromString($original)

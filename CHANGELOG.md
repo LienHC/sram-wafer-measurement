@@ -1,5 +1,9 @@
 ﻿# ��������
 
+## v2.6.1
+
+Put ROUND formulas in Color Range cells and directly link each From to the preceding To. Editing To=5 immediately updates the next From to 5 and cascades later defaults. Recalculate and validate before Apply Colors; new linked ranges use half-open boundaries with the final upper limit included, including FCNTD. Preserve legacy inclusive-count reports. Map numbers display no decimals at >=100, one at >=1 and <100, and meaningful fractional digits below 1, with zero/tiny-value handling. Retain raw values, color comparisons, layout and ShrinkToFit recovery. Verify live edits, saved/reopened formulas, shared boundaries and threshold displays in native 64-bit Excel.
+
 ## v2.6.0
 
 Transpose each TNO List into X/Y rows and measured-wafer columns, with separate WT/type blocks in the same sheet and bounded continuation pages. Order tabs as wafer, Map, List, then logs. Merge wafer LOT/title at A1:C1 and WT summary at A2:C2, and enable row-four filters. Save Maps at 100% zoom. Round automatic continuous color ranges to two-decimal endpoints while covering all raw values. Keep progress monotonic and recover both Boolean False and literal FALSE status resets. Verify aligned values, missing records, page boundaries, headers, tab order and progress recovery in native 64-bit Excel; retain optional display-formatting failure handling.
