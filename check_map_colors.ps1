@@ -54,7 +54,7 @@ try{
  }
  check ($fbc.Range('A2').Interior.Color -eq 11851260 -and $fbc.Range('B3').Interior.Color -eq 14277081 -and $fbc.Range('A4').Interior.Color -eq 14277081) 'wafer title peach and both axes gray match requested RGB values'
  check ($fbc.Range('B11').DisplayFormat.Font.Color -eq 16777215 -and $labels.Cells.Item(1,1).Font.Color -eq 16777215) 'lowest color uses white text in map and legend'
- check ($cur.Range('B11').NumberFormat -eq $cur.Range('WM_Lower').Cells.Item(1,1).NumberFormat -and $cur.Range('B11').Text -eq '10.000' -and $vmin.Range('B11').NumberFormat -eq $vmin.Range('WM_Lower').Cells.Item(1,1).NumberFormat) 'decimal places are consistent between numeric maps and their range tables'
+ check ($cur.Range('B11').NumberFormat -eq $cur.Range('WM_Lower').Cells.Item(1,1).NumberFormat -and $cur.Range('B11').Text -eq '10.00' -and $vmin.Range('B11').NumberFormat -eq $vmin.Range('WM_Lower').Cells.Item(1,1).NumberFormat) 'decimal places are consistent between numeric maps and their range tables'
  check ($cur.Range('B11').ShrinkToFit -and $vmin.Range('B11').ShrinkToFit -and $fbc.Range('A2').ShrinkToFit -and $fbc.Range('B3').ShrinkToFit -and $cur.Range('WM_Lower').Cells.Item(1,1).ShrinkToFit) 'data title axis and legend cells enable automatic text fitting'
  $before=$cur.Range('B11').DisplayFormat.Interior.Color
  $fbc.Range('WM_Upper').Cells.Item(1,1).Value2=4.0
@@ -134,6 +134,6 @@ End Function
  $out=($res -split "\r?\n")[-1]
  $a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*.xlsx').FullName)
  $tinyMap=$a.Worksheets('T114 WT1')
- check ($tinyMap.Range('B4').Value2 -eq 1e-13 -and $tinyMap.Range('B4').Text -match 'E-13' -and $tinyMap.Range('B4').NumberFormat -eq $tinyMap.Range('WM_Lower').Cells.Item(1,1).NumberFormat) 'tiny numeric values stay nonzero and use the same scientific decimal format as thresholds'
+ check ($tinyMap.Range('B4').Value2 -eq 1e-13 -and $tinyMap.Range('B4').Text -eq '0.00' -and $tinyMap.Range('B4').NumberFormat -eq $tinyMap.Range('WM_Lower').Cells.Item(1,1).NumberFormat) 'tiny raw numeric values remain intact while map and thresholds display only two decimals'
 
 }finally{if($a){try{$a.Close($false)}catch{}};if($tool){$tool.Close($false)};$x.Quit()}

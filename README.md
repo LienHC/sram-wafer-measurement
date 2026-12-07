@@ -1,12 +1,12 @@
-﻿# SRAM Wafer Measurement v2.5.1
+﻿# SRAM Wafer Measurement v2.5.2
 
 從 SRAM ASC 依完整 TNO 匯入 CURRENT、FCNTD、VMIN。每次執行只產生一份 Excel 報表，所有選取的 LOT 與 wafer 資料集中在同一份活頁簿。
 
 ## 下載
 
-- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.1/SRAM_Wafer_Measurement_v2.5.1.xlsm)
-- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.1/Combined_LOT_Report_v2.5.1.xlsx)
-- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.1/SRAM_Wafer_Measurement_v2.5.1.zip)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.2/SRAM_Wafer_Measurement_v2.5.2.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.2/Combined_LOT_Report_v2.5.2.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.2/SRAM_Wafer_Measurement_v2.5.2.zip)
 - [VBA 主模組](Measurement.bas) · [磁碟暫存類別](RecordStore.cls) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 設定與操作
@@ -80,7 +80,7 @@ Records 超過單張工作表的列數上限時，會自動建立 Records 2、Re
 
 ## 緊湊 Map 版面
 
-Map 標題保留在第 1 列，wafer 標題直接從第 2 列開始，第 3 列顯示座標。座標欄寬 3.5、數值欄寬 6.5，座標列高 12、資料列高 16。依產生報表時的視窗大小設定縮放，並凍結總標題列。
+Map 標題保留在第 1 列，wafer 標題直接從第 2 列開始，第 3 列顯示座標。座標欄寬 3.5、數值欄寬 6.5，座標列高 12、資料列高 16。Map 分頁固定 70% 檢視比例，並凍結總標題列。
 
 同一 wafer 已讀取的晶粒位置，即使該 TNO 沒有數值，也保留框線。CATLST 中的有效晶粒座標亦納入輪廓；外圍未出現的座標留白。測試見 [Map 版面驗證](Map-layout-test-results.txt)。
 
@@ -107,7 +107,7 @@ Map 下方提供 Color1～Color8、From、To 與 Apply Colors。首次匯入依�
 
 Wafer 標題使用 RGB(252,213,180)，X/Y 軸使用 RGB(217,217,217)。八階配色由低至高為 RGB(51,102,255)、(0,204,255)、(0,255,255)、(204,255,255)、(255,255,153)、(255,204,0)、(255,153,0)、(255,102,0)，最低階使用白字。依提供的八個 RGB 採用八階。
 
-同張 Map 與量化表統一數值格式。FCNTD 保留整數，CURRENT/VMIN 至少三位小數，依資料與區間精度增加位數，極小數使用一致的科學記號格式。資料、座標、片號標題及區間欄啟用 Shrink to fit，儲存值保持原精度。
+同張 Map 與量化表統一數值格式。FCNTD 保留整數，CURRENT/VMIN 顯示兩位小數；量化表使用相同格式。極小數可能顯示 0.00，原始數值與上色比較仍保留完整精度。資料、座標、片號標題及區間欄啟用 Shrink to fit，儲存值保持原精度。
 
 ## TNO List 整合
 
@@ -128,3 +128,7 @@ List 提供篩選、凍結首列與前三欄、置中及自動縮字。TNO 與 i
 逐格比對新舊報表的 24 分頁、336,874 個已儲存儲存格，數值、格式、框線、配色、註解、合併、篩選、顯示設定及條件格式相符。另以 260 個不連續區段驗證跨批次框線及空洞，並通過原有匯入、List、Map、特殊值與串流批次測試。
 
 [效能測試說明](PERFORMANCE.md) · [新舊輸出核對](Performance-equivalence.txt)
+
+## Map 顯示 v2.5.2
+
+Map 與量化表最多顯示小數點後兩位，CURRENT/VMIN 固定兩位，FCNTD 保留整數。所有 Map 分頁儲存為 70% 檢視比例。Wafer、List 與 Records 的數值精度及輸出格式沿用既有規則。

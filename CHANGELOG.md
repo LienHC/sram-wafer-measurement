@@ -1,5 +1,9 @@
 ﻿# ��������
 
+## v2.5.2
+
+Limit Map and legend display to two decimal places for CURRENT/VMIN and integer FCNTD. Preserve stored precision and color comparisons. Save every Map at 70% zoom with the existing frozen title. Keep wafer, List and Records formatting unchanged.
+
 ## v2.5.1
 
 Keep the current workbook layout and output behavior. Cache contiguous wafer-shape spans per LOT and batch map border formatting. Avoid regex work for absent field names. Synthetic 21,600-record benchmark averages improve from 20.123 s to 12.755 s (36.6% less elapsed time). Verify all 24 saved sheets and 336,874 serialized cells against v2.5.0, including values, styling, named ranges and conditional formatting. Add fragmented border-batch regression coverage.

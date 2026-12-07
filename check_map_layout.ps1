@@ -28,7 +28,7 @@ try{
  check ($m.Range('B3').Value2 -eq 0 -and $m.Range('A4').Value2 -eq 2 -and ($m.Range('WM_Data_01').Row+$m.Range('WM_Data_01').Rows.Count-1) -eq 6) 'wafer title begins immediately at row 2 with coordinate row 3'
  check ($m.Columns.Item(1).ColumnWidth -lt $m.Columns.Item(2).ColumnWidth -and $m.Rows.Item(3).RowHeight -eq 12 -and $m.Rows.Item(4).RowHeight -eq 16) 'coordinate columns and header rows are compact'
  $m.Activate()
- check ($a.Windows(1).FreezePanes -and $a.Windows(1).SplitRow -eq 1 -and $a.Windows(1).Zoom -le 100 -and $a.Windows(1).Zoom -ge 10) 'map title remains frozen with fit-to-window zoom'
+ check ($a.Windows(1).FreezePanes -and $a.Windows(1).SplitRow -eq 1 -and $a.Windows(1).Zoom -eq 70) 'map title remains frozen with fixed 70 percent zoom'
  $range=$m.UsedRange
  [void]$range.CopyPicture(1,2)
  $chart=$m.ChartObjects().Add(0,0,$range.Width,$range.Height)

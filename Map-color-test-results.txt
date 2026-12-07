@@ -30,4 +30,4 @@ PASS recoloring works after LOT sheet prefixing and reopening
 PASS Sort Maps reconnects color buttons after tool filename changes
 PASS existing seven-band reports still recolor with the updated tool
 PASS tiny currents import with display precision protection
-PASS tiny numeric values stay nonzero and use the same scientific decimal format as thresholds
+PASS tiny raw numeric values remain intact while map and thresholds display only two decimals
