@@ -1,12 +1,12 @@
-﻿# SRAM Wafer Measurement v2.5.0
+﻿# SRAM Wafer Measurement v2.5.1
 
 從 SRAM ASC 依完整 TNO 匯入 CURRENT、FCNTD、VMIN。每次執行只產生一份 Excel 報表，所有選取的 LOT 與 wafer 資料集中在同一份活頁簿。
 
 ## 下載
 
-- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.0/SRAM_Wafer_Measurement_v2.5.0.xlsm)
-- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.0/Combined_LOT_Report_v2.5.0.xlsx)
-- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.0/SRAM_Wafer_Measurement_v2.5.0.zip)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.1/SRAM_Wafer_Measurement_v2.5.1.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.1/Combined_LOT_Report_v2.5.1.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.1/SRAM_Wafer_Measurement_v2.5.1.zip)
 - [VBA 主模組](Measurement.bas) · [磁碟暫存類別](RecordStore.cls) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 設定與操作
@@ -118,3 +118,13 @@ List 提供篩選、凍結首列與前三欄、置中及自動縮字。TNO 與 i
 [List 核對結果](List-test-results.txt)
 
 ![Per-TNO wafer list](List-preview.png)
+
+## 運行時間最佳化 v2.5.1
+
+維持現有 Config、Wafer、List、Map 與記錄頁架構。預先整理每片 wafer 的連續座標範圍，同 LOT 各 Map 重用範圍索引，再分批設定框線；缺少欄位名稱的原文先略過對應正規表示式搜尋，既有解析與驗證規則保留。
+
+在本機 64-bit Excel、21,600 筆模擬 ASC、3 wafer／2 WT／6 TNO 下，各執行兩次，平均總耗時 20.123 → 12.755 秒，縮短約 36.6%；Map 階段 6.949 → 1.283 秒，縮短約 81.5%。實際速度隨資料與環境而異。
+
+逐格比對新舊報表的 24 分頁、336,874 個已儲存儲存格，數值、格式、框線、配色、註解、合併、篩選、顯示設定及條件格式相符。另以 260 個不連續區段驗證跨批次框線及空洞，並通過原有匯入、List、Map、特殊值與串流批次測試。
+
+[效能測試說明](PERFORMANCE.md) · [新舊輸出核對](Performance-equivalence.txt)

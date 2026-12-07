@@ -37,4 +37,16 @@ try{
  check ($chart.Chart.Export($preview,'PNG')) 'map layout preview rendered from native Excel'
  $chart.Delete()
  Write-Output ("Preview: "+$preview)
+ $a.Close($false)
+ $sparse=Join-Path $tempdir.FullName 'sparse.asc'
+ $lines=[Collections.Generic.List[string]]::new();$lines.Add('LOT=FAX841SUB WNO=1 STEP=1');$lines.Add('TNO=110')
+ for($y=0;$y -lt 130;$y++){$lines.Add("X=0 Y=$y VMIN=580MV");$lines.Add("X=4 Y=$y VMIN=580MV")}
+ [IO.File]::WriteAllLines($sparse,$lines,[Text.Encoding]::ASCII)
+ $res=$x.Run("'"+$tool.Name+"'!VerifyBatch",$sparse,$tempdir.FullName,$false,65536)
+ check (!$res.StartsWith('ERROR')) 'fragmented 260-span map imports across multiple border batches'
+ $out=($res -split "\r?\n")[-1];$a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*.xlsx').FullName,0);$m=$a.Worksheets('T110 WT1')
+ foreach($r in @(4,35,36,67,68,99,100,131,132,133)){
+  foreach($c in @(2,6)){foreach($edge in @(7,8,9,10)){check ($m.Cells.Item($r,$c).Borders.Item($edge).LineStyle -eq 1) ('fragmented wafer shape keeps edge at '+$r+','+$c+','+$edge)}}
+  foreach($edge in @(7,8,9,10)){check ($m.Cells.Item($r,4).Borders.Item($edge).LineStyle -eq -4142) ('hole remains ungridded at '+$r+',4,'+$edge)}
+ }
 }finally{if($a){$a.Close($false)};if($tool){$tool.Close($false)};$x.Quit()}

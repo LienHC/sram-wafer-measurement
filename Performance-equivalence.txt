@@ -1,0 +1,1 @@
+PASS 24 sheets and 336,874 serialized cells preserve values, formats, colors, borders, comments, merged ranges, filters, views, named ranges and conditional formatting

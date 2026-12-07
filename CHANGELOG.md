@@ -1,5 +1,9 @@
 ﻿# ��������
 
+## v2.5.1
+
+Keep the current workbook layout and output behavior. Cache contiguous wafer-shape spans per LOT and batch map border formatting. Avoid regex work for absent field names. Synthetic 21,600-record benchmark averages improve from 20.123 s to 12.755 s (36.6% less elapsed time). Verify all 24 saved sheets and 336,874 serialized cells against v2.5.0, including values, styling, named ranges and conditional formatting. Add fragmented border-batch regression coverage.
+
 ## v2.5.0
 
 Add automatic per-TNO List sheets combining measured wafers #01 through #25. Show wafer, X/Y, CAT and side-by-side WT measurements, preserve missing values and sentinels, and provide filters and frozen identifiers. Use bounded reads, disk-backed records and continuation pages. Verify every synthetic List value against the source wafer sheets.
