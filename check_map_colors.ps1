@@ -95,10 +95,14 @@ End Function
  $fbc.Range('WM_Upper').Cells.Item(1,1).Value2=9.0
  $null=$x.Run("'"+$tool.Name+"'!ApplyMapColorBands",$fbc)
  $fbc.Activate()
+ [void]$fbc.UsedRange.Select()
  [void]$fbc.UsedRange.CopyPicture(1,2)
+ Start-Sleep -Milliseconds 300
  $chart=$fbc.ChartObjects().Add(0,0,$fbc.UsedRange.Width,$fbc.UsedRange.Height)
  [void]$chart.Chart.Paste()
+ Start-Sleep -Milliseconds 300
  check ($chart.Chart.Export((Join-Path $dir 'Map-color-preview.png'),'PNG')) 'native Excel color panel preview rendered'
+ check ((Get-Item (Join-Path $dir 'Map-color-preview.png')).Length -gt 1000) 'color panel preview contains rendered content'
  $chart.Delete()
  $a.Close($false)
  $cfg.Range('A5:D56').ClearContents()
