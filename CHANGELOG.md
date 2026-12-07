@@ -1,5 +1,9 @@
 ﻿# ��������
 
+## v2.5.3
+
+Standardize Map title rows at 30 pt, axis rows at 15 pt, axis columns at requested width 2.75 and chip columns at 3.63 (native Excel pixel rounding applies). Use title/axis/chip fonts 26/11/10. Draw dashed chip grids and solid title, axis and legend grids, retaining solid shared axis boundaries and empty wafer shape outlines. Preserve 70% zoom, two-decimal display and packed wafer layout.
+
 ## v2.5.2
 
 Limit Map and legend display to two decimal places for CURRENT/VMIN and integer FCNTD. Preserve stored precision and color comparisons. Save every Map at 70% zoom with the existing frozen title. Keep wafer, List and Records formatting unchanged.

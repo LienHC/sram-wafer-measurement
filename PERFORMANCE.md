@@ -33,8 +33,10 @@ Run from the repository directory using desktop Excel with VBA project access co
 
 ```powershell
 ./check_performance.ps1 -Workbook '<path-to-v2.5.0.xlsm>' -Label baseline
-./check_performance.ps1 -Workbook 'SRAM Wafer Measurement.xlsm' -Label optimized
+./check_performance.ps1 -Workbook '<path-to-v2.5.1.xlsm>' -Label optimized
 python compare_performance.py
 ```
 
 The comparison script uses only the Python standard library and reads XLSX files without rewriting them. Generated ASC inputs and reports are isolated in the ignored performance-work directory. Previous version downloads remain on GitHub Releases.
+
+For the exact v2.5.1 equivalence benchmark, use its release workbook. Subsequent releases intentionally change Map display styles and should not be expected to match the v2.5.0 style snapshot.

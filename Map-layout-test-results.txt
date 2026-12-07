@@ -1,9 +1,11 @@
 PASS shape fixture imports
 PASS CAT-only coordinates with blank TNO values retain wafer shape borders
-PASS outside-wafer corners remain blank without an outer grid
+PASS outside-wafer cells remain blank while adjacent axes retain solid boundaries
 PASS compact adjacent maps retain values and wafer order
 PASS wafer title begins immediately at row 2 with coordinate row 3
 PASS coordinate columns and header rows are compact
+PASS Map title axis and chip font sizes are 26 11 and 10
+PASS Map titles axes and legend use solid grid lines
 PASS map title remains frozen with fixed 70 percent zoom
 PASS map layout preview rendered from native Excel
 Preview: C:\Users\dora9\PSMC_Remote\sram-wafer-measurement\Map-layout-preview.png

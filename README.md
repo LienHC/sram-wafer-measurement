@@ -1,12 +1,12 @@
-﻿# SRAM Wafer Measurement v2.5.2
+﻿# SRAM Wafer Measurement v2.5.3
 
 從 SRAM ASC 依完整 TNO 匯入 CURRENT、FCNTD、VMIN。每次執行只產生一份 Excel 報表，所有選取的 LOT 與 wafer 資料集中在同一份活頁簿。
 
 ## 下載
 
-- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.2/SRAM_Wafer_Measurement_v2.5.2.xlsm)
-- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.2/Combined_LOT_Report_v2.5.2.xlsx)
-- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.2/SRAM_Wafer_Measurement_v2.5.2.zip)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.3/SRAM_Wafer_Measurement_v2.5.3.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.3/Combined_LOT_Report_v2.5.3.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.3/SRAM_Wafer_Measurement_v2.5.3.zip)
 - [VBA 主模組](Measurement.bas) · [磁碟暫存類別](RecordStore.cls) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 設定與操作
@@ -80,7 +80,7 @@ Records 超過單張工作表的列數上限時，會自動建立 Records 2、Re
 
 ## 緊湊 Map 版面
 
-Map 標題保留在第 1 列，wafer 標題直接從第 2 列開始，第 3 列顯示座標。座標欄寬 3.5、數值欄寬 6.5，座標列高 12、資料列高 16。Map 分頁固定 70% 檢視比例，並凍結總標題列。
+Map 標題保留在第 1 列，wafer 標題直接從第 2 列開始，第 3 列顯示座標。標題列高 30，座標欄寬設定 2.75、Chip 欄寬設定 3.63，座標列高 15、資料列高 16。標題字級 26、X/Y 座標字級 11、Chip 數值字級 10。Map 分頁固定 70% 檢視比例，並凍結總標題列。
 
 同一 wafer 已讀取的晶粒位置，即使該 TNO 沒有數值，也保留框線。CATLST 中的有效晶粒座標亦納入輪廓；外圍未出現的座標留白。測試見 [Map 版面驗證](Map-layout-test-results.txt)。
 
@@ -132,3 +132,9 @@ List 提供篩選、凍結首列與前三欄、置中及自動縮字。TNO 與 i
 ## Map 顯示 v2.5.2
 
 Map 與量化表最多顯示小數點後兩位，CURRENT/VMIN 固定兩位，FCNTD 保留整數。所有 Map 分頁儲存為 70% 檢視比例。Wafer、List 與 Records 的數值精度及輸出格式沿用既有規則。
+
+## Map 格線與間距 v2.5.3
+
+套用上述列高、欄寬與字級作為所有 Map 的共同基準，各 wafer 仍緊鄰排列、每排最多五片。Wafer Chip 有效外形內的格線使用虛線，空白晶粒仍保留虛線外形；標題、座標與量化表使用實線，與座標共用的邊界為實線。形狀外的空洞不額外補上整張矩形格線。
+
+維持 70% 檢視比例、兩位小數與自動縮字。Excel 會按字型與像素對欄寬取整，讀回值可能與設定值略有差異。其餘 Wafer、List 與記錄頁沿用原有版面。
