@@ -1,5 +1,9 @@
 ﻿# ��������
 
+## v2.6.2
+
+Add a complete medium solid dark-gray outer frame to each populated wafer Map, enclosing wafer title, axes and chip matrix, including blank corners. Preserve internal dashed chip grids, holes, packed layout, formula-linked ranges and adaptive number display. Verify all four frame edges and fragmented interior outlines in native Excel.
+
 ## v2.6.1
 
 Put ROUND formulas in Color Range cells and directly link each From to the preceding To. Editing To=5 immediately updates the next From to 5 and cascades later defaults. Recalculate and validate before Apply Colors; new linked ranges use half-open boundaries with the final upper limit included, including FCNTD. Preserve legacy inclusive-count reports. Map numbers display no decimals at >=100, one at >=1 and <100, and meaningful fractional digits below 1, with zero/tiny-value handling. Retain raw values, color comparisons, layout and ShrinkToFit recovery. Verify live edits, saved/reopened formulas, shared boundaries and threshold displays in native 64-bit Excel.

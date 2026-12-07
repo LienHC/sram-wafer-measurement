@@ -890,6 +890,14 @@ done:
 6100     Err.Clear
 6110     On Error GoTo 0
 End Sub
+Private Sub mapOuterFrame(target As Range)
+    Dim edge As Variant
+    For Each edge In Array(xlEdgeLeft, xlEdgeTop, xlEdgeBottom, xlEdgeRight)
+        With target.Borders(edge)
+            .Weight = xlMedium: .LineStyle = xlContinuous: .Color = RGB(89, 89, 89)
+        End With
+    Next
+End Sub
 Private Sub mapSolidBorders(target As Range)
 6120     With target.Borders
 6130         .LineStyle = xlContinuous: .Weight = xlThin: .Color = RGB(181, 195, 208)
@@ -1145,7 +1153,11 @@ nextWafer:
 8000                 nameMapRange mp, "WM_Data_" & Format$(w, "00"), mp.Cells(row + 2, col + 1).Resize(height, width)
 nextMapWafer:
             Next
-8010             With mp.UsedRange
+8010     For i = 0 To mapCount - 1
+        row = 2 + (i \ mapColumns) * (height + 2): col = 1 + (i Mod mapColumns) * (width + 1)
+        mapOuterFrame mp.Cells(row, col).Resize(height + 2, width + 1)
+    Next
+            With mp.UsedRange
 8020                 .Font.Name = "Calibri"
 8030                 .Columns.ColumnWidth = 3.63
             End With

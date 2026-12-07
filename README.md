@@ -1,12 +1,12 @@
-﻿# SRAM Wafer Measurement v2.6.1
+﻿# SRAM Wafer Measurement v2.6.2
 
 從 SRAM ASC 依完整 TNO 匯入 CURRENT、FCNTD、VMIN。每次執行只產生一份 Excel 報表，所有選取的 LOT 與 wafer 資料集中在同一份活頁簿。
 
 ## 下載
 
-- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.6.1/SRAM_Wafer_Measurement_v2.6.1.xlsm)
-- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.6.1/Combined_LOT_Report_v2.6.1.xlsx)
-- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.6.1/SRAM_Wafer_Measurement_v2.6.1.zip)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.6.2/SRAM_Wafer_Measurement_v2.6.2.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.6.2/Combined_LOT_Report_v2.6.2.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.6.2/SRAM_Wafer_Measurement_v2.6.2.zip)
 - [VBA 主模組](Measurement.bas) · [磁碟暫存類別](RecordStore.cls) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 設定與操作
@@ -173,3 +173,9 @@ Color Range 的 ROUND 位於儲存格公式中。第一階 From 是起點，之�
 | 0 | 0 |
 
 此規則僅修改 Map 顯示，Wafer、List、Records 與原始數值均保留。100% 比例、既有版面、分頁排序及 ShrinkToFit 容錯維持。新舊上色、即時公式、存檔重開與各數值門檻已透過 [Excel 測試](Map-color-test-results.txt) 核對。
+
+## Map 外框 v2.6.2
+
+每片 Wafer Map 的最外圍新增完整四邊深灰色實線框（RGB 89,89,89，Medium），範圍包含片號標題、座標與 Chip 矩陣。空白角落也保留外框；矩陣內部的 Chip 虛線、空白外形與不連續空洞沿用原規格。只對有資料的 wafer 加框，不新增空白 Map 或間隔。
+
+保留 Color Range 公式連動、依數值顯示小數、100% 比例及分頁排序。已驗證相鄰多片 Map 的四邊外框與 260 個不連續區段的內部格線。[Map 驗證結果](Map-layout-test-results.txt)
