@@ -1,5 +1,9 @@
 ﻿# ��������
 
+## v2.5.4
+
+Handle ShrinkToFit as optional display formatting throughout report generation and recoloring. Avoid setting it across mixed merged cells. If Excel raises 1004, retain the existing font and continue valid output; data and save errors still propagate. Verify injected 1004 at every shrink attempt, protected/mixed-merge cases, complete audit output and unchanged Map behavior on local 64-bit Excel. Native 32-bit validation remains pending.
+
 ## v2.5.3
 
 Standardize Map title rows at 30 pt, axis rows at 15 pt, axis columns at requested width 2.75 and chip columns at 3.63 (native Excel pixel rounding applies). Use title/axis/chip fonts 26/11/10. Draw dashed chip grids and solid title, axis and legend grids, retaining solid shared axis boundaries and empty wafer shape outlines. Preserve 70% zoom, two-decimal display and packed wafer layout.

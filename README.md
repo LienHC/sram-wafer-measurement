@@ -1,12 +1,12 @@
-﻿# SRAM Wafer Measurement v2.5.3
+﻿# SRAM Wafer Measurement v2.5.4
 
 從 SRAM ASC 依完整 TNO 匯入 CURRENT、FCNTD、VMIN。每次執行只產生一份 Excel 報表，所有選取的 LOT 與 wafer 資料集中在同一份活頁簿。
 
 ## 下載
 
-- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.3/SRAM_Wafer_Measurement_v2.5.3.xlsm)
-- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.3/Combined_LOT_Report_v2.5.3.xlsx)
-- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.3/SRAM_Wafer_Measurement_v2.5.3.zip)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.4/SRAM_Wafer_Measurement_v2.5.4.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.4/Combined_LOT_Report_v2.5.4.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.4/SRAM_Wafer_Measurement_v2.5.4.zip)
 - [VBA 主模組](Measurement.bas) · [磁碟暫存類別](RecordStore.cls) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 設定與操作
@@ -138,3 +138,11 @@ Map 與量化表最多顯示小數點後兩位，CURRENT/VMIN 固定兩位，FCN
 套用上述列高、欄寬與字級作為所有 Map 的共同基準，各 wafer 仍緊鄰排列、每排最多五片。Wafer Chip 有效外形內的格線使用虛線，空白晶粒仍保留虛線外形；標題、座標與量化表使用實線，與座標共用的邊界為實線。形狀外的空洞不額外補上整張矩形格線。
 
 維持 70% 檢視比例、兩位小數與自動縮字。Excel 會按字型與像素對欄寬取整，讀回值可能與設定值略有差異。其餘 Wafer、List 與記錄頁沿用原有版面。
+
+## ShrinkToFit 1004 容錯 v2.5.4
+
+對應 v2.5.3 的 report／VBA 7510 行錯誤：Excel 拒絕對 Map 座標列套用 ShrinkToFit。所有自動縮字設定改由獨立容錯程序處理；若失敗，保留既有字級繼續完成有效報表。混合合併儲存格不整區套用此屬性，避免 Excel 將獨立區段重新合併。
+
+容錯僅限自動縮字顯示設定，資料驗證、寫入與儲存錯誤仍使用原有診斷與失敗清理。Map 字級、框線、70% 縮放及數值精度維持原規格。
+
+[故障注入結果](Display-fallback-test-results.txt)：讓每次 ShrinkToFit 都拋出 Excel 1004，仍能輸出完整 24 筆模擬來源記錄，Wafer、List、Map 及特殊值均正常。測試環境為 64-bit Excel；使用者回報來自 32-bit Excel，尚未完成該環境實機驗證。此錯誤本身不足以判定記憶體耗盡。
