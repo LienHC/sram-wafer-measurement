@@ -32,7 +32,7 @@ try {
  $s.Columns.Item(4).ColumnWidth=18
  $s.Range('D4').Interior.Color=5054999
  $s.Range('D4').Font.Color=16777215
- $null=$s.Range('D4').AddComment('Optional wafer priority: D5:D29. Listed measured wafers come first; remaining measured wafers follow in ascending order. Maps have no empty wafer slots.')
+ $null=$s.Range('D4').AddComment('Optional wafer priority only: D5:D29. LOT ID comes from ASC headers. Leave blank for ascending wafer order. Listed measured wafers come first; remaining measured wafers follow in ascending order. Maps have no empty wafer slots.')
  $s.Range('A:B').ColumnWidth=16
  $s.Columns.Item(3).ColumnWidth=120
  $s.Range('A5:C7').Font.Color=10444800

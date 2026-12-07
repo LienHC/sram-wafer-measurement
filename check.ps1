@@ -31,7 +31,7 @@ try {
  check ($a.Worksheets('L01_T502 WT1').Range('B4').Text -eq 'Pass' -and $a.Worksheets('L01_T502 WT1').Range('D5').Text -eq '-' -and $a.Worksheets('L01_T502 WT1').Range('E5').Value2 -eq 0.58) 'VMIN statuses and conversion preserved'
  check ($a.Worksheets('L01_Import Index').Range('G2').Text -eq 'L01_T500 WT1') 'map index points to prefixed tabs'
  $names=@($a.Worksheets | ForEach-Object Name)
- check (($names[-6..-1] -join '|') -eq 'L01_Import Info|L02_Import Info|L01_Import Index|L02_Import Index|L01_Records|L02_Records') 'all lot logs grouped last'
+ check (($names[-7..-1] -join '|') -eq 'L01_Import Info|L02_Import Info|L01_Import Index|L02_Import Index|L01_Records|L02_Records|Box Plot Data') 'all lot logs and chart statistics grouped last'
  $a.Worksheets('L01_#01').Activate()
  check ($a.Windows(1).FreezePanes -and $a.Windows(1).SplitRow -eq 4 -and $a.Windows(1).SplitColumn -eq 4) 'prefixed wafer freezes headers and CAT'
  $a.Close($false)

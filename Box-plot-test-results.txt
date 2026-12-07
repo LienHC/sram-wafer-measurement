@@ -1,23 +1,28 @@
-PASS Box Plot fixture imports zero negative outlier and unavailable values
-PASS Map title is 20 points and title axes chip and range text are bold
-PASS first Map title row has complete solid medium frame
-PASS both Map buttons are bold and Box Plot callback is present
-PASS only two wafers containing actual numeric values become Box Plot groups
-PASS inclusive quartiles median zero Tukey whiskers and high outlier agree with known data
-PASS negative measurements produce correct quartiles and whiskers
-PASS auditable statistics are stored on a hidden last sheet
-PASS Box Plot axes dynamically cover raw extrema and actual group count
-PASS Box Plot labels use measured wafer numbers without missing wafer slots
-PASS dynamic rounded axes use clean whole-number tick labels
-PASS native Excel Box Plot preview rendered
-PASS actual button refresh replaces one chart and updates range and statistics from current data
-PASS saved reopened XLSX retains chart and auditable Box Plot statistics
-PASS Sort Maps reconnects the Box Plot callback
-PASS single-value data has a valid box and nonzero axis span
-PASS maps without numeric data return cleanly instead of raising a chart error
-PASS twenty-five-wafer Box Plot fixture imports
-PASS all 25 wafer boxes and outliers stay within standard Excel series limits
-PASS large zero-IQR Box Plot fixture imports with bounded transfers
-PASS all 13000 values contribute exact statistics while outlier drawing is bounded at 2000
-PASS chart discloses outlier sampling when the drawing limit is reached
-Tested Excel 16.0 Windows (64-bit) NT 10.00; Excel 2016 native installation not available locally
+PASS List Box Plots are generated during import with Map borders blank
+PASS Index is the output home page
+PASS Map contains no Box Plot button or chart
+PASS each List automatically contains its plot and refresh button
+PASS axis unit and wafer separator grid are correct for CURRENT
+PASS Map contains no Box Plot button or chart
+PASS each List automatically contains its plot and refresh button
+PASS axis unit and wafer separator grid are correct for FCNTD
+PASS Map contains no Box Plot button or chart
+PASS each List automatically contains its plot and refresh button
+PASS axis unit and wafer separator grid are correct for VMIN
+PASS raw inclusive quartiles zero whiskers and outlier remain exact under log display
+PASS negative values remain in raw statistics
+PASS wide mixed-sign data automatically uses signed log coordinates
+PASS median labels show original values instead of transformed coordinates
+PASS only numeric wafers become plotted groups
+PASS signed log ticks retain readable original-unit zero positive and negative labels
+PASS signed-log List Box Plot preview rendered in native Excel
+PASS refresh uses edited List values and replaces its chart without reading stale Map values
+PASS saved reopened report retains automatically generated plots and raw statistics
+PASS Sort Maps reconnects the List refresh action
+PASS single-value data keeps a valid linear range and exact median label
+PASS positive values across decades use log10 display with raw median and all records
+PASS all-zero data stays valid and never attempts log zero
+PASS empty List numeric data removes a stale plot cleanly
+PASS auditable statistics stay hidden at the end of the report
+PASS Current axis unit follows Config conversion from uA to mA and median uses converted data
+Tested Office 16.0 on Windows (64-bit) NT 10.00; native Excel 2016 32-bit not available locally

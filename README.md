@@ -1,12 +1,12 @@
-﻿# SRAM Wafer Measurement v2.7.0
+# SRAM Wafer Measurement v2.8.0
 
 從 SRAM ASC 依完整 TNO 匯入 CURRENT、FCNTD、VMIN。每次執行只產生一份 Excel 報表，所有選取的 LOT 與 wafer 資料集中在同一份活頁簿。
 
 ## 下載
 
-- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.7.0/SRAM_Wafer_Measurement_v2.7.0.xlsm)
-- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.7.0/Combined_LOT_Report_v2.7.0.xlsx)
-- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.7.0/SRAM_Wafer_Measurement_v2.7.0.zip)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.0/SRAM_Wafer_Measurement_v2.8.0.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.0/Combined_LOT_Report_v2.8.0.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.0/SRAM_Wafer_Measurement_v2.8.0.zip)
 - [VBA 主模組](Measurement.bas) · [磁碟暫存類別](RecordStore.cls) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 設定與操作
@@ -16,7 +16,7 @@
 3. D 欄 Map borders 下方 D5:D29 預設留白。可填 #01～#25 作為 wafer 排序優先順序，由上到下讀取。這份清單獨立於 A:C 的 TNO 設定。
 4. 按 Import and Analyze，多選 ASC。只開啟一次選檔視窗。結果存到第一份 ASC 所在目錄下的新報表資料夾，完成後自動開啟唯一的一份報表。
 5. Sort Maps 可按 TNO 數字與 WT 數字升冪整理已開啟報表的地圖分頁。
-6. Map 按 Box Plot，會在同一分頁下方建立／更新各 wafer 的箱形圖；請保持工具 .xlsm 開啟。完成後儲存報表以保留圖表。
+6. 輸出後先開啟 Index，點 TNO 或 Open List 查看資料、Open Map 查看地圖、Open Plot 跳至箱形圖。List 自動產生 Box Plot；修改 List 資料後按 Refresh Box Plots 更新，並保持工具 .xlsm 開啟。
 
 ## 地圖與分頁
 
@@ -181,26 +181,38 @@ Color Range 的 ROUND 位於儲存格公式中。第一階 From 是起點，之�
 
 保留 Color Range 公式連動、依數值顯示小數、100% 比例及分頁排序。已驗證相鄰多片 Map 的四邊外框與 260 個不連續區段的內部格線。[Map 驗證結果](Map-layout-test-results.txt)
 
-## Box Plot 與加粗介面 v2.7.0
+## Index、List Box Plot 與多 LOT v2.8.0
 
-Map 第一列標題改為 20 號粗體並加完整中等粗實線框；片號標題、座標、Chip 數值、Color Range 及兩個按鈕均使用粗體。原有字級、矩陣間距、100% 比例、數值顯示與 Color Range 連動沿用先前設定。
+輸出第一頁為 Index，依 Config 的 TNO 順序列出各 LOT、WT、型態、單位及說明。數字 TNO 可直接跳至 List 對應區塊，另有 Map 與 Box Plot 連結。未出現的 TNO 標示 Skipped: no data。工具仍保留 Config，輸出報表以 Index 取代 Config；其後順序為 wafer、Map、List、記錄頁。
 
-每張 Map 新增 Box Plot 按鈕，圖表只使用該 Map 當前有數值的 wafer。空白、Pass、-、錯誤值及文字不計入統計，實際 0 與負值保留。同 wafer 的每個有效晶粒值只計一次，不按 ASC 重複出現次數加權。圖表顯示於 Map 下方，再按一次即以當前資料更新同一張圖，避免不斷新增圖表；若沒有數值則移除舊圖並提示。
+不同 LOT 前六碼即使片號相同仍分開處理；相同前六碼的子批合併。每個 LOT6＋wafer 依不同 STEP 數字升冪決定 WT1～WT3，不以選檔順序判定。[多 LOT／WT 驗證](MultiLOT-WT-test-results.txt) 涵蓋兩個 LOT 同片號、三個 WT、子批與缺少 TNO，以及所有快速連結。
 
-- 藍色框：Q1～Q3；橘色線：Median；灰色鬚線：1.5 IQR 範圍內的最外側實際值。
-- 四分位採 inclusive 線性插值，對應 QUARTILE.INC。Q1 - 1.5×IQR、Q3 + 1.5×IQR 以外的資料為離群值，以橘色圓點標示。
-- X 軸僅列出有效 wafer，不保留缺片位置；Y 軸涵蓋實際最小／最大值，以 1／2／2.5／5×10 的步距自動調整刻度，並處理單值與全 0 資料。
-- 所有有效數值均參與統計。大量離群值時，每片最多繪出 2,000 個按排序位置等距抽樣的點，圖表標題標示實際繪出／離群值總數；統計不使用抽樣值計算。
-- Box Plot Data 是隱藏的統計分頁，可在 Excel「取消隱藏」後核對 Map、Wafer、N、Min、Q1、Median、Q3、Max、兩側 Whisker、IQR、Fence、Outliers 與 Shown outliers。記錄頁及此統計分頁仍排在最後。
+Map borders D5:D29 僅設定 wafer 優先順序，不需填 LOT ID。LOT 由 ASC 檔頭讀取；留白自動按片號升冪。進度保持遞增，Excel 重設為 Boolean False 或文字 FALSE 時重建階段文字，完成與失敗皆恢復狀態列。
 
-Box Plot 與 Apply Colors 均呼叫工具 .xlsm 中的巨集，使用時需保持工具開啟；工具更名後可按 Sort Maps 重新連結兩個按鈕。圖表儲存於結果 .xlsx 中，工具關閉後仍可檢視已儲存的圖表。下載範例的 L01_T502 WT1 已附一張由原有模擬資料產生的 Box Plot。
+![Index](Index-preview.png)
 
-### Excel 2016 相容方式
+### 自動 List 箱形圖
 
-使用標準 XY Scatter 系列繪製箱形與鬚線，不呼叫新版統計圖的 xlBoxwhisker、AddChart2 或動態陣列公式。Microsoft 的 [可用圖表類型](https://support.microsoft.com/en-au/excel/available-chart-types-in-office) 與 [VBA 圖表型態](https://learn.microsoft.com/en-us/office/vba/api/excel.xlcharttype) 可供參考。每片最多七個系列，25 片加標籤共 176 系列；原始 Map 讀取仍以有界批次進行，排序時僅保留當前單片的 Double 陣列。
+每個 LOT／TNO／WT／型態在 List 自動建立一張 Box Plot，合併所有續頁的有效數值。Map 移除 Box Plot 按鈕，僅保留 Apply Colors。List 的 Refresh Box Plots 根據當前 List 更新圖表與 Index 連結；若已無數值則清除舊圖及連結。資料超過 5,000 列時，圖表放在資料右側，避免貼近 Excel 列數上限。
 
-已在本機 Office 16.0／64-bit Excel 驗證，尚無獨立 Excel 2016／32-bit 安裝環境可實機確認。測試包含已知四分位與鬚線、負值、0、單值、無值、25 片、13,000 筆資料與離群點顯示上限、按鈕更新及儲存重開。
+- 座標軸使用 Current(uA)、Current(mA)、Fail Bit Count(ea)、Vmin(V)。
+- 藍框為 Q1～Q3，橘線為 Median，並顯示原始單位的中位數數值；Wafer 之間加入垂直格線。
+- 四分位採 inclusive 插值；鬚線為 Tukey 1.5 IQR 範圍內最外側實際值。空白、Pass、-、錯誤及文字不參與統計，0 與負值保留。
+- 每片所有有效數值參與精確統計；離群點最多繪出 2,000 點，按排序位置等距抽樣，標題揭露實際繪出／總離群數。
+- Box Plot Data 隱藏頁保留來源 List／WT／型態、各片 N、Min、Q1、Median、Q3、Max、Whisker、IQR、Fence 與離群數；S:T 保留顯示比例及門檻。原始統計不因對數顯示改變。
 
-[Box Plot 驗證結果](Box-plot-test-results.txt) · [驗證腳本](check_box_plot.ps1)
+當最大絕對值與最小非零絕對值的比值至少 100，自動使用對數顯示。全部正值使用 Log10；包含 0 或負值時使用 Signed log10，保留其方向與零點。以最小非零絕對值 t 作門檻，|v|≤t 時顯示位置為 v/t，其餘為 sign(v)×(1+log10(|v|/t))。Y 軸刻度與中位數標籤仍顯示原始單位；標題註明 Log10 或 Signed log10。全零、單一值與較小差距使用線性比例。
+
+圖表儲存在結果 XLSX，關閉工具仍可查看；刷新與上色需開啟 XLSM。工具更名後可用 Sort Maps 重新連結按鈕。範例報表已包含 Index 與自動 List 圖表。
 
 ![Per-wafer Box Plot](Box-plot-preview.png)
+
+### 錯誤防護與驗證
+
+v2.6.2 第 7110 行位於 wafer WT 標頭寫入。模擬多 LOT／WT 在原版未重現該 1004；新版先解除標頭區合併、以陣列批次寫入，遇 1004 縮小批次重試，持續失敗則保留原錯誤碼、LOT、片號、儲存格範圍、來源 ASC 與 VBA 行號，且不發布半份報表。[原版基準](MultiLOT-WT-baseline.txt) · [標頭故障注入驗證](Header-fallback-test-results.txt)。
+
+使用標準 XY 圖表系列，不使用 xlBoxwhisker、AddChart2 或新版動態陣列公式。原始記錄採磁碟暫存及有界批次，箱形圖一次僅排序一片 wafer 的 Double 陣列。本機 Office 16.0／64-bit Excel 已驗證；尚無獨立 Excel 2016／32-bit 安裝可實測，實際設備錯誤仍需以新版診斷核對。
+
+本版測試涵蓋三種單位軸、已知四分位／中位數／鬚線、正值對數、含零負值對數、全零／單值／無值、List 修改刷新、跨頁統計、存檔重開、缺項、FALSE 狀態恢復與顯示屬性容錯。
+
+[Box Plot 測試](Box-plot-test-results.txt) · [List／進度測試](List-test-results.txt) · [串流測試](Streaming-test-results.txt) · [完整驗證](Test-results.txt)

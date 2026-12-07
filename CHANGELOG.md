@@ -1,4 +1,10 @@
-﻿# ��������
+# ��������
+
+## v2.8.0
+
+Add an output Index with ordered TNO/List/Map/Plot links while preserving the tool Config. Validate two LOTs sharing wafer numbers with three numeric STEP-ranked WTs and sublot merging. Harden the v2.6.2 WT-header write site with unmerge, bounded arrays, adaptive 1004 retries and source/range diagnostics; baseline simulations did not reproduce the original device error. Verify injected failures publish no partial report.
+
+Move Box Plots from Maps to automatic List output, aggregate continuation pages, and refresh from current List data with stale-chart/link cleanup. Add raw median labels, wafer separators and Current(unit), Fail Bit Count(ea), Vmin(V) axes. Automatically select positive log10 or signed log10 at a 100-fold nonzero magnitude range, retaining raw statistics and original-unit labels. Handle blank wafer-order settings and FALSE status resets. Verify native Office 16.0 64-bit output, saving/reopening and fault recovery; standalone Excel 2016/32-bit remains untested.
 
 ## v2.7.0
 

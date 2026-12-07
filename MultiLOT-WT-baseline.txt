@@ -1,0 +1,46 @@
+v2.6.2: 1 report / 8 files / 60 source records / 8 skipped file-TNO pairs / Elapsed time: 00:00:03 (3.0 s)
+PASS two distinct six-character LOTs with same wafer numbers and WT1 WT2 WT3 import together
+PASS full sublot metadata stays associated with the correct LOT
+PASS wafer WT summary contains all three ranked steps
+PASS LOT 1 WT1 T110 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS LOT 1 WT1 T111 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS LOT 1 WT1 T112 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS LOT 1 WT2 T110 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS LOT 1 WT2 T111 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS LOT 1 WT2 T112 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS LOT 1 WT3 T110 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS LOT 1 WT3 T111 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS LOT 1 WT3 T112 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS wafer with only STEP30 ranks WT independently within its own LOT and wafer
+PASS full sublot metadata stays associated with the correct LOT
+PASS wafer WT summary contains all three ranked steps
+PASS LOT 2 WT1 T110 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS LOT 2 WT1 T111 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS LOT 2 WT1 T112 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS LOT 2 WT2 T110 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS LOT 2 WT2 T111 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS LOT 2 WT2 T112 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS LOT 2 WT3 T110 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS LOT 2 WT3 T111 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS LOT 2 WT3 T112 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS wafer with only STEP30 ranks WT independently within its own LOT and wafer
+PASS sublot suffixes do not create extra LOT groups
+REPORT=DEMO.1_WT1-WT3_2lots_4pcs_TNOdata_20261207.xlsx

@@ -9,10 +9,10 @@ try{
  $res=$x.Run("'"+$tool.Name+"'!VerifyBatch",($files -join '|'),$temp,$false,7)
  check (!$res.StartsWith('ERROR')) 'wafer-column Lists import across chunk boundaries'
  $folder=($res -split "\r?\n")[-1];$b=$x.Workbooks.Open((Get-ChildItem $folder -Filter *.xlsx).FullName,0)
- $rank=0
+ $rank=-1
  foreach($sheet in $b.Worksheets){
   $logical=$sheet.Name -replace '^L\d+_',''
-  $next=if($logical.StartsWith('#')){0}elseif($logical -match '^T\d+ WT'){1}elseif($logical.StartsWith('List T')){2}else{3}
+  $next=if($logical -eq 'Index'){-1}elseif($logical.StartsWith('#')){0}elseif($logical -match '^T\d+ WT'){1}elseif($logical.StartsWith('List T')){2}else{3}
   check ($next -ge $rank) ('tab category order at '+$sheet.Name);$rank=$next
  }
  foreach($prefix in @('L01_','L02_')){
@@ -52,19 +52,24 @@ try{
  $module=$tool.VBProject.VBComponents.Item('Measurement').CodeModule
  $wrapper=@"
 Public Function ProgressFixture() As Boolean
-    Dim saved As Variant, first As String
+    Dim saved As Variant, first As String, order As Variant, i As Long
+    ThisWorkbook.Worksheets("Config").Range("D5:D29").ClearContents
+    order = waferOrder()
+    For i = 1 To 25
+        If order(i) <> i Then Exit Function
+    Next
     saved = Application.StatusBar
     running = True: lastFraction = 0: lastProgress = 0
     runStarted = CDbl(Date) + Timer / 86400#
     progress 0.8, "Map stage", True
     first = CStr(Application.StatusBar)
-    Application.StatusBar = False
+    Application.StatusBar = "FALSE"
     progress 0.5, "Writing stage"
     ProgressFixture = (InStr(first, "80%") > 0 And VarType(Application.StatusBar) = vbString And InStr(CStr(Application.StatusBar), "80%") > 0 And InStr(1, CStr(Application.StatusBar), "False", vbTextCompare) = 0)
-    running = False: Application.StatusBar = saved
+    running = False: restoreStatus saved
 End Function
 "@
- $module.AddFromString($wrapper);check ($x.Run("'"+$tool.Name+"'!ProgressFixture")) 'progress recovers from Excel False state and never moves backward'
+ $module.AddFromString($wrapper);check ($x.Run("'"+$tool.Name+"'!ProgressFixture")) 'blank Map priority sorts wafers ascending and progress recovers from FALSE without moving backward'
  $b.Close($false)
  $paths=@()
  foreach($wafer in @(1,25)){
@@ -100,6 +105,9 @@ End Function
   }
  }
  check ($pages -gt 1 -and $counts.CURRENT -eq 30 -and $counts.VMIN -eq 30) 'all thirty coordinate rows per measurement survive block and page boundaries'
+ $plots=0
+ foreach($sh in $b.Worksheets){if($sh.Name -notlike 'List T110*'){continue};foreach($key in @('WT1_CURRENT','WT1_VMIN')){try{$stats=$sh.Names.Item("'"+$sh.Name+"'!BP_Stats_"+$key).RefersToRange}catch{continue};$plots++;check ($stats.Cells.Item(1,3).Value2 -eq 20 -and $stats.Cells.Item(2,3).Value2 -eq 20) 'automatic List plots aggregate every continuation page for each wafer'}}
+ check ($plots -eq 2) 'continuation sheets contain one complete plot per WT and type instead of page-local partial plots'
  $map=$b.Worksheets('T110 WT1 VMIN')
  check ([math]::Abs($map.Range('WM_Lower').Cells.Item(1,1).Value2-0.58) -lt 1e-12 -and $map.Range('WM_Upper').Cells.Item(8,1).Value2 -ge 0.609 -and $map.Range('WM_Status').Text.Contains('0 outside ranges')) 'formula-driven ranges start at 0.58 and cover all raw precision values'
  $module.DeleteLines(1,$module.CountOfLines);$module.AddFromString($original)

@@ -1,0 +1,144 @@
+current: 1 report / 8 files / 60 source records / 8 skipped file-TNO pairs / Elapsed time: 00:00:04 (4.0 s)
+PASS two distinct six-character LOTs with same wafer numbers and WT1 WT2 WT3 import together
+PASS full sublot metadata stays associated with the correct LOT
+PASS wafer WT summary contains all three ranked steps
+PASS LOT 1 WT1 T110 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS automatic List plot statistics stay isolated by LOT WT and TNO
+PASS LOT 1 WT1 T111 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS automatic List plot statistics stay isolated by LOT WT and TNO
+PASS LOT 1 WT1 T112 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS automatic List plot statistics stay isolated by LOT WT and TNO
+PASS LOT 1 WT2 T110 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS automatic List plot statistics stay isolated by LOT WT and TNO
+PASS LOT 1 WT2 T111 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS automatic List plot statistics stay isolated by LOT WT and TNO
+PASS LOT 1 WT2 T112 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS automatic List plot statistics stay isolated by LOT WT and TNO
+PASS LOT 1 WT3 T110 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS automatic List plot statistics stay isolated by LOT WT and TNO
+PASS LOT 1 WT3 T111 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS automatic List plot statistics stay isolated by LOT WT and TNO
+PASS LOT 1 WT3 T112 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS automatic List plot statistics stay isolated by LOT WT and TNO
+PASS wafer with only STEP30 ranks WT independently within its own LOT and wafer
+PASS full sublot metadata stays associated with the correct LOT
+PASS wafer WT summary contains all three ranked steps
+PASS LOT 2 WT1 T110 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS automatic List plot statistics stay isolated by LOT WT and TNO
+PASS LOT 2 WT1 T111 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS automatic List plot statistics stay isolated by LOT WT and TNO
+PASS LOT 2 WT1 T112 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS automatic List plot statistics stay isolated by LOT WT and TNO
+PASS LOT 2 WT2 T110 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS automatic List plot statistics stay isolated by LOT WT and TNO
+PASS LOT 2 WT2 T111 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS automatic List plot statistics stay isolated by LOT WT and TNO
+PASS LOT 2 WT2 T112 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS automatic List plot statistics stay isolated by LOT WT and TNO
+PASS LOT 2 WT3 T110 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS automatic List plot statistics stay isolated by LOT WT and TNO
+PASS LOT 2 WT3 T111 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS automatic List plot statistics stay isolated by LOT WT and TNO
+PASS LOT 2 WT3 T112 data is isolated from other lots and steps
+PASS Map matches the same LOT and WT wafer value
+PASS automatic List plot statistics stay isolated by LOT WT and TNO
+PASS wafer with only STEP30 ranks WT independently within its own LOT and wafer
+PASS sublot suffixes do not create extra LOT groups
+PASS Index is the output home page with row-four filters
+PASS Index includes eighteen imported LOT WT TNO rows plus two skipped TNO rows
+PASS TNO and List links share the correct LOT WT target
+PASS TNO hyperlink opens the correct LOT WT type List block
+PASS Map hyperlink opens the matching LOT and WT Map
+PASS Plot hyperlink opens its List chart area
+PASS TNO and List links share the correct LOT WT target
+PASS TNO hyperlink opens the correct LOT WT type List block
+PASS Map hyperlink opens the matching LOT and WT Map
+PASS Plot hyperlink opens its List chart area
+PASS TNO and List links share the correct LOT WT target
+PASS TNO hyperlink opens the correct LOT WT type List block
+PASS Map hyperlink opens the matching LOT and WT Map
+PASS Plot hyperlink opens its List chart area
+PASS TNO and List links share the correct LOT WT target
+PASS TNO hyperlink opens the correct LOT WT type List block
+PASS Map hyperlink opens the matching LOT and WT Map
+PASS Plot hyperlink opens its List chart area
+PASS TNO and List links share the correct LOT WT target
+PASS TNO hyperlink opens the correct LOT WT type List block
+PASS Map hyperlink opens the matching LOT and WT Map
+PASS Plot hyperlink opens its List chart area
+PASS TNO and List links share the correct LOT WT target
+PASS TNO hyperlink opens the correct LOT WT type List block
+PASS Map hyperlink opens the matching LOT and WT Map
+PASS Plot hyperlink opens its List chart area
+PASS TNO and List links share the correct LOT WT target
+PASS TNO hyperlink opens the correct LOT WT type List block
+PASS Map hyperlink opens the matching LOT and WT Map
+PASS Plot hyperlink opens its List chart area
+PASS TNO and List links share the correct LOT WT target
+PASS TNO hyperlink opens the correct LOT WT type List block
+PASS Map hyperlink opens the matching LOT and WT Map
+PASS Plot hyperlink opens its List chart area
+PASS TNO and List links share the correct LOT WT target
+PASS TNO hyperlink opens the correct LOT WT type List block
+PASS Map hyperlink opens the matching LOT and WT Map
+PASS Plot hyperlink opens its List chart area
+PASS missing TNO has explicit status and no broken link
+PASS TNO and List links share the correct LOT WT target
+PASS TNO hyperlink opens the correct LOT WT type List block
+PASS Map hyperlink opens the matching LOT and WT Map
+PASS Plot hyperlink opens its List chart area
+PASS TNO and List links share the correct LOT WT target
+PASS TNO hyperlink opens the correct LOT WT type List block
+PASS Map hyperlink opens the matching LOT and WT Map
+PASS Plot hyperlink opens its List chart area
+PASS TNO and List links share the correct LOT WT target
+PASS TNO hyperlink opens the correct LOT WT type List block
+PASS Map hyperlink opens the matching LOT and WT Map
+PASS Plot hyperlink opens its List chart area
+PASS TNO and List links share the correct LOT WT target
+PASS TNO hyperlink opens the correct LOT WT type List block
+PASS Map hyperlink opens the matching LOT and WT Map
+PASS Plot hyperlink opens its List chart area
+PASS TNO and List links share the correct LOT WT target
+PASS TNO hyperlink opens the correct LOT WT type List block
+PASS Map hyperlink opens the matching LOT and WT Map
+PASS Plot hyperlink opens its List chart area
+PASS TNO and List links share the correct LOT WT target
+PASS TNO hyperlink opens the correct LOT WT type List block
+PASS Map hyperlink opens the matching LOT and WT Map
+PASS Plot hyperlink opens its List chart area
+PASS TNO and List links share the correct LOT WT target
+PASS TNO hyperlink opens the correct LOT WT type List block
+PASS Map hyperlink opens the matching LOT and WT Map
+PASS Plot hyperlink opens its List chart area
+PASS TNO and List links share the correct LOT WT target
+PASS TNO hyperlink opens the correct LOT WT type List block
+PASS Map hyperlink opens the matching LOT and WT Map
+PASS Plot hyperlink opens its List chart area
+PASS TNO and List links share the correct LOT WT target
+PASS TNO hyperlink opens the correct LOT WT type List block
+PASS Map hyperlink opens the matching LOT and WT Map
+PASS Plot hyperlink opens its List chart area
+PASS missing TNO has explicit status and no broken link
+PASS Index keeps configured TNO order independently for each LOT
+PASS Index freezes its headings and quick-link columns
+PASS tool Config stays editable and output uses Index instead
+PASS native Excel Index preview rendered
+REPORT=DEMO.1_WT1-WT3_2lots_4pcs_TNOdata_20261207.xlsx

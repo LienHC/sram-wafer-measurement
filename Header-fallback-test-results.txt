@@ -1,0 +1,8 @@
+PASS merged-header fault injection changes the wafer output path
+PASS pre-existing header merges cannot block three-WT measurement headers or corrupt summary
+PASS transient fault targets the actual WT header transfer
+PASS adaptive header batches recover repeated 1004 errors without losing WT data
+PASS persistent 1004 preserves its code with LOT wafer target range source files and numbered procedure
+PASS persistent header failure publishes no partial report and restores custom status
+PASS normal import recovers after a permanent header failure
+PASS default status restoration never leaves literal FALSE text

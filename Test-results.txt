@@ -8,7 +8,7 @@ PASS all 24 parsed records retained
 PASS blank priority packs measured wafers without missing slots
 PASS VMIN statuses and conversion preserved
 PASS map index points to prefixed tabs
-PASS all lot logs grouped last
+PASS all lot logs and chart statistics grouped last
 PASS prefixed wafer freezes headers and CAT
 PASS one batch creates exactly one report file
 PASS manual priority skips absent #02 and packs remaining measured wafers
