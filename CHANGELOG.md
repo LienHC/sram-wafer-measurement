@@ -1,5 +1,9 @@
 # ��������
 
+## v2.2.1
+
+Compact X, Y and CAT columns on wafer detail tabs to width 6.
+
 ## v2.2.0
 
 Keep blank-cell outlines at known chip coordinates, including CATLST-only locations. Remove empty Map rows 2-3, compact coordinate headers and value columns, and fit the saved view to the report window.

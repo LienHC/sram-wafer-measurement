@@ -612,6 +612,8 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
 4170         headerBand sh.Cells(4, 3 + columns.Count).Resize(1, nwt)
 4180         sh.Cells(3, 1).Resize(1, 2 + columns.Count + nwt).Interior.Color = RGB(221, 235, 247)
 4190         sh.UsedRange.ColumnWidth = 14
+4191         sh.Columns("A:B").ColumnWidth = 6
+4192         sh.Cells(1, 3).Resize(1, nwt).EntireColumn.ColumnWidth = 6
 nextWafer:
     Next
     Dim mapWafers As Object, mapCount As Long, mapColumns As Long, slot As Long, mapNumber As Long
