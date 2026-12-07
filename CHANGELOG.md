@@ -1,5 +1,9 @@
 # ��������
 
+## v2.8.4
+
+Fix every Box Plot Y-axis minimum at zero, including log display; retain negative raw values/statistics outside the visible range. Position charts beyond frozen coordinate columns plus 12 pt spacing. Add Go to List buttons on Maps, resolving the same LOT/TNO/WT/type block through Import Index. Verify only navigation, zero axis bounds and chart offset.
+
 ## v2.8.3
 
 Display FCNTD/FBC Map values with integer format 0, including after Apply Colors. Preserve integer List values and existing Current/VMIN display behavior. Verify only the affected integer display and recoloring paths in native Excel.

@@ -126,7 +126,7 @@ Public Function CreateListBoxPlots(book As Workbook, Optional ByVal filter As St
 800 stepNumber = stepNumber + 1
 810 progress 0.96, "Generating List Box Plot " & stepNumber & ": " & baseName & " " & plotKey, True
 820 sourceRecord = "": sourceLine = 0: sourceTNO = CStr(data(i, 2)): sourceFile = prefix & "Import Info (aggregated List data)"
-830 count = BuildListBoxPlot(sh, baseName, plotKey, IIf(Len(Trim$(CStr(data(i, 5)))) > 0, CStr(data(i, 5)), "TNO " & data(i, 2)), CStr(data(i, 3)), CStr(data(i, 4)), top, listRefreshButton(sh).Left)
+830 count = BuildListBoxPlot(sh, baseName, plotKey, IIf(Len(Trim$(CStr(data(i, 5)))) > 0, CStr(data(i, 5)), "TNO " & data(i, 2)), CStr(data(i, 3)), CStr(data(i, 4)), top, Application.Max(listRefreshButton(sh).Left, sh.Columns("A:B").Width + 12))
 840 If count > 0 Then
 850 tops(sh.Name) = sh.ChartObjects("BP_" & plotKey).Top + sh.ChartObjects("BP_" & plotKey).Height + 18
 860 CreateListBoxPlots = CreateListBoxPlots + 1
@@ -992,6 +992,14 @@ Public Function BuildListBoxPlot(sh As Worksheet, ByVal baseListName As String, 
 6550 If minimum > 0 Then axisMin = Application.Max(0.01, axisMin)
 6560 axisStep = Application.Max(1, -Int(-(axisMax - axisMin) / 7#))
     End If
+    axisMin = 0
+    axisMax = Application.Max(axisMax, 0.1)
+    If threshold = 0 Then
+        axisStep = boxAxisStep(axisMax)
+        axisMax = -Int(-axisMax / axisStep) * axisStep
+    Else
+        axisStep = Application.Max(1, -Int(-axisMax / 7#))
+    End If
 6570 Application.ScreenUpdating = False
 6580 Set created = sh.ChartObjects.Add(plotLeft, top, Application.Max(680, groups.Count * 44), 420)
 6590 created.Name = chartName & "_Pending": created.Placement = xlFreeFloating
@@ -1806,6 +1814,27 @@ Public Sub BackToIndex()
 missing:
     MsgBox "Select an output report containing an Index sheet.", vbInformation, "Report Index"
 End Sub
+Public Sub GoToList()
+    Dim book As Workbook, source As Worksheet, target As Range, selectedName As String, prefix As String, row As Long
+    On Error GoTo missing
+    Set book = ActiveWorkbook: selectedName = ActiveSheet.Name
+    For Each source In book.Worksheets
+        If logicalName(source.Name) = "Import Index" Then
+            prefix = Left$(source.Name, Len(source.Name) - Len("Import Index"))
+            For row = 2 To source.Cells(source.Rows.Count, 1).End(xlUp).Row
+                If CStr(source.Cells(row, 7).Value2) = selectedName Then
+                    Set target = indexListTarget(book, prefix & "List T" & source.Cells(row, 2).Value2, CLng(source.Cells(row, 1).Value2), CStr(source.Cells(row, 3).Value2))
+                    If Not target Is Nothing Then
+                        target.Worksheet.Activate: target.Select
+                        Exit Sub
+                    End If
+                End If
+            Next
+        End If
+    Next
+missing:
+    MsgBox "No matching List section was found for the selected Map.", vbInformation, "Go to List"
+End Sub
 Private Sub addIndexNavigation(book As Workbook)
     Dim sh As Worksheet, button As Button, offset As Double
     For Each sh In book.Worksheets
@@ -1817,6 +1846,12 @@ Private Sub addIndexNavigation(book As Workbook)
             button.Font.Name = "Calibri": button.Font.Size = 10: button.Font.Bold = True
             button.Placement = xlFreeFloating
             button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!BackToIndex"
+            If Not match(logicalName(sh.Name), "^T\d+ WT\d+( (CURRENT|FBC|VMIN))?$") Is Nothing Then
+                Set button = sh.Buttons.Add(button.Left, 32, 120, 26)
+                button.Caption = "Go to List": button.Font.Name = "Calibri"
+                button.Font.Size = 10: button.Font.Bold = True: button.Placement = xlFreeFloating
+                button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!GoToList"
+            End If
         End If
     Next
 End Sub
@@ -2123,7 +2158,8 @@ Public Function SortMapSheets(ByVal book As Workbook) As Long
 14870 Set sh = maps(i)
 14880 For Each button In sh.Buttons
     If button.Caption = "Back to Index" Then button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!BackToIndex"
-14890 If button.Caption = "Apply Colors" Then button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!ApplyMapColors"
+14890 If button.Caption = "Go to List" Then button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!GoToList"
+    If button.Caption = "Apply Colors" Then button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!ApplyMapColors"
 14900 If button.Caption = "Box Plot" Then button.Delete
 14910 button.Font.Bold = True
         Next

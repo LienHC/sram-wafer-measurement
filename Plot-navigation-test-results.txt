@@ -1,0 +1,5 @@
+PASS Map button opens the matching LOT TNO WT List section
+PASS Map button opens the matching LOT TNO WT List section
+PASS linear Box Plot starts at zero and is right of frozen coordinate columns
+PASS linear Box Plot starts at zero and is right of frozen coordinate columns
+PASS wide-range log display also starts at zero
