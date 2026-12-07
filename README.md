@@ -1,12 +1,12 @@
-# SRAM Wafer Measurement v2.3.0
+﻿# SRAM Wafer Measurement v2.4.0
 
 從 SRAM ASC 依完整 TNO 匯入 CURRENT、FCNTD、VMIN。每次執行只產生一份 Excel 報表，所有選取的 LOT 與 wafer 資料集中在同一份活頁簿。
 
 ## 下載
 
-- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.3.0/SRAM_Wafer_Measurement_v2.3.0.xlsm)
-- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.3.0/Combined_LOT_Report_v2.3.0.xlsx)
-- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.3.0/SRAM_Wafer_Measurement_v2.3.0.zip)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.4.0/SRAM_Wafer_Measurement_v2.4.0.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.4.0/Combined_LOT_Report_v2.4.0.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.4.0/SRAM_Wafer_Measurement_v2.4.0.zip)
 - [VBA 主模組](Measurement.bas) · [磁碟暫存類別](RecordStore.cls) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 設定與操作
@@ -89,13 +89,13 @@ Map 標題保留在第 1 列，wafer 標題直接從第 2 列開始，第 3 列�
 By wafer 分頁的 X、Y 與各 WT CAT 欄寬縮為 6，量測欄維持 14，座標與 CAT 仍置中顯示並保留凍結窗格。
 
 
-## 每張 Map 的七色量化表
+## 每張 Map 的八色量化表
 
-Map 下方提供 Color1～Color7、From、To 與 Apply Colors。首次匯入依該 Map 所有 wafer 的有效數值自動產生區間，並套用預設顏色。座標、空白、Pass 與 - 都不參與區間計算，實測 0 會保留。
+Map 下方提供 Color1～Color8、From、To 與 Apply Colors。首次匯入依該 Map 所有 wafer 的有效數值自動產生區間，並套用預設顏色。座標、空白、Pass 與 - 都不參與區間計算，實測 0 會保留。
 
 - FCNTD 使用含上下限的整數區間，依實際最小與最大值估算每組寬度。
-- CURRENT 與 VMIN 使用七組等寬連續區間，From 含下限，To 不含上限，第七組包含最終上限。若只有一個數值，以該值為起點產生有效的遞增區間。
-- 可修改 From、To，再按 Apply Colors。Color1～Color7 標籤的儲存格底色也可自行更換，按鈕會採用這些顏色。
+- CURRENT 與 VMIN 使用八組等寬連續區間，From 含下限，To 不含上限，第八組包含最終上限。若只有一個數值，以該值為起點產生有效的遞增區間。
+- 可修改 From、To，再按 Apply Colors。Color1～Color8 標籤的儲存格底色也可自行更換，按鈕會採用這些顏色。
 - 空白晶粒保留外形框線。VMIN 的 Pass 與 - 使用原本的固定底色。只有 Pass 或 - 的 Map，區間預設留白。
 - 表格下方顯示有效數值筆數與未涵蓋的筆數。重疊、順序錯誤或非數字的區間會提示錯誤，保留上一次成功套用的色彩。
 
@@ -103,4 +103,8 @@ Map 下方提供 Color1～Color7、From、To 與 Apply Colors。首次匯入依�
 
 [上色驗證結果](Map-color-test-results.txt) 包含邊界、特殊值、個別分頁、儲存重開、多 LOT 及工具改名連結。
 
-![Seven editable map color bands](Map-color-preview.png)
+![Eight editable map color bands](Map-color-preview.png)
+
+Wafer 標題使用 RGB(252,213,180)，X/Y 軸使用 RGB(217,217,217)。八階配色由低至高為 RGB(51,102,255)、(0,204,255)、(0,255,255)、(204,255,255)、(255,255,153)、(255,204,0)、(255,153,0)、(255,102,0)，最低階使用白字。依提供的八個 RGB 採用八階。
+
+同張 Map 與量化表統一數值格式。FCNTD 保留整數，CURRENT/VMIN 至少三位小數，依資料與區間精度增加位數，極小數使用一致的科學記號格式。資料、座標、片號標題及區間欄啟用 Shrink to fit，儲存值保持原精度。

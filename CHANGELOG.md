@@ -1,4 +1,8 @@
-# ��������
+﻿# ��������
+
+## v2.4.0
+
+Apply the requested peach wafer titles, gray axes and eight RGB bands with white text in the lowest band. Keep decimal formatting consistent per map and legend, preserve tiny values with scientific notation and enable text shrink-to-fit. Format merged range cells individually to preserve editable bounds. Retain legacy seven-band support.
 
 ## v2.3.0
 

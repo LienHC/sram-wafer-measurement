@@ -1,11 +1,23 @@
 PASS dynamic color reports import
-PASS seven FCNTD bands dynamically cover 0 through 69 with inclusive integer ranges
+PASS eight FCNTD bands dynamically cover 0 through 79 with inclusive integer ranges
 PASS current bands use only actual values and ignore axis coordinates and blank chips
 PASS continuous bounds use voltage data without Pass and dash sentinels
 PASS initial coloring assigns integer boundary values to matching bands
 PASS VMIN maximum is included and special Pass and dash retain their colors
 PASS maps without numeric data have empty bounds and remain usable
 PASS shared continuous endpoints enter the next band and final maximum stays included
+PASS requested palette RGB at band 1
+PASS requested palette RGB at band 2
+PASS requested palette RGB at band 3
+PASS requested palette RGB at band 4
+PASS requested palette RGB at band 5
+PASS requested palette RGB at band 6
+PASS requested palette RGB at band 7
+PASS requested palette RGB at band 8
+PASS wafer title peach and both axes gray match requested RGB values
+PASS lowest color uses white text in map and legend
+PASS decimal places are consistent between numeric maps and their range tables
+PASS data title axis and legend cells enable automatic text fitting
 PASS actual button callback applies edited ranges and label fill colors
 PASS editing one map leaves another map independent
 PASS unmatched values are reported and stay unfilled
@@ -16,3 +28,6 @@ PASS multiple LOT reports include color panels
 PASS copied and renamed maps retain local references to the correct output workbook
 PASS recoloring works after LOT sheet prefixing and reopening
 PASS Sort Maps reconnects color buttons after tool filename changes
+PASS existing seven-band reports still recolor with the updated tool
+PASS tiny currents import with display precision protection
+PASS tiny numeric values stay nonzero and use the same scientific decimal format as thresholds
