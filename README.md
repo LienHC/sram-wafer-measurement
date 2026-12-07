@@ -1,12 +1,12 @@
-# SRAM Wafer Measurement v2.2.1
+# SRAM Wafer Measurement v2.3.0
 
 從 SRAM ASC 依完整 TNO 匯入 CURRENT、FCNTD、VMIN。每次執行只產生一份 Excel 報表，所有選取的 LOT 與 wafer 資料集中在同一份活頁簿。
 
 ## 下載
 
-- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.2.1/SRAM_Wafer_Measurement_v2.2.1.xlsm)
-- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.2.1/Combined_LOT_Report_v2.2.1.xlsx)
-- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.2.1/SRAM_Wafer_Measurement_v2.2.1.zip)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.3.0/SRAM_Wafer_Measurement_v2.3.0.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.3.0/Combined_LOT_Report_v2.3.0.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.3.0/SRAM_Wafer_Measurement_v2.3.0.zip)
 - [VBA 主模組](Measurement.bas) · [磁碟暫存類別](RecordStore.cls) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 設定與操作
@@ -87,3 +87,20 @@ Map 標題保留在第 1 列，wafer 標題直接從第 2 列開始，第 3 列�
 ![Excel Wafer Map preview](Map-layout-preview.png)
 
 By wafer 分頁的 X、Y 與各 WT CAT 欄寬縮為 6，量測欄維持 14，座標與 CAT 仍置中顯示並保留凍結窗格。
+
+
+## 每張 Map 的七色量化表
+
+Map 下方提供 Color1～Color7、From、To 與 Apply Colors。首次匯入依該 Map 所有 wafer 的有效數值自動產生區間，並套用預設顏色。座標、空白、Pass 與 - 都不參與區間計算，實測 0 會保留。
+
+- FCNTD 使用含上下限的整數區間，依實際最小與最大值估算每組寬度。
+- CURRENT 與 VMIN 使用七組等寬連續區間，From 含下限，To 不含上限，第七組包含最終上限。若只有一個數值，以該值為起點產生有效的遞增區間。
+- 可修改 From、To，再按 Apply Colors。Color1～Color7 標籤的儲存格底色也可自行更換，按鈕會採用這些顏色。
+- 空白晶粒保留外形框線。VMIN 的 Pass 與 - 使用原本的固定底色。只有 Pass 或 - 的 Map，區間預設留白。
+- 表格下方顯示有效數值筆數與未涵蓋的筆數。重疊、順序錯誤或非數字的區間會提示錯誤，保留上一次成功套用的色彩。
+
+每張 Map 的設定獨立。Apply Colors 呼叫匯入工具中的 VBA，操作時請保持工具 .xlsm 開啟，並依公司政策啟用巨集。工具改名後，可按 Config 的 Sort Maps 重新連結已開啟報表的上色按鈕。下載範例報表的按鈕連結到同版工具的下載檔名。
+
+[上色驗證結果](Map-color-test-results.txt) 包含邊界、特殊值、個別分頁、儲存重開、多 LOT 及工具改名連結。
+
+![Seven editable map color bands](Map-color-preview.png)

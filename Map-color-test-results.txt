@@ -1,0 +1,18 @@
+PASS dynamic color reports import
+PASS seven FCNTD bands dynamically cover 0 through 69 with inclusive integer ranges
+PASS current bands use only actual values and ignore axis coordinates and blank chips
+PASS continuous bounds use voltage data without Pass and dash sentinels
+PASS initial coloring assigns integer boundary values to matching bands
+PASS VMIN maximum is included and special Pass and dash retain their colors
+PASS maps without numeric data have empty bounds and remain usable
+PASS shared continuous endpoints enter the next band and final maximum stays included
+PASS actual button callback applies edited ranges and label fill colors
+PASS editing one map leaves another map independent
+PASS unmatched values are reported and stay unfilled
+PASS invalid overlapping bounds preserve previously applied colors
+PASS saved report retains scoped settings button and hidden applied snapshots
+PASS native Excel color panel preview rendered
+PASS multiple LOT reports include color panels
+PASS copied and renamed maps retain local references to the correct output workbook
+PASS recoloring works after LOT sheet prefixing and reopening
+PASS Sort Maps reconnects color buttons after tool filename changes

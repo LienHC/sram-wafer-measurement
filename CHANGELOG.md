@@ -1,5 +1,9 @@
 # ��������
 
+## v2.3.0
+
+Add seven editable per-map color bands with data-derived defaults and an Apply Colors button. Validate bounds before changing applied snapshots, retain special VMIN fills, report unmatched values, and reconnect callbacks when sorting maps.
+
 ## v2.2.1
 
 Compact X, Y and CAT columns on wafer detail tabs to width 6.

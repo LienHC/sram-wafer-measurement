@@ -25,7 +25,7 @@ try{
  check ($null -eq $m.Range('C5').Value2 -and $m.Range('C5').Borders.Item(7).LineStyle -eq 1 -and $m.Range('C5').Borders.Item(9).LineStyle -eq 1 -and $m.Range('B5').Borders.Item(7).LineStyle -eq 1) 'CAT-only coordinates with blank TNO values retain wafer shape borders'
  check ($null -eq $m.Range('B4').Value2 -and $m.Range('B4').Borders.Item(7).LineStyle -eq -4142 -and $m.Range('B4').Borders.Item(8).LineStyle -eq -4142) 'outside-wafer corners remain blank without an outer grid'
  check ($m.Range('C4').Value2 -eq 0.58 -and $m.Range('G4').Value2 -eq 0.58 -and $m.Range('A2').Text -eq '#01' -and $m.Range('E2').Text -eq '#25') 'compact adjacent maps retain values and wafer order'
- check ($m.Range('B3').Value2 -eq 0 -and $m.Range('A4').Value2 -eq 2 -and $m.UsedRange.Rows.Count -eq 6) 'wafer title begins immediately at row 2 with coordinate row 3'
+ check ($m.Range('B3').Value2 -eq 0 -and $m.Range('A4').Value2 -eq 2 -and ($m.Range('WM_Data_01').Row+$m.Range('WM_Data_01').Rows.Count-1) -eq 6) 'wafer title begins immediately at row 2 with coordinate row 3'
  check ($m.Columns.Item(1).ColumnWidth -lt $m.Columns.Item(2).ColumnWidth -and $m.Rows.Item(3).RowHeight -eq 12 -and $m.Rows.Item(4).RowHeight -eq 16) 'coordinate columns and header rows are compact'
  $m.Activate()
  check ($a.Windows(1).FreezePanes -and $a.Windows(1).SplitRow -eq 1 -and $a.Windows(1).Zoom -le 100 -and $a.Windows(1).Zoom -ge 10) 'map title remains frozen with fit-to-window zoom'

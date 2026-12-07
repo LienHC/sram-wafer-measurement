@@ -1,0 +1,113 @@
+﻿$ErrorActionPreference='Stop'
+$dir=$PSScriptRoot
+function check($ok,$message){if(!$ok){throw $message};Write-Output "PASS $message"}
+$tempdir=New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString()))
+$p=Join-Path $tempdir.FullName 'bands.asc'
+$writer=[IO.StreamWriter]::new($p,$false,[Text.Encoding]::ASCII)
+try{
+ $writer.WriteLine('LOT=DEMO.C WNO=1 STEP=1')
+ $writer.WriteLine('TNO=110')
+ for($i=0;$i -lt 7;$i++){$writer.WriteLine("X=$i Y=0 CURRENT="+(($i+1)*10)+"UA")}
+ $writer.WriteLine('TNO=111')
+ for($i=0;$i -lt 70;$i++){$writer.WriteLine("X="+($i%10)+" Y="+[math]::Floor($i/10)+" FCNTD: $i")}
+ $writer.WriteLine('TNO=112')
+ for($i=0;$i -lt 7;$i++){$writer.WriteLine("X=$i Y=0 VMIN="+(($i+1)/10)+"V")}
+ $writer.WriteLine('X=7 Y=0 VMIN=99.99')
+ $writer.WriteLine('X=8 Y=0 VMIN=-99.99')
+ $writer.WriteLine('X=9 Y=0 VMIN=****')
+ $writer.WriteLine('TNO=113 X=0 Y=0 VMIN=99.99')
+ $writer.WriteLine('X=1 Y=0 VMIN=-99.99')
+ $writer.WriteLine('X=2 Y=0 VMIN=****')
+
+}finally{$writer.Dispose()}
+$x=New-Object -ComObject Excel.Application
+$x.DisplayAlerts=$false
+try{
+ $tool=$x.Workbooks.Open((Join-Path $dir 'SRAM Wafer Measurement.xlsm'))
+ $x.Visible=$true
+ $cfg=$tool.Worksheets('Config');$cfg.Range('A5:D56').ClearContents()
+ for($i=0;$i -lt 4;$i++){$cfg.Cells.Item($i+5,1).Value2=(110+$i)}
+ $res=$x.Run("'"+$tool.Name+"'!VerifyBatch",$p,$tempdir.FullName,$false,65536)
+ check (!$res.StartsWith('ERROR')) 'dynamic color reports import'
+ $out=($res -split "\r?\n")[-1]
+ $report=(Get-ChildItem $out -Filter '*.xlsx').FullName
+ $a=$x.Workbooks.Open($report)
+ $fbc=$a.Worksheets('T111 WT1');$cur=$a.Worksheets('T110 WT1');$vmin=$a.Worksheets('T112 WT1');$empty=$a.Worksheets('T113 WT1')
+ check ($fbc.Range('WM_Lower').Cells.Item(1,1).Value2 -eq 0 -and $fbc.Range('WM_Upper').Cells.Item(1,1).Value2 -eq 9 -and $fbc.Range('WM_Lower').Cells.Item(7,1).Value2 -eq 60 -and $fbc.Range('WM_Upper').Cells.Item(7,1).Value2 -eq 69) 'seven FCNTD bands dynamically cover 0 through 69 with inclusive integer ranges'
+ check ($cur.Range('WM_Lower').Cells.Item(1,1).Value2 -eq 10 -and $cur.Range('WM_Upper').Cells.Item(7,1).Value2 -eq 70 -and $cur.Range('WM_Status').Text.StartsWith('7 numeric')) 'current bands use only actual values and ignore axis coordinates and blank chips'
+ check ([math]::Abs($vmin.Range('WM_Lower').Cells.Item(1,1).Value2-0.1) -lt 1e-12 -and [math]::Abs($vmin.Range('WM_Upper').Cells.Item(7,1).Value2-0.7) -lt 1e-12) 'continuous bounds use voltage data without Pass and dash sentinels'
+ $labels=$fbc.Range('WM_Colors')
+ check ($fbc.Range('B10').DisplayFormat.Interior.Color -eq $labels.Cells.Item(1,1).Interior.Color -and $fbc.Range('K10').DisplayFormat.Interior.Color -eq $labels.Cells.Item(1,1).Interior.Color -and $fbc.Range('B9').DisplayFormat.Interior.Color -eq $labels.Cells.Item(2,1).Interior.Color -and $fbc.Range('K4').DisplayFormat.Interior.Color -eq $labels.Cells.Item(7,1).Interior.Color) 'initial coloring assigns integer boundary values to matching bands'
+ check ($vmin.Range('I10').Text -eq 'Pass' -and $vmin.Range('I10').DisplayFormat.Interior.Color -eq 16247773 -and $vmin.Range('J10').DisplayFormat.Interior.Color -eq 14277081 -and $vmin.Range('H10').DisplayFormat.Interior.Color -eq $vmin.Range('WM_Colors').Cells.Item(7,1).Interior.Color) 'VMIN maximum is included and special Pass and dash retain their colors'
+ check ($x.WorksheetFunction.CountA($empty.Range('WM_Lower')) -eq 0 -and $x.WorksheetFunction.CountA($empty.Range('WM_Upper')) -eq 0 -and $empty.Range('WM_Status').Text.StartsWith('0 numeric')) 'maps without numeric data have empty bounds and remain usable'
+
+ for($n=1;$n -le 7;$n++){
+  $vmin.Range('WM_Lower').Cells.Item([int]$n,1).Value2=[double](($n-1)/10.0)
+  $vmin.Range('WM_Upper').Cells.Item([int]$n,1).Value2=[double]($n/10.0)
+ }
+ $null=$x.Run("'"+$tool.Name+"'!ApplyMapColorBands",$vmin)
+ check ($vmin.Range('B10').DisplayFormat.Interior.Color -eq $vmin.Range('WM_Colors').Cells.Item(2,1).Interior.Color -and $vmin.Range('H10').DisplayFormat.Interior.Color -eq $vmin.Range('WM_Colors').Cells.Item(7,1).Interior.Color) 'shared continuous endpoints enter the next band and final maximum stays included'
+ $before=$cur.Range('B10').DisplayFormat.Interior.Color
+ $fbc.Range('WM_Upper').Cells.Item(1,1).Value2=4.0
+ $fbc.Range('WM_Lower').Cells.Item(2,1).Value2=5.0
+ $labels.Cells.Item(1,1).MergeArea.Interior.Color=16711935
+ $fbc.Activate()
+ $x.Run($fbc.Buttons().Item(1).OnAction)
+ check ($fbc.Range('B10').DisplayFormat.Interior.Color -eq 16711935 -and $fbc.Range('K10').DisplayFormat.Interior.Color -eq $labels.Cells.Item(2,1).Interior.Color) 'actual button callback applies edited ranges and label fill colors'
+ check ($cur.Range('B10').DisplayFormat.Interior.Color -eq $before -and $cur.Range('WM_Lower').Cells.Item(1,1).Value2 -eq 10) 'editing one map leaves another map independent'
+ $fbc.Range('WM_Lower').Cells.Item(2,1).Value2=6.0
+ $null=$x.Run("'"+$tool.Name+"'!ApplyMapColorBands",$fbc)
+ check ($fbc.Range('WM_Status').Text.Contains('1 outside ranges') -and $fbc.Range('G10').DisplayFormat.Interior.Color -eq 16777215) 'unmatched values are reported and stay unfilled'
+ $wrapper=@"
+Public Function ColorErrorFixture(sh As Worksheet) As String
+    On Error GoTo bad
+    resetError
+    ApplyMapColorBands sh
+    ColorErrorFixture = "OK"
+    Exit Function
+bad:
+    ColorErrorFixture = Err.Description
+End Function
+"@
+ $tool.VBProject.VBComponents.Item('Measurement').CodeModule.AddFromString($wrapper)
+ $fbc.Range('WM_Upper').Cells.Item(1,1).Value2=7.0
+ $err=$x.Run("'"+$tool.Name+"'!ColorErrorFixture",$fbc)
+ check ($err.Contains('overlap') -and $fbc.Range('WM_AppliedUpper').Cells.Item(1,1).Value2 -eq 4 -and $fbc.Range('B10').DisplayFormat.Interior.Color -eq 16711935) 'invalid overlapping bounds preserve previously applied colors'
+ $fbc.Range('WM_Upper').Cells.Item(1,1).Value2=4.0
+ $fbc.Range('WM_Lower').Cells.Item(2,1).Value2=5.0
+ $null=$x.Run("'"+$tool.Name+"'!ApplyMapColorBands",$fbc)
+ $a.Save()
+ $a.Close($false)
+ $a=$x.Workbooks.Open($report)
+ $fbc=$a.Worksheets('T111 WT1')
+ check ($fbc.Range('B10').DisplayFormat.Interior.Color -eq 16711935 -and $fbc.Buttons().Item(1).OnAction.Contains('ApplyMapColors') -and $fbc.Range('WM_AppliedLower').EntireRow.Hidden) 'saved report retains scoped settings button and hidden applied snapshots'
+ $fbc.Range('WM_Colors').Cells.Item(1,1).MergeArea.Interior.Color=11854022
+ $fbc.Range('WM_Lower').Cells.Item(2,1).Value2=10.0
+ $fbc.Range('WM_Upper').Cells.Item(1,1).Value2=9.0
+ $null=$x.Run("'"+$tool.Name+"'!ApplyMapColorBands",$fbc)
+ $fbc.Activate()
+ [void]$fbc.UsedRange.CopyPicture(1,2)
+ $chart=$fbc.ChartObjects().Add(0,0,$fbc.UsedRange.Width,$fbc.UsedRange.Height)
+ [void]$chart.Chart.Paste()
+ check ($chart.Chart.Export((Join-Path $dir 'Map-color-preview.png'),'PNG')) 'native Excel color panel preview rendered'
+ $chart.Delete()
+ $a.Close($false)
+ $cfg.Range('A5:D56').ClearContents()
+ $cfg.Range('A5').Value2='500'
+ $examples=@('01.asc','lotB.asc') | ForEach-Object {Join-Path $dir "examples/$_"}
+ $res=$x.Run("'"+$tool.Name+"'!VerifyBatch",($examples -join '|'),$tempdir.FullName,$false,65536)
+ check (!$res.StartsWith('ERROR')) 'multiple LOT reports include color panels'
+ $out=($res -split "\r?\n")[-1]
+ $a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*.xlsx').FullName)
+ $map=$a.Worksheets('L01_T500 WT1')
+ check ($map.Range('WM_Data_01').Worksheet.Name -eq $map.Name -and $map.Range('WM_Lower').Worksheet.Parent.Name -eq $a.Name) 'copied and renamed maps retain local references to the correct output workbook'
+ $null=$x.Run("'"+$tool.Name+"'!ApplyMapColorBands",$map)
+ check ($map.Range('WM_Status').Text.StartsWith('1 numeric')) 'recoloring works after LOT sheet prefixing and reopening'
+ $renamed=Join-Path $tempdir.FullName 'RenamedTool.xlsm'
+ $tool.SaveAs($renamed,52)
+ $null=$x.Run("'"+$tool.Name+"'!SortMapSheets",$a)
+ $map.Activate()
+ $x.Run($map.Buttons().Item(1).OnAction)
+ check ($map.Buttons().Item(1).OnAction.Contains('RenamedTool.xlsm')) 'Sort Maps reconnects color buttons after tool filename changes'
+
+}finally{if($a){try{$a.Close($false)}catch{}};if($tool){$tool.Close($false)};$x.Quit()}
