@@ -1,5 +1,9 @@
 # ��������
 
+## v2.2.0
+
+Keep blank-cell outlines at known chip coordinates, including CATLST-only locations. Remove empty Map rows 2-3, compact coordinate headers and value columns, and fit the saved view to the report window.
+
 ## v2.1.0
 
 Spool parsed records and audit rows to temporary Unicode disk stores. Bound wafer and map transfer arrays, stream ASC input with TextStream, release temporary stores on completion and failure, and reuse the single-LOT workbook instead of copying it. Include measured memory and integrity checks.

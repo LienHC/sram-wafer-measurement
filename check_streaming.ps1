@@ -63,7 +63,7 @@ End Function
  $out=($res -split "\r?\n")[-1]
  $a=$x.Workbooks.Open((Get-ChildItem $out -Filter '*.xlsx').FullName)
  $map=$a.Worksheets('T110 WT1')
- check ($map.Cells.Item(6,201).Value2 -eq 9 -and $map.Cells.Item(205,2).Value2 -eq 7 -and $map.Cells.Item(105,1).Value2 -eq 100 -and $null -eq $map.Cells.Item(106,2).Value2) 'map values axes and blanks remain correct across bounded map bands'
+ check ($map.Cells.Item(4,201).Value2 -eq 9 -and $map.Cells.Item(203,2).Value2 -eq 7 -and $map.Cells.Item(103,1).Value2 -eq 100 -and $null -eq $map.Cells.Item(104,2).Value2) 'map values axes and blanks remain correct across bounded map bands'
  $a.Close($false)
 
 }finally{if($a){try{$a.Close($false)}catch{}};if($b){$b.Close($false)};$x.Quit()}

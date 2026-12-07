@@ -27,8 +27,8 @@ try {
  check ($a.Worksheets('L01_Import Info').Range('D5').Text -eq 'DEMO.A' -and $a.Worksheets('L02_Import Info').Range('D5').Text -eq 'DEMO.B') 'complete lot metadata retained in single workbook'
  check ($a.Worksheets('L01_Records').UsedRange.Rows.Count -eq 19 -and $a.Worksheets('L02_Records').UsedRange.Rows.Count -eq 7) 'all 24 parsed records retained'
  $m=$a.Worksheets('L01_T500 WT1')
- check ($m.Range('A4').Text -eq '#01' -and $m.Range('F4').Text -eq '#25' -and $m.UsedRange.Columns.Count -eq 10) 'blank priority packs measured wafers without missing slots'
- check ($a.Worksheets('L01_T502 WT1').Range('B6').Text -eq 'Pass' -and $a.Worksheets('L01_T502 WT1').Range('D7').Text -eq '-' -and $a.Worksheets('L01_T502 WT1').Range('E7').Value2 -eq 0.58) 'VMIN statuses and conversion preserved'
+ check ($m.Range('A2').Text -eq '#01' -and $m.Range('F2').Text -eq '#25' -and $m.UsedRange.Columns.Count -eq 10) 'blank priority packs measured wafers without missing slots'
+ check ($a.Worksheets('L01_T502 WT1').Range('B4').Text -eq 'Pass' -and $a.Worksheets('L01_T502 WT1').Range('D5').Text -eq '-' -and $a.Worksheets('L01_T502 WT1').Range('E5').Value2 -eq 0.58) 'VMIN statuses and conversion preserved'
  check ($a.Worksheets('L01_Import Index').Range('G2').Text -eq 'L01_T500 WT1') 'map index points to prefixed tabs'
  $names=@($a.Worksheets | ForEach-Object Name)
  check (($names[-6..-1] -join '|') -eq 'L01_Import Info|L02_Import Info|L01_Import Index|L02_Import Index|L01_Records|L02_Records') 'all lot logs grouped last'
@@ -40,7 +40,7 @@ try {
  runFiles $paths[0,1,3]
  $a=$x.Workbooks.Open($reportPath)
  $m=$a.Worksheets('T500 WT1')
- check ($m.Range('A4').Text -eq '#25' -and $m.Range('F4').Text -eq '#01' -and $m.Range('B6').Value2 -eq 12 -and $m.Range('G6').Value2 -eq 12 -and $m.UsedRange.Columns.Count -eq 10) 'manual priority skips absent #02 and packs remaining measured wafers'
+ check ($m.Range('A2').Text -eq '#25' -and $m.Range('F2').Text -eq '#01' -and $m.Range('B4').Value2 -eq 12 -and $m.Range('G4').Value2 -eq 12 -and $m.UsedRange.Columns.Count -eq 10) 'manual priority skips absent #02 and packs remaining measured wafers'
  $a.Close($false)
  $s.Range('D5:D29').ClearContents()
  $src=[IO.File]::ReadAllText((Join-Path $dir 'examples/01.asc'))
@@ -52,7 +52,7 @@ try {
  }
  runFiles $six
  $a=$x.Workbooks.Open($reportPath)
- check ($a.Worksheets('T500 WT1').Range('U4').Text -eq '#05' -and $a.Worksheets('T500 WT1').Range('A8').Text -eq '#06') 'six maps wrap after five without spacer rows'
+ check ($a.Worksheets('T500 WT1').Range('U2').Text -eq '#05' -and $a.Worksheets('T500 WT1').Range('A6').Text -eq '#06') 'six maps wrap after five without spacer rows'
  $a.Close($false)
  $s.Range('A5:C56').ClearContents()
  $s.Range('A5').Value2='110'

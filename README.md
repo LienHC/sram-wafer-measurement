@@ -1,12 +1,12 @@
-# SRAM Wafer Measurement v2.1.0
+# SRAM Wafer Measurement v2.2.0
 
 從 SRAM ASC 依完整 TNO 匯入 CURRENT、FCNTD、VMIN。每次執行只產生一份 Excel 報表，所有選取的 LOT 與 wafer 資料集中在同一份活頁簿。
 
 ## 下載
 
-- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.1.0/SRAM_Wafer_Measurement_v2.1.0.xlsm)
-- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.1.0/Combined_LOT_Report_v2.1.0.xlsx)
-- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.1.0/SRAM_Wafer_Measurement_v2.1.0.zip)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.2.0/SRAM_Wafer_Measurement_v2.2.0.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.2.0/Combined_LOT_Report_v2.2.0.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.2.0/SRAM_Wafer_Measurement_v2.2.0.zip)
 - [VBA 主模組](Measurement.bas) · [磁碟暫存類別](RecordStore.cls) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 設定與操作
@@ -19,7 +19,7 @@
 
 ## 地圖與分頁
 
-地圖只排列當前 TNO、WT、量測有資料的 wafer，沒有資料的片號會略過，排列中不保留缺片位置。手動填入的片號優先，其餘有效片號按升冪接續。每排最多五片，圖與圖之間無空白儲存格。僅有量測值的晶粒畫框線。
+地圖只排列當前 TNO、WT、量測有資料的 wafer，沒有資料的片號會略過，排列中不保留缺片位置。手動填入的片號優先，其餘有效片號按升冪接續。每排最多五片，圖與圖之間無空白儲存格。依已匯入晶粒與 CATLST 座標保留 wafer 外形框線，該測項缺值仍保留空白格。
 
 單一 LOT 使用 #01、T110 WT1 等分頁名稱。多 LOT 使用 L01_、L02_ 等前綴，原始含子批 LOT ID 可從各 LOT 的 Import Info 核對。同片號跨 LOT 會保留為不同分頁與地圖。
 
@@ -76,3 +76,12 @@ Records 超過單張工作表的列數上限時，會自動建立 Records 2、Re
 
 
 本機 64 位元 Excel 的同一份 79,421,900 bytes 測試檔包含 77,493 筆量測。v2.0.4 峰值工作集 781.3 MiB、執行 30.1 秒；v2.1.0 峰值工作集 261.5 MiB、執行 50.0 秒，峰值降低 66.5%。這是本次測試結果，其他資料結構及電腦的容量與時間會不同。
+
+
+## 緊湊 Map 版面
+
+Map 標題保留在第 1 列，wafer 標題直接從第 2 列開始，第 3 列顯示座標。座標欄寬 3.5、數值欄寬 6.5，座標列高 12、資料列高 16。依產生報表時的視窗大小設定縮放，並凍結總標題列。
+
+同一 wafer 已讀取的晶粒位置，即使該 TNO 沒有數值，也保留框線。CATLST 中的有效晶粒座標亦納入輪廓；外圍未出現的座標留白。測試見 [Map 版面驗證](Map-layout-test-results.txt)。
+
+![Excel Wafer Map preview](Map-layout-preview.png)
