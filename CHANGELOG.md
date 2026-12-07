@@ -1,5 +1,9 @@
 # ��������
 
+## v2.8.3
+
+Display FCNTD/FBC Map values with integer format 0, including after Apply Colors. Preserve integer List values and existing Current/VMIN display behavior. Verify only the affected integer display and recoloring paths in native Excel.
+
 ## v2.8.2
 
 Generate Box Plots only when the user selects a List and clicks Generate / Refresh Box Plots. Keep imports chart-free, update Index plot links on demand, remove the X-axis title, and pin Y-axis crossing and tick labels to the left boundary. Use only item name as chart title, falling back to TNO when blank. Preserve raw medians, units, auto log display and hidden audit statistics.

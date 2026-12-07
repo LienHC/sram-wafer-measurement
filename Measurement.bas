@@ -722,7 +722,11 @@ Public Function ApplyMapColorBands(sh As Worksheet) As Double
 4840 If i = 1 And bands = mapBandCount Then labels.Cells(i, 1).Font.Color = vbWhite
             Next
         End If
-4850 mapDisplayFormats area
+4850 If kind = "FBC" Or kind = "FCNTD" Then
+    area.NumberFormat = "0"
+    Else
+    mapDisplayFormats area
+    End If
     Next
 4860 mode = "[From, To); Color" & bands & " includes To."
 4870 If kind = "FBC" And Not linked Then mode = "Inclusive From and To (whole counts)."

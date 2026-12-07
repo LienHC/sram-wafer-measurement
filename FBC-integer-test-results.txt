@@ -1,0 +1,3 @@
+PASS FCNTD parsed as FBC uses integer number format in Map and List
+PASS Apply Colors preserves integer FBC Map format
+PASS Current Map keeps its existing decimal format
