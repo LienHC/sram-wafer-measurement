@@ -1,5 +1,9 @@
 ﻿# ��������
 
+## v2.5.0
+
+Add automatic per-TNO List sheets combining measured wafers #01 through #25. Show wafer, X/Y, CAT and side-by-side WT measurements, preserve missing values and sentinels, and provide filters and frozen identifiers. Use bounded reads, disk-backed records and continuation pages. Verify every synthetic List value against the source wafer sheets.
+
 ## v2.4.0
 
 Apply the requested peach wafer titles, gray axes and eight RGB bands with white text in the lowest band. Keep decimal formatting consistent per map and legend, preserve tiny values with scientific notation and enable text shrink-to-fit. Format merged range cells individually to preserve editable bounds. Retain legacy seven-band support.

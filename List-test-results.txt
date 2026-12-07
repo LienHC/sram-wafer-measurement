@@ -1,0 +1,87 @@
+PASS multi-wafer multi-LOT List import succeeds with seven-character read chunks
+PASS TNO 500 List has data for L01_
+PASS List coordinates trace to L01_#01
+PASS List WT1 CAT agrees with wafer source
+PASS List WT2 CAT agrees with wafer source
+PASS List WT1 CURRENT [uA] agrees with wafer source
+PASS List WT2 CURRENT [uA] agrees with wafer source
+PASS List coordinates trace to L01_#25
+PASS List WT1 CAT agrees with wafer source
+PASS List WT2 CAT agrees with wafer source
+PASS List WT1 CURRENT [uA] agrees with wafer source
+PASS List WT2 CURRENT [uA] agrees with wafer source
+PASS List freezes heading and wafer X/Y columns
+PASS List enables filtering and automatic text fitting
+PASS TNO 501 List has data for L01_
+PASS List coordinates trace to L01_#01
+PASS List WT1 CAT agrees with wafer source
+PASS List WT2 CAT agrees with wafer source
+PASS List WT1 FCNTD agrees with wafer source
+PASS List WT2 FCNTD agrees with wafer source
+PASS List coordinates trace to L01_#25
+PASS List WT1 CAT agrees with wafer source
+PASS List WT2 CAT agrees with wafer source
+PASS List WT1 FCNTD agrees with wafer source
+PASS List WT2 FCNTD agrees with wafer source
+PASS List freezes heading and wafer X/Y columns
+PASS List enables filtering and automatic text fitting
+PASS TNO 502 List has data for L01_
+PASS List coordinates trace to L01_#01
+PASS List WT1 CAT agrees with wafer source
+PASS List WT2 CAT agrees with wafer source
+PASS List WT1 VMIN [V] agrees with wafer source
+PASS List WT2 VMIN [V] agrees with wafer source
+PASS List coordinates trace to L01_#01
+PASS List WT1 CAT agrees with wafer source
+PASS List WT2 CAT agrees with wafer source
+PASS List WT1 VMIN [V] agrees with wafer source
+PASS List WT2 VMIN [V] agrees with wafer source
+PASS List coordinates trace to L01_#01
+PASS List WT1 CAT agrees with wafer source
+PASS List WT2 CAT agrees with wafer source
+PASS List WT1 VMIN [V] agrees with wafer source
+PASS List WT2 VMIN [V] agrees with wafer source
+PASS List coordinates trace to L01_#25
+PASS List WT1 CAT agrees with wafer source
+PASS List WT2 CAT agrees with wafer source
+PASS List WT1 VMIN [V] agrees with wafer source
+PASS List WT2 VMIN [V] agrees with wafer source
+PASS List coordinates trace to L01_#25
+PASS List WT1 CAT agrees with wafer source
+PASS List WT2 CAT agrees with wafer source
+PASS List WT1 VMIN [V] agrees with wafer source
+PASS List WT2 VMIN [V] agrees with wafer source
+PASS List coordinates trace to L01_#25
+PASS List WT1 CAT agrees with wafer source
+PASS List WT2 CAT agrees with wafer source
+PASS List WT1 VMIN [V] agrees with wafer source
+PASS List WT2 VMIN [V] agrees with wafer source
+PASS List freezes heading and wafer X/Y columns
+PASS List enables filtering and automatic text fitting
+PASS TNO 500 List has data for L02_
+PASS List coordinates trace to L02_#01
+PASS List WT1 CAT agrees with wafer source
+PASS List WT1 CURRENT [uA] agrees with wafer source
+PASS List freezes heading and wafer X/Y columns
+PASS List enables filtering and automatic text fitting
+PASS TNO 501 List has data for L02_
+PASS List coordinates trace to L02_#01
+PASS List WT1 CAT agrees with wafer source
+PASS List WT1 FCNTD agrees with wafer source
+PASS List freezes heading and wafer X/Y columns
+PASS List enables filtering and automatic text fitting
+PASS TNO 502 List has data for L02_
+PASS List coordinates trace to L02_#01
+PASS List WT1 CAT agrees with wafer source
+PASS List WT1 VMIN [V] agrees with wafer source
+PASS List coordinates trace to L02_#01
+PASS List WT1 CAT agrees with wafer source
+PASS List WT1 VMIN [V] agrees with wafer source
+PASS List coordinates trace to L02_#01
+PASS List WT1 CAT agrees with wafer source
+PASS List WT1 VMIN [V] agrees with wafer source
+PASS List freezes heading and wafer X/Y columns
+PASS List enables filtering and automatic text fitting
+PASS same-item List combines measured #01 and #25 without absent wafers
+True
+PASS List preview rendered in native Excel

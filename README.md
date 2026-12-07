@@ -1,12 +1,12 @@
-﻿# SRAM Wafer Measurement v2.4.0
+﻿# SRAM Wafer Measurement v2.5.0
 
 從 SRAM ASC 依完整 TNO 匯入 CURRENT、FCNTD、VMIN。每次執行只產生一份 Excel 報表，所有選取的 LOT 與 wafer 資料集中在同一份活頁簿。
 
 ## 下載
 
-- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.4.0/SRAM_Wafer_Measurement_v2.4.0.xlsm)
-- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.4.0/Combined_LOT_Report_v2.4.0.xlsx)
-- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.4.0/SRAM_Wafer_Measurement_v2.4.0.zip)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.0/SRAM_Wafer_Measurement_v2.5.0.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.0/Combined_LOT_Report_v2.5.0.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.0/SRAM_Wafer_Measurement_v2.5.0.zip)
 - [VBA 主模組](Measurement.bas) · [磁碟暫存類別](RecordStore.cls) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 設定與操作
@@ -108,3 +108,13 @@ Map 下方提供 Color1～Color8、From、To 與 Apply Colors。首次匯入依�
 Wafer 標題使用 RGB(252,213,180)，X/Y 軸使用 RGB(217,217,217)。八階配色由低至高為 RGB(51,102,255)、(0,204,255)、(0,255,255)、(204,255,255)、(255,255,153)、(255,204,0)、(255,153,0)、(255,102,0)，最低階使用白字。依提供的八個 RGB 採用八階。
 
 同張 Map 與量化表統一數值格式。FCNTD 保留整數，CURRENT/VMIN 至少三位小數，依資料與區間精度增加位數，極小數使用一致的科學記號格式。資料、座標、片號標題及區間欄啟用 Shrink to fit，儲存值保持原精度。
+
+## TNO List 整合
+
+每次匯入自動新增 List T110 等分頁，依 Config 的 TNO 順序建立。每張 List 整合同 LOT 該 TNO 在 #01～#25 的有效資料，按 wafer 升冪排列，座標順序沿用 wafer 明細。欄位為 Wafer、X、Y、各 WT CAT 及各 WT 量測值；多種型態分欄並列。缺少的 WT 值保持空白，0、Pass 與 - 保留。沒有該 TNO 資料的座標略過，也不建立空白片號。
+
+List 提供篩選、凍結首列與前三欄、置中及自動縮字。TNO 與 item name 可由 Wafer 標題註解查看。多 LOT 沿用 L01_/L02_ 前綴及前六碼分組規則。超過單頁列數自動續頁，使用磁碟暫存與批次陣列寫入。
+
+[List 核對結果](List-test-results.txt)
+
+![Per-TNO wafer list](List-preview.png)
