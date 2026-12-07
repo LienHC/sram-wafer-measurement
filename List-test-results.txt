@@ -72,9 +72,10 @@ PASS T502 WT1 VMIN #01 matches wafer source including missing values
 PASS T502 WT1 VMIN #01 matches wafer source including missing values
 PASS T502 WT1 VMIN #01 matches wafer source including missing values
 PASS List freezes first title header and X Y
-PASS wafer LOT and wafer title occupy A1 C1 only
-PASS wafer WT summary occupies A2 C2
-PASS wafer row four has filter dropdowns
+PASS compact wafer title merges A1 C1 with LOT wafer and WT
+PASS compact wafer row two has filter dropdowns
+PASS data starts at row three and axis CAT columns allow filter arrows
+PASS current unit is retained in TNO comment rather than a separate row
 PASS same coordinates align wafer 01 and 25 side by side
 PASS native Excel wafer-column List preview rendered
 PASS blank Map priority sorts wafers ascending and progress recovers from FALSE without moving backward

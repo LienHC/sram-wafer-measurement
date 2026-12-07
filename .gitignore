@@ -1,3 +1,6 @@
 ~$*
 Wafer Report */
 performance-work/
+
+# Legacy local tool may remain open; current tool uses versioned filename.
+/SRAM Wafer Measurement.xlsm

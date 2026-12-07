@@ -1,4 +1,4 @@
-﻿param([string]$Workbook='SRAM Wafer Measurement.xlsm')
+param([string]$Workbook='SRAM_Wafer_Measurement_v2.8.1.xlsm')
 $ErrorActionPreference='Stop'
 $dir=$PSScriptRoot
 function check($ok,$message) {if (!$ok) {throw $message}; Write-Output "PASS $message"}
@@ -23,7 +23,7 @@ try {
  $a=$x.Workbooks | Where-Object FullName -eq $reportPath
  check ($null -ne $a -and @($x.Workbooks | Where-Object Path -eq $out).Count -eq 1) 'only combined report automatically opens'
  check ($a.Name -like 'DEMO.A_WT1-WT2_2lots_3pcs_TNOdata_*.xlsx') 'combined filename has six-character LOT prefix WT range lot count and total wafers'
- check ($a.Worksheets('L01_#01').Range('E5').Value2 -eq 12 -and $a.Worksheets('L02_#01').Range('D5').Value2 -eq 12) 'same wafer number in different LOT IDs stays distinct'
+ check ($a.Worksheets('L01_#01').Range('E3').Value2 -eq 12 -and $a.Worksheets('L02_#01').Range('D3').Value2 -eq 12) 'same wafer number in different LOT IDs stays distinct'
  check ($a.Worksheets('L01_Import Info').Range('D5').Text -eq 'DEMO.A' -and $a.Worksheets('L02_Import Info').Range('D5').Text -eq 'DEMO.B') 'complete lot metadata retained in single workbook'
  check ($a.Worksheets('L01_Records').UsedRange.Rows.Count -eq 19 -and $a.Worksheets('L02_Records').UsedRange.Rows.Count -eq 7) 'all 24 parsed records retained'
  $m=$a.Worksheets('L01_T500 WT1')
@@ -33,7 +33,7 @@ try {
  $names=@($a.Worksheets | ForEach-Object Name)
  check (($names[-7..-1] -join '|') -eq 'L01_Import Info|L02_Import Info|L01_Import Index|L02_Import Index|L01_Records|L02_Records|Box Plot Data') 'all lot logs and chart statistics grouped last'
  $a.Worksheets('L01_#01').Activate()
- check ($a.Windows(1).FreezePanes -and $a.Windows(1).SplitRow -eq 4 -and $a.Windows(1).SplitColumn -eq 4) 'prefixed wafer freezes headers and CAT'
+ check ($a.Windows(1).FreezePanes -and $a.Windows(1).SplitRow -eq 2 -and $a.Windows(1).SplitColumn -eq 4) 'prefixed wafer freezes headers and CAT'
  $a.Close($false)
  $s.Range('D8').Value2='#25'
  $s.Range('D15').Value2='#02'
@@ -61,8 +61,8 @@ try {
  runFiles @($p)
  $a=$x.Workbooks.Open($reportPath)
  $w=$a.Worksheets('#01')
- check ($w.Range('D5').Text -eq '-' -and $w.Range('E5').Text -eq '-' -and $w.Range('F5').Text -eq '-' -and $w.Range('D6').Value2 -eq 12 -and $w.Range('E6').Value2 -eq 0 -and $w.Range('F6').Value2 -eq 0.58) 'three measurement types preserve symbols and numbers by exact TNO'
- check ($w.Range('F7').Text -eq 'Pass' -and $w.Range('F8').Text -eq '-' -and $a.Name.StartsWith('FAX841_')) 'sentinel rules and six-character filename retained'
+ check ($w.Range('D3').Text -eq '-' -and $w.Range('E3').Text -eq '-' -and $w.Range('F3').Text -eq '-' -and $w.Range('D4').Value2 -eq 12 -and $w.Range('E4').Value2 -eq 0 -and $w.Range('F4').Value2 -eq 0.58) 'three measurement types preserve symbols and numbers by exact TNO'
+ check ($w.Range('F5').Text -eq 'Pass' -and $w.Range('F6').Text -eq '-' -and $a.Name.StartsWith('FAX841_')) 'sentinel rules and six-character filename retained'
  $a.Close($false)
  $s.Range('A6').Value2='999'
  $empty=Join-Path $tempdir.FullName 'empty.asc'
@@ -97,7 +97,7 @@ try {
  $a=$x.Workbooks.Open($reportPath)
  $w=$a.Worksheets('#01')
  check (@($a.Worksheets | Where-Object Name -like 'L*_*').Count -eq 0 -and $a.Name -like 'FAX841_WT1-WT2_1pcs_*') 'same six-character LOT merges sublots without L prefixes or duplicate wafer count'
- check ($w.Range('E5').Value2 -eq 10 -and $w.Range('E6').Value2 -eq 20 -and $w.Range('F5').Value2 -eq 30 -and $w.Range('F6').Value2 -eq $null) 'duplicate STEP sublots merge records while distinct STEP ranks WT once'
+ check ($w.Range('E3').Value2 -eq 10 -and $w.Range('E4').Value2 -eq 20 -and $w.Range('F3').Value2 -eq 30 -and $w.Range('F4').Value2 -eq $null) 'duplicate STEP sublots merge records while distinct STEP ranks WT once'
  check ($a.Worksheets('Records').UsedRange.Rows.Count -eq 5 -and $a.Worksheets('Import Info').Range('D5').Text -eq 'FAX841A' -and $a.Worksheets('Import Info').Range('D6').Text -eq 'FAX841B') 'raw occurrences and original sublot IDs retained'
  $a.Close($false)
 

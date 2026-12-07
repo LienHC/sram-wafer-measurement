@@ -1,5 +1,9 @@
 # ��������
 
+## v2.8.1
+
+Compact wafer sheets to two heading rows. Merge A1:C1 into LOT6#Wafer_WT (all imported WTs when applicable); remove the separate WT and current-unit rows. Keep TNO numbers in filter row 2 and place WT/type/current unit/item description in their comments. Start data at row 3, widen X/Y to 8 and CAT to 9, increase filter row height to 24, and freeze the first two rows plus coordinate/CAT columns. Preserve Map/List statistics, exact values and header-write recovery.
+
 ## v2.8.0
 
 Add an output Index with ordered TNO/List/Map/Plot links while preserving the tool Config. Validate two LOTs sharing wafer numbers with three numeric STEP-ranked WTs and sublot merging. Harden the v2.6.2 WT-header write site with unmerge, bounded arrays, adaptive 1004 retries and source/range diagnostics; baseline simulations did not reproduce the original device error. Verify injected failures publish no partial report.

@@ -1,9 +1,10 @@
-﻿$ErrorActionPreference='Stop'
+param([string]$Workbook='SRAM_Wafer_Measurement_v2.8.1.xlsm')
+$ErrorActionPreference='Stop'
 $dir=$PSScriptRoot
 function check($ok,$message){if(!$ok){throw $message};Write-Output "PASS $message"}
 $x=New-Object -ComObject Excel.Application;$x.DisplayAlerts=$false
 try{
- $tool=$x.Workbooks.Open((Join-Path $dir 'SRAM Wafer Measurement.xlsm'),0)
+ $tool=$x.Workbooks.Open((Join-Path $dir $Workbook),0)
  $files=@('01_step30.asc','25.asc','lotB.asc','01.asc') | ForEach-Object {Join-Path $dir "examples/$_"}
  $temp=Join-Path $env:TEMP ([guid]::NewGuid().ToString());$null=New-Item -ItemType Directory $temp
  $res=$x.Run("'"+$tool.Name+"'!VerifyBatch",($files -join '|'),$temp,$false,7)
@@ -30,10 +31,10 @@ try{
     }
     foreach($c in $waferColumns.Keys){
      $source=$b.Worksheets($prefix+$waferColumns[$c]);$sourceCol=0;$sourceRow=0
-     for($sc=3;$sc -le $source.Cells(4,$source.Columns.Count).End(-4159).Column;$sc++){
-      if($source.Cells.Item(4,$sc).Value2 -eq $t -and $source.Cells.Item(2,$sc).Text -eq "WT$wt $kind"){$sourceCol=$sc;break}
+     for($sc=3;$sc -le $source.Cells(2,$source.Columns.Count).End(-4159).Column;$sc++){
+      if($source.Cells.Item(2,$sc).Value2 -eq $t -and $source.Cells.Item(2,$sc).Comment.Text().Contains("WT$wt $kind")){$sourceCol=$sc;break}
      }
-     for($sr=5;$sr -le $source.Cells($source.Rows.Count,1).End(-4162).Row;$sr++){
+     for($sr=3;$sr -le $source.Cells($source.Rows.Count,1).End(-4162).Row;$sr++){
       if($source.Cells.Item($sr,1).Value2 -eq $sh.Cells.Item($r,1).Value2 -and $source.Cells.Item($sr,2).Value2 -eq $sh.Cells.Item($r,2).Value2){$sourceRow=$sr;break}
      }
      $expected=if($sourceCol -gt 0 -and $sourceRow -gt 0){$source.Cells.Item($sourceRow,$sourceCol).Value2}else{$null}
@@ -44,9 +45,10 @@ try{
   }
  }
  $w=$b.Worksheets('L01_#01')
- check ($w.Range('A1').MergeArea.Address() -eq '$A$1:$C$1' -and $w.Range('A1').Text -eq 'DEMO.A / #01') 'wafer LOT and wafer title occupy A1 C1 only'
- check ($w.Range('A2').MergeArea.Address() -eq '$A$2:$C$2' -and $w.Range('A2').Text -eq 'WT1 / WT2') 'wafer WT summary occupies A2 C2'
- check ($w.AutoFilterMode -and $w.AutoFilter.Range.Row -eq 4) 'wafer row four has filter dropdowns'
+ check ($w.Range('A1').MergeArea.Address() -eq '$A$1:$C$1' -and $w.Range('A1').Text -eq 'DEMO.A#01_WT1_WT2') 'compact wafer title merges A1 C1 with LOT wafer and WT'
+ check ($w.AutoFilterMode -and $w.AutoFilter.Range.Row -eq 2) 'compact wafer row two has filter dropdowns'
+ check ($w.Range('A3').Value2 -ne $null -and $w.Columns.Item(1).ColumnWidth -ge 8 -and $w.Columns.Item(3).ColumnWidth -ge 9) 'data starts at row three and axis CAT columns allow filter arrows'
+ check ($w.Range('E2').Comment.Text().Contains('CURRENT (uA)')) 'current unit is retained in TNO comment rather than a separate row'
  $s=$b.Worksheets('L01_List T500');check ($s.Range('C2').Text -eq '#01' -and $s.Range('D2').Text -eq '#25' -and $s.Range('C3').Value2 -eq 12 -and $s.Range('D3').Value2 -eq 12) 'same coordinates align wafer 01 and 25 side by side'
  $x.Visible=$true;$s.Activate();[void]$s.UsedRange.CopyPicture(1,2);$chart=$s.ChartObjects().Add(0,0,$s.UsedRange.Width,$s.UsedRange.Height);[void]$chart.Chart.Paste();check ($chart.Chart.Export((Join-Path $dir 'List-preview.png'),'PNG')) 'native Excel wafer-column List preview rendered';$chart.Delete()
  $module=$tool.VBProject.VBComponents.Item('Measurement').CodeModule

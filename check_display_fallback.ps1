@@ -1,9 +1,9 @@
-﻿$ErrorActionPreference='Stop'
+$ErrorActionPreference='Stop'
 $dir=$PSScriptRoot
 function check($ok,$message){if(!$ok){throw $message};Write-Output "PASS $message"}
 $x=New-Object -ComObject Excel.Application;$x.DisplayAlerts=$false
 try{
- $b=$x.Workbooks.Open((Join-Path $dir 'SRAM Wafer Measurement.xlsm'),0)
+ $b=$x.Workbooks.Open((Join-Path $dir 'SRAM_Wafer_Measurement_v2.8.1.xlsm'),0)
  $module=$b.VBProject.VBComponents.Item('Measurement').CodeModule
  $original=$module.Lines(1,$module.CountOfLines)
  $wrapper=@'

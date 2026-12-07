@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference='Stop';$dir=$PSScriptRoot
+$ErrorActionPreference='Stop';$dir=$PSScriptRoot
 function check($ok,$message){if(!$ok){throw $message};Write-Output "PASS $message"}
 function stats($sh,$key){return ,$sh.Names.Item("'"+$sh.Name+"'!BP_Stats_"+$key).RefersToRange}
 $temp=Join-Path $env:TEMP ([guid]::NewGuid().ToString());$null=New-Item -ItemType Directory $temp
@@ -17,7 +17,7 @@ foreach($w in @(1,25,3)){
 }
 $x=New-Object -ComObject Excel.Application;$x.DisplayAlerts=$false;$x.Visible=$true
 try{
- $tool=$x.Workbooks.Open((Join-Path $dir 'SRAM Wafer Measurement.xlsm'),0)
+ $tool=$x.Workbooks.Open((Join-Path $dir 'SRAM_Wafer_Measurement_v2.8.1.xlsm'),0)
  $cfg=$tool.Worksheets('Config');$cfg.Range('A5:D56').ClearContents();$cfg.Range('A5').Value2=110;$cfg.Range('A6').Value2=111;$cfg.Range('A7').Value2=112
  $res=$x.Run("'"+$tool.Name+"'!VerifyBatch",($paths -join '|'),$temp,$false,7)
  if($res.StartsWith('ERROR')){throw $res}

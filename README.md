@@ -1,12 +1,12 @@
-# SRAM Wafer Measurement v2.8.0
+# SRAM Wafer Measurement v2.8.1
 
 從 SRAM ASC 依完整 TNO 匯入 CURRENT、FCNTD、VMIN。每次執行只產生一份 Excel 報表，所有選取的 LOT 與 wafer 資料集中在同一份活頁簿。
 
 ## 下載
 
-- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.0/SRAM_Wafer_Measurement_v2.8.0.xlsm)
-- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.0/Combined_LOT_Report_v2.8.0.xlsx)
-- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.0/SRAM_Wafer_Measurement_v2.8.0.zip)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.1/SRAM_Wafer_Measurement_v2.8.1.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.1/Combined_LOT_Report_v2.8.1.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.1/SRAM_Wafer_Measurement_v2.8.1.zip)
 - [VBA 主模組](Measurement.bas) · [磁碟暫存類別](RecordStore.cls) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 設定與操作
@@ -24,7 +24,7 @@
 
 單一 LOT 使用 #01、T110 WT1 等分頁名稱。多 LOT 使用 L01_、L02_ 等前綴，原始含子批 LOT ID 可從各 LOT 的 Import Info 核對。同片號跨 LOT 會保留為不同分頁與地圖。
 
-wafer 明細凍結前四列及 X/Y/CAT 欄，第 2 列標 WT 與量測，第 3 列僅電流欄標 uA/mA，第 4 列為數字 TNO，item name 放在註解。Map 凍結標題列。Import Info、Import Index、Records、Import Warnings 等記錄頁排在最後。
+wafer 明細使用兩列標頭：A1:C1 合併顯示 LOT6#Wafer_WT，例如 FAX841#10_WT1；多 WT 顯示為 FAX841#10_WT1_WT2_WT3。第 2 列為 X/Y/CAT 與數字 TNO 篩選列，第 3 列起為資料。TNO 註解保留 WT、型態、電流單位與 item name，不另佔單位列。X/Y 欄寬 8、CAT 欄寬 9，篩選列高 24，減少箭頭遮字；凍結前兩列及 X/Y/CAT 欄。Map 凍結標題列。Import Info、Import Index、Records、Import Warnings 等記錄頁排在最後。
 
 ## 量測與來源核對
 
@@ -151,7 +151,7 @@ Map 與量化表最多顯示小數點後兩位，CURRENT/VMIN 固定兩位，FCN
 ## 輸出配置 v2.6.0
 
 - 分頁類別順序固定為 #Wafer → Map → List → 記錄頁，Sort Maps 也會恢復此順序。
-- #Wafer 的 LOT／Wafer 標題合併 A1:C1，WT 摘要合併 A2:C2，第四列預設開啟篩選。各 WT 數值與 CAT 欄維持原有資料位置。
+- v2.6.0 曾使用 A1:C1 LOT／Wafer、A2:C2 WT 與第四列篩選；v2.8.1 已改為上述兩列精簡標頭，資料從第三列開始。
 - 所有 Map 改為 100% 檢視比例，沿用 30／15 列高、2.75／3.63 欄寬、26／11／10 字級及虛線／實線規格。
 - Color Range 改用 Round 動態產生可見界限，保留原始數值與上色精度；FCNTD 維持含上下限的整數區間。
 - 進度比例不倒退。Excel 將狀態列重設為 Boolean False 或文字 FALSE 時，會補回進度文字，避免 50% 階段顯示 False；完成／失敗後仍恢復原狀態設定。
@@ -181,7 +181,7 @@ Color Range 的 ROUND 位於儲存格公式中。第一階 From 是起點，之�
 
 保留 Color Range 公式連動、依數值顯示小數、100% 比例及分頁排序。已驗證相鄰多片 Map 的四邊外框與 260 個不連續區段的內部格線。[Map 驗證結果](Map-layout-test-results.txt)
 
-## Index、List Box Plot 與多 LOT v2.8.0
+## Index、List Box Plot 與多 LOT v2.8.1
 
 輸出第一頁為 Index，依 Config 的 TNO 順序列出各 LOT、WT、型態、單位及說明。數字 TNO 可直接跳至 List 對應區塊，另有 Map 與 Box Plot 連結。未出現的 TNO 標示 Skipped: no data。工具仍保留 Config，輸出報表以 Index 取代 Config；其後順序為 wafer、Map、List、記錄頁。
 
@@ -216,3 +216,9 @@ v2.6.2 第 7110 行位於 wafer WT 標頭寫入。模擬多 LOT／WT 在原版�
 本版測試涵蓋三種單位軸、已知四分位／中位數／鬚線、正值對數、含零負值對數、全零／單值／無值、List 修改刷新、跨頁統計、存檔重開、缺項、FALSE 狀態恢復與顯示屬性容錯。
 
 [Box Plot 測試](Box-plot-test-results.txt) · [List／進度測試](List-test-results.txt) · [串流測試](Streaming-test-results.txt) · [完整驗證](Test-results.txt)
+
+## 精簡 wafer 標頭 v2.8.1
+
+整合原 A1:C2 的 LOT／wafer／WT 為單列合併標題 A1:C1，取消獨立 WT 與電流單位列。各數字 TNO 可由儲存格註解核對 WT、量測型態、uA/mA 與說明。篩選移至第 2 列，資料自第 3 列開始，凍結窗格同步調整。Map、List 與 Box Plot 的資料與版面維持既有流程。
+
+原始碼套件中的執行檔採版本檔名 SRAM_Wafer_Measurement_v2.8.1.xlsm；先前版本仍可從 Releases 下載。

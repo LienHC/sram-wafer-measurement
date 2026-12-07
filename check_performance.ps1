@@ -1,4 +1,4 @@
-﻿param([string]$Workbook='SRAM Wafer Measurement.xlsm',[string]$Label='optimized',[int]$Repeats=2)
+param([string]$Workbook='SRAM_Wafer_Measurement_v2.8.1.xlsm',[string]$Label='optimized',[int]$Repeats=2)
 $ErrorActionPreference='Stop'
 $dir=$PSScriptRoot
 $testDir=Join-Path $dir 'performance-work'

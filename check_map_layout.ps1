@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference='Stop'
+$ErrorActionPreference='Stop'
 $dir=$PSScriptRoot
 function check($ok,$message){if(!$ok){throw $message};Write-Output "PASS $message"}
 $tempdir=New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString()))
@@ -11,7 +11,7 @@ foreach($wno in @(1,25)){
 $x=New-Object -ComObject Excel.Application
 $x.DisplayAlerts=$false
 try{
- $tool=$x.Workbooks.Open((Join-Path $dir 'SRAM Wafer Measurement.xlsm'))
+ $tool=$x.Workbooks.Open((Join-Path $dir 'SRAM_Wafer_Measurement_v2.8.1.xlsm'))
  $x.Visible=$true
  $cfg=$tool.Worksheets('Config')
  $cfg.Range('A5:D56').ClearContents()

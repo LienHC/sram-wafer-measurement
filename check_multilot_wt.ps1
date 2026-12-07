@@ -1,4 +1,4 @@
-﻿param([string]$Workbook='SRAM Wafer Measurement.xlsm',[string]$Label='current')
+param([string]$Workbook='SRAM_Wafer_Measurement_v2.8.1.xlsm',[string]$Label='current')
 $ErrorActionPreference='Stop';$dir=$PSScriptRoot
 function check($ok,$message){if(!$ok){throw $message};Write-Output "PASS $message"}
 $temp=Join-Path $env:TEMP ([guid]::NewGuid().ToString());$null=New-Item -ItemType Directory $temp
@@ -28,18 +28,19 @@ try{
  foreach($lot in @(1,2)){
   $info=$book.Worksheets(('L0'+$lot+'_Import Info'));$w=$book.Worksheets(('L0'+$lot+'_#01'))
   check ($info.Range('D5').Text.StartsWith("DEMO.$lot")) 'full sublot metadata stays associated with the correct LOT'
-  check ($w.Range('A2').Text -eq 'WT1 / WT2 / WT3') 'wafer WT summary contains all three ranked steps'
+  check ($(if($Label -eq 'v2.6.2'){$w.Range('A2').Text -eq 'WT1 / WT2 / WT3'}else{$w.Range('A1').Text -eq "DEMO.$lot#01_WT1_WT2_WT3"})) 'wafer WT summary contains all three ranked steps'
   foreach($wt in @(1,2,3)){
    foreach($t in @(110,111,112)){
     $type=if($t -eq 110){'CURRENT'}elseif($t -eq 111){'FCNTD'}else{'VMIN'}
-    $col=0;for($c=3;$c -le $w.Cells(4,$w.Columns.Count).End(-4159).Column;$c++){if($w.Cells.Item(4,$c).Value2 -eq $t -and $w.Cells.Item(2,$c).Text -eq "WT$wt $type"){$col=$c;break}}
+    $header=if($Label -eq 'v2.6.2'){4}else{2};$dataRow=$header+1
+    $col=0;for($c=3;$c -le $w.Cells($header,$w.Columns.Count).End(-4159).Column;$c++){if($w.Cells.Item($header,$c).Value2 -eq $t -and $(if($Label -eq 'v2.6.2'){$w.Cells.Item(2,$c).Text -eq "WT$wt $type"}else{$w.Cells.Item(2,$c).Comment.Text().Contains("WT$wt $type")})){$col=$c;break}}
     $expected=$lot*1000+$wt*10;if($t -eq 112){$expected=$expected/1000.0}
-    check ($col -gt 0 -and [math]::Abs($w.Cells.Item(5,$col).Value2-$expected) -lt 1e-12) ("LOT $lot WT$wt T$t data is isolated from other lots and steps")
+    check ($col -gt 0 -and [math]::Abs($w.Cells.Item($dataRow,$col).Value2-$expected) -lt 1e-12) ("LOT $lot WT$wt T$t data is isolated from other lots and steps")
     $map=$book.Worksheets(('L0'+$lot+"_T$t WT$wt"));check ([math]::Abs($map.Range('B4').Value2-$expected) -lt 1e-12) 'Map matches the same LOT and WT wafer value'
     if($Label -ne 'v2.6.2'){$list=$book.Worksheets(('L0'+$lot+'_List T'+$t));$stat=$list.Names.Item("'"+$list.Name+"'!BP_Stats_WT"+$wt+'_'+$type).RefersToRange;$median=$lot*1000+$wt*10+1;if($t -eq 112){$median=$median/1000.0};check ([math]::Abs($stat.Cells.Item(1,6).Value2-$median) -lt 1e-12 -and $stat.Cells.Item(1,3).Value2 -eq 3) 'automatic List plot statistics stay isolated by LOT WT and TNO'}
    }
   }
-  $w25=$book.Worksheets(('L0'+$lot+'_#25'));check ($w25.Range('A2').Text -eq 'WT1') 'wafer with only STEP30 ranks WT independently within its own LOT and wafer'
+  $w25=$book.Worksheets(('L0'+$lot+'_#25'));check ($(if($Label -eq 'v2.6.2'){$w25.Range('A2').Text -eq 'WT1'}else{$w25.Range('A1').Text -eq "DEMO.$lot#25_WT1"})) 'wafer with only STEP30 ranks WT independently within its own LOT and wafer'
  }
  check (@($book.Worksheets | Where-Object Name -like 'L03_*').Count -eq 0) 'sublot suffixes do not create extra LOT groups'
  if($Label -ne 'v2.6.2'){

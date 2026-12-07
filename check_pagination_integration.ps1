@@ -1,4 +1,4 @@
-﻿param([string]$Workbook='SRAM Wafer Measurement.xlsm')
+param([string]$Workbook='SRAM_Wafer_Measurement_v2.8.1.xlsm')
 $ErrorActionPreference='Stop'
 $dir=$PSScriptRoot
 function check($ok,$message){if(!$ok){throw $message};Write-Output "PASS $message"}
