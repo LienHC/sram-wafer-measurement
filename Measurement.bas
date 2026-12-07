@@ -90,12 +90,13 @@ Private Function listRefreshButton(sh As Worksheet) As Button
 540 top = sh.UsedRange.Top + sh.UsedRange.Height + 6
 550 If sh.UsedRange.Rows.Count > 5000 Then top = 0: left = sh.UsedRange.Left + sh.UsedRange.Width + 12
 560 For Each button In sh.Buttons
-570 If button.Caption = "Refresh Box Plots" Then
+    If button.Caption = "Back to Index" Then button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!BackToIndex"
+570 If button.Caption = "Generate / Refresh Box Plots" Then
 580 button.Top = top: button.Left = left: Set listRefreshButton = button: Exit Function
         End If
     Next
 590 Set button = sh.Buttons.Add(left, top, 180, 26)
-600 button.Caption = "Refresh Box Plots": button.Font.Name = "Calibri": button.Font.Size = 10: button.Font.Bold = True
+600 button.Caption = "Generate / Refresh Box Plots": button.Font.Name = "Calibri": button.Font.Size = 10: button.Font.Bold = True
 610 button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!RefreshListBoxPlots"
 620 button.Placement = xlFreeFloating
 630 Set listRefreshButton = button
@@ -125,7 +126,7 @@ Public Function CreateListBoxPlots(book As Workbook, Optional ByVal filter As St
 800 stepNumber = stepNumber + 1
 810 progress 0.96, "Generating List Box Plot " & stepNumber & ": " & baseName & " " & plotKey, True
 820 sourceRecord = "": sourceLine = 0: sourceTNO = CStr(data(i, 2)): sourceFile = prefix & "Import Info (aggregated List data)"
-830 count = BuildListBoxPlot(sh, baseName, plotKey, CStr(target.Value2), CStr(data(i, 3)), CStr(data(i, 4)), top, listRefreshButton(sh).Left)
+830 count = BuildListBoxPlot(sh, baseName, plotKey, IIf(Len(Trim$(CStr(data(i, 5)))) > 0, CStr(data(i, 5)), "TNO " & data(i, 2)), CStr(data(i, 3)), CStr(data(i, 4)), top, listRefreshButton(sh).Left)
 840 If count > 0 Then
 850 tops(sh.Name) = sh.ChartObjects("BP_" & plotKey).Top + sh.ChartObjects("BP_" & plotKey).Height + 18
 860 CreateListBoxPlots = CreateListBoxPlots + 1
@@ -367,6 +368,7 @@ Private Sub parseLine(ByVal s As String, path As String, ByVal ln As Long, cfg A
     Dim hit As Object, tail As String
 2460 For Each hit In labels.Execute(s)
 2470 tag = UCase$(hit.SubMatches(0))
+    If tag = "FCNTD" Then tag = "FBC"
 2480 tail = Mid$(s, hit.FirstIndex + hit.Length + 1)
 2490 u = ""
 2500 Select Case tag
@@ -389,7 +391,7 @@ Private Sub parseLine(ByVal s As String, path As String, ByVal ln As Long, cfg A
 2600 If UCase$(m.SubMatches(2)) = "MA" And u = "uA" Then v = v * 1000#
 2610 If UCase$(m.SubMatches(2)) = "UA" And u = "mA" Then v = v / 1000#
             End If
-        Case "FCNTD"
+        Case "FBC"
 2620 Set m = match(tail, "^(\d+)(?=[\s,;\]]|$)")
 2630 If m Is Nothing Then
 2640 If match(tail, "^[*#?/\-]+(?=[\s,;\]]|$)") Is Nothing Then fail "FCNTD requires a nonnegative integer or an unavailable-value symbol"
@@ -634,8 +636,8 @@ Private Function mapStatistics(sh As Worksheet, Optional lower As Variant, Optio
 4220 found = False
 4230 For band = 1 To UBound(lower)
 4240 If value >= lower(band) Then
-4250 If ((kind = "FCNTD" And Not linked) Or band = UBound(lower)) And value <= upper(band) Then found = True
-4260 If (kind <> "FCNTD" Or linked) And band < UBound(lower) And value < upper(band) Then found = True
+4250 If ((kind = "FBC" And Not linked) Or band = UBound(lower)) And value <= upper(band) Then found = True
+4260 If (kind <> "FBC" Or linked) And band < UBound(lower) And value < upper(band) Then found = True
                                 End If
 4270 If found Then Exit For
                             Next
@@ -678,12 +680,12 @@ Public Function ApplyMapColorBands(sh As Worksheet) As Double
 4470 If Not isNumericCell(low.Cells(i, 1).Value2) Or Not isNumericCell(high.Cells(i, 1).Value2) Then fail "Color" & i & ": From and To must be numeric."
 4480 lower(i) = low.Cells(i, 1).Value2: upper(i) = high.Cells(i, 1).Value2
 4490 If lower(i) > upper(i) Then fail "Color" & i & ": From must be less than or equal to To."
-4500 If (kind <> "FCNTD" Or linked) And lower(i) = upper(i) Then fail "Color" & i & ": a continuous range needs From < To."
-4510 If kind = "FCNTD" Then
+4500 If (kind <> "FBC" Or linked) And lower(i) = upper(i) Then fail "Color" & i & ": a continuous range needs From < To."
+4510 If kind = "FBC" Then
 4520 If Fix(lower(i)) <> lower(i) Or Fix(upper(i)) <> upper(i) Then fail "Color" & i & ": FCNTD bounds must be whole counts."
             End If
 4530 If i > 1 Then
-4540 If lower(i) < upper(i - 1) Or (kind = "FCNTD" And Not linked And lower(i) = upper(i - 1)) Then fail "Color" & i & ": ranges overlap or are out of order."
+4540 If lower(i) < upper(i - 1) Or (kind = "FBC" And Not linked And lower(i) = upper(i - 1)) Then fail "Color" & i & ": ranges overlap or are out of order."
             End If
         Next
 4550 stats = mapStatistics(sh, lower, upper, kind, linked)
@@ -710,7 +712,7 @@ Public Function ApplyMapColorBands(sh As Worksheet) As Double
 4740 For i = 1 To bands
 4750 color = labels.Cells(i, 1).Interior.Color
 4760 mode = "<"
-4770 If (kind = "FCNTD" And Not linked) Or i = bands Then mode = "<="
+4770 If (kind = "FBC" And Not linked) Or i = bands Then mode = "<="
 4780 formula = "=AND(ISNUMBER(" & address & ")," & address & ">=" & appliedLow.Cells(i, 1).Address & "," & address & mode & appliedHigh.Cells(i, 1).Address & ")"
 4790 Set condition = area.FormatConditions.Add(xlExpression, , formula)
 4800 condition.Interior.Color = color: condition.Font.Color = contrastColor(color)
@@ -723,7 +725,7 @@ Public Function ApplyMapColorBands(sh As Worksheet) As Double
 4850 mapDisplayFormats area
     Next
 4860 mode = "[From, To); Color" & bands & " includes To."
-4870 If kind = "FCNTD" And Not linked Then mode = "Inclusive From and To (whole counts)."
+4870 If kind = "FBC" And Not linked Then mode = "Inclusive From and To (whole counts)."
 4880 sh.Range("WM_Status").Value2 = Format$(stats(2), "#,##0") & " numeric | " & Format$(stats(3), "#,##0") & " outside ranges. " & mode
 4890 ApplyMapColorBands = stats(2)
 4900 Exit Function
@@ -892,7 +894,7 @@ End Function
 Private Function boxUnitTitle(ByVal kind As String, ByVal unit As String) As String
 5930 Select Case kind
     Case "CURRENT": boxUnitTitle = "Current(" & unit & ")"
-    Case "FCNTD": boxUnitTitle = "Fail Bit Count(ea)"
+    Case "FBC": boxUnitTitle = "Fail Bit Count(ea)"
     Case "VMIN": boxUnitTitle = "Vmin(V)"
     Case Else: boxUnitTitle = kind
     End Select
@@ -1054,14 +1056,15 @@ Public Function BuildListBoxPlot(sh As Worksheet, ByVal baseListName As String, 
 7130 chart.ChartArea.Format.Fill.ForeColor.RGB = vbWhite: chart.ChartArea.Format.Line.ForeColor.RGB = RGB(203, 213, 225)
 7140 chart.PlotArea.Format.Fill.ForeColor.RGB = vbWhite
 7150 chart.HasTitle = True
-7160 title = caption & vbLf & "Box Plot | " & scaleMode & " | Median labels | Tukey 1.5 IQR"
-7170 If shown < total Then title = title & " | " & shown & "/" & total & " outliers shown"
+7160 title = caption
+7170 ' Outlier sampling and scale remain available in Box Plot Data.
 7180 chart.ChartTitle.Text = title: chart.ChartTitle.Font.Size = 14: chart.ChartTitle.Font.Bold = True
 7190 axisDecimals = neededDecimals(axisStep, 0): axisFormat = "0"
 7200 If axisDecimals > 0 And axisDecimals <= 6 Then axisFormat = "0." & String$(axisDecimals, "0")
 7210 If axisDecimals > 6 Or Application.Max(Abs(minimum), Abs(maximum)) >= 1000000 Then axisFormat = "0.0##E+00"
 7220 With chart.Axes(xlValue)
 7230 .MinimumScale = axisMin: .MaximumScale = axisMax: .MajorUnit = axisStep
+    .CrossesAt = 0.5: .TickLabelPosition = xlTickLabelPositionLow
 7240 .HasTitle = True: .AxisTitle.Text = boxUnitTitle(kind, unit)
 7250 .HasMajorGridlines = (threshold = 0)
 7260 If threshold = 0 Then
@@ -1075,7 +1078,7 @@ Public Function BuildListBoxPlot(sh As Worksheet, ByVal baseListName As String, 
     End With
 7320 With chart.Axes(xlCategory)
 7330 .MinimumScale = 0.5: .MaximumScale = groups.Count + 0.5: .MajorUnit = 1
-7340 .TickLabelPosition = xlTickLabelPositionNone: .HasTitle = True: .AxisTitle.Text = "Wafer"
+7340 .TickLabelPosition = xlTickLabelPositionNone: .HasTitle = False
 7350 .HasMajorGridlines = True: .MajorGridlines.Format.Line.ForeColor.RGB = RGB(203, 213, 225)
 7360 .MajorGridlines.Format.Line.Weight = 0.75
 7370 .CrossesAt = axisMin
@@ -1140,7 +1143,7 @@ Private Sub createMapColorPanel(sh As Worksheet, ByVal top As Long, ByVal kind A
 7840 stats = mapStatistics(sh)
 7850 If stats(2) > 0 Then
 7860 rangeStart = stats(0)
-7870 If kind = "FCNTD" Then
+7870 If kind = "FBC" Then
 7880 step = Application.Max(1, Application.RoundUp((stats(1) - stats(0) + 1) / mapBandCount, 0))
         Else
 7890 step = (stats(1) - stats(0)) / mapBandCount
@@ -1280,7 +1283,7 @@ Private Sub createItemLists(b As Workbook, cfg As Object, columns As Object, pre
 8920 listBlockHeader sh, top, title, headings
 8930 sh.Names.Add Name:="'" & Replace(sh.Name, "'", "''") & "'!LI_WT" & parts(0) & "_" & kind, RefersTo:="='" & Replace(sh.Name, "'", "''") & "'!" & sh.Cells(top - 2, 1).Address
 8940 fmt = "0"
-8950 If kind <> "FCNTD" Then
+8950 If kind <> "FBC" Then
 8960 If precision > 12 Then fmt = "0.000000E+00" Else fmt = "0." & String$(precision, "0")
                 End If
 8970 coordKeys = coords.Keys: first = 0
@@ -1556,7 +1559,7 @@ Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As C
     Next
 10780 For phase = 1 To nwt
 10790 For Each t In cfg.Keys
-10800 For Each kind In Array("CURRENT", "FCNTD", "VMIN")
+10800 For Each kind In Array("CURRENT", "FBC", "VMIN")
 10810 key = phase & "|" & t & "|" & kind
 10820 If present.Exists(key) Then columns.Add key, columns.Count + nwt + 3
             Next
@@ -1791,6 +1794,28 @@ End Function
 Private Sub indexLink(sh As Worksheet, ByVal row As Long, ByVal col As Long, target As Range, ByVal label As String)
 12650 sh.Hyperlinks.Add Anchor:=sh.Cells(row, col), Address:="", SubAddress:="'" & Replace(target.Worksheet.Name, "'", "''") & "'!" & target.Address(False, False), TextToDisplay:=label
 End Sub
+Public Sub BackToIndex()
+    On Error GoTo missing
+    ActiveWorkbook.Worksheets("Index").Activate
+    ActiveSheet.Range("A1").Select
+    Exit Sub
+missing:
+    MsgBox "Select an output report containing an Index sheet.", vbInformation, "Report Index"
+End Sub
+Private Sub addIndexNavigation(book As Workbook)
+    Dim sh As Worksheet, button As Button, offset As Double
+    For Each sh In book.Worksheets
+        If sh.Visible = xlSheetVisible And sh.Name <> "Index" Then
+            offset = 12
+            If Left$(logicalName(sh.Name), 6) = "List T" And sh.UsedRange.Rows.Count > 5000 Then offset = 202
+            Set button = sh.Buttons.Add(sh.UsedRange.Left + sh.UsedRange.Width + offset, 0, 120, 26)
+            button.Caption = "Back to Index"
+            button.Font.Name = "Calibri": button.Font.Size = 10: button.Font.Bold = True
+            button.Placement = xlFreeFloating
+            button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!BackToIndex"
+        End If
+    Next
+End Sub
 Private Sub createOutputIndex(book As Workbook, cfg As Object)
     Dim output As Worksheet, source As Worksheet, info As Worksheet, map As Worksheet, target As Range, plot As ChartObject
     Dim sources As New Collection, records As New RecordStore, links As New Collection
@@ -1820,7 +1845,7 @@ Private Sub createOutputIndex(book As Workbook, cfg As Object)
 12860 Err.Clear
 12870 On Error GoTo failed
 12880 If plot Is Nothing Then
-12890 records.Add Array(CLng(t), "Open List", "Open Map", lot, "WT" & data(i, 1), data(i, 3), data(i, 4), a(1), "Imported", "No numeric data")
+12890 records.Add Array(CLng(t), "Open List", "Open Map", lot, "WT" & data(i, 1), data(i, 3), data(i, 4), a(1), "Imported", "Not generated")
 12900 links.Add Array(records.Count + 3, target.Worksheet.Name, target.Address(False, False), map.Name, "")
                     Else
 12910 records.Add Array(CLng(t), "Open List", "Open Map", lot, "WT" & data(i, 1), data(i, 3), data(i, 4), a(1), "Imported", "Open Plot")
@@ -1858,6 +1883,8 @@ Private Sub createOutputIndex(book As Workbook, cfg As Object)
 13180 indexLink output, row, 3, book.Worksheets(CStr(item(3))).Range("A1"), "Open Map"
 13190 If Len(CStr(item(4))) Then indexLink output, row, 10, book.Worksheets(CStr(item(1))).Range(CStr(item(4))), "Open Plot"
     Next
+    output.Range("A4:J" & records.Count + 3).Columns.AutoFit
+    addIndexNavigation book
 13200 records.CloseStore
 13210 output.Activate
 13220 Exit Sub
@@ -1939,7 +1966,9 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
     Next
 13750 records.CloseStore
 13760 Set records = Nothing
-13770 CreateListBoxPlots combined
+13770 For Each sh In combined.Worksheets
+    If Left$(logicalName(sh.Name), 6) = "List T" Then listRefreshButton sh
+    Next
 13780 createOutputIndex combined, cfg
 13790 SortMapSheets combined
 13800 pcs = 0: maxWT = 0
@@ -2053,12 +2082,12 @@ Public Function SortMapSheets(ByVal book As Workbook) As Long
     Dim maps As New Collection, sh As Worksheet, candidate As Worksheet, button As Button
     Dim m As Object, other As Object, i As Long, position As Long
 14640 For Each sh In book.Worksheets
-14650 Set m = match(logicalName(sh.Name), "^T(\d+) WT(\d+)( (CURRENT|FCNTD|VMIN))?$")
+14650 Set m = match(logicalName(sh.Name), "^T(\d+) WT(\d+)( (CURRENT|FBC|VMIN))?$")
 14660 If Not m Is Nothing Then
 14670 position = maps.Count + 1
 14680 For i = 1 To maps.Count
 14690 Set candidate = maps(i)
-14700 Set other = match(logicalName(candidate.Name), "^T(\d+) WT(\d+)( (CURRENT|FCNTD|VMIN))?$")
+14700 Set other = match(logicalName(candidate.Name), "^T(\d+) WT(\d+)( (CURRENT|FBC|VMIN))?$")
 14710 If CLng(m.SubMatches(0)) < CLng(other.SubMatches(0)) Then
 14720 position = i: Exit For
                 End If
@@ -2089,6 +2118,7 @@ Public Function SortMapSheets(ByVal book As Workbook) As Long
 14860 For i = 1 To maps.Count
 14870 Set sh = maps(i)
 14880 For Each button In sh.Buttons
+    If button.Caption = "Back to Index" Then button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!BackToIndex"
 14890 If button.Caption = "Apply Colors" Then button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!ApplyMapColors"
 14900 If button.Caption = "Box Plot" Then button.Delete
 14910 button.Font.Bold = True
@@ -2097,7 +2127,8 @@ Public Function SortMapSheets(ByVal book As Workbook) As Long
     Next
 14930 For Each sh In lists
 14940 For Each button In sh.Buttons
-14950 If button.Caption = "Refresh Box Plots" Then button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!RefreshListBoxPlots"
+    If button.Caption = "Back to Index" Then button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!BackToIndex"
+14950 If button.Caption = "Generate / Refresh Box Plots" Then button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!RefreshListBoxPlots"
 14960 button.Font.Bold = True
         Next
 14970 If sh.Index <> book.Sheets.Count Then sh.Move After:=book.Sheets(book.Sheets.Count)

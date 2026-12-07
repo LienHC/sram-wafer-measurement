@@ -1,0 +1,12 @@
+PASS default report creates no Box Plot or statistics sheet
+PASS Index displays FBC and automatically fits column widths
+PASS ASC FCNTD parses as FBC with original count values
+PASS wafer Back to Index button opens output Index
+PASS List has a selectable generate-refresh button
+PASS clicking the List button generates its two WT plots only
+PASS Box Plot title contains only item name
+PASS X axis has no title and Y axis labels stay at left boundary
+PASS Box Plot title contains only item name
+PASS X axis has no title and Y axis labels stay at left boundary
+PASS generated FBC plot receives its Index hyperlink
+Saved demo with no default plots and versioned action buttons.

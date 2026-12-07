@@ -1,5 +1,11 @@
 # ��������
 
+## v2.8.2
+
+Generate Box Plots only when the user selects a List and clicks Generate / Refresh Box Plots. Keep imports chart-free, update Index plot links on demand, remove the X-axis title, and pin Y-axis crossing and tick labels to the left boundary. Use only item name as chart title, falling back to TNO when blank. Preserve raw medians, units, auto log display and hidden audit statistics.
+
+Normalize ASC FCNTD measurements to FBC output names, auto-fit all Index data columns after links are written, and add Back to Index controls on visible output sheets. Run one focused native Excel check for these changes; retain prior-version tests as historical evidence.
+
 ## v2.8.1
 
 Compact wafer sheets to two heading rows. Merge A1:C1 into LOT6#Wafer_WT (all imported WTs when applicable); remove the separate WT and current-unit rows. Keep TNO numbers in filter row 2 and place WT/type/current unit/item description in their comments. Start data at row 3, widen X/Y to 8 and CAT to 9, increase filter row height to 24, and freeze the first two rows plus coordinate/CAT columns. Preserve Map/List statistics, exact values and header-write recovery.
