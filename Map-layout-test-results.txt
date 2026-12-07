@@ -4,7 +4,7 @@ PASS outside-wafer cells remain blank while adjacent axes retain solid boundarie
 PASS compact adjacent maps retain values and wafer order
 PASS wafer title begins immediately at row 2 with coordinate row 3
 PASS coordinate columns and header rows are compact
-PASS Map title axis and chip font sizes are 26 11 and 10
+PASS Map first title wafer title axis and chip fonts are 20 26 11 and 10
 PASS Map titles axes and legend use solid grid lines
 PASS each packed wafer Map has four solid medium outer edges including blank corners
 PASS map title remains frozen with fixed 100 percent zoom

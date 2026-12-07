@@ -1,5 +1,9 @@
 ﻿# ��������
 
+## v2.7.0
+
+Bold all Map text and buttons; set the first title row to 20 pt with a complete medium solid frame. Add a per-Map Box Plot button implemented with standard XY chart series for Excel 2016 compatibility. Compute inclusive quartiles, median, Tukey 1.5-IQR whiskers and outliers from current numeric Map values, preserving zero/negative values and excluding unavailable values. Dynamically size axes/groups, replace existing plots, persist auditable hidden statistics, and preserve saved XLSX charts. Bound outlier drawing to 2,000 evenly sampled points per wafer while retaining exact full-data statistics and visible sampling disclosure. Verify known statistics, all 25 wafers, 13,000 values, refresh, saving/reopening and empty/single-value cases on local Office 16.0 64-bit Excel; a native Excel 2016/32-bit installation remains untested.
+
 ## v2.6.2
 
 Add a complete medium solid dark-gray outer frame to each populated wafer Map, enclosing wafer title, axes and chip matrix, including blank corners. Preserve internal dashed chip grids, holes, packed layout, formula-linked ranges and adaptive number display. Verify all four frame edges and fragmented interior outlines in native Excel.

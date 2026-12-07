@@ -1,12 +1,12 @@
-﻿# SRAM Wafer Measurement v2.6.2
+﻿# SRAM Wafer Measurement v2.7.0
 
 從 SRAM ASC 依完整 TNO 匯入 CURRENT、FCNTD、VMIN。每次執行只產生一份 Excel 報表，所有選取的 LOT 與 wafer 資料集中在同一份活頁簿。
 
 ## 下載
 
-- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.6.2/SRAM_Wafer_Measurement_v2.6.2.xlsm)
-- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.6.2/Combined_LOT_Report_v2.6.2.xlsx)
-- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.6.2/SRAM_Wafer_Measurement_v2.6.2.zip)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.7.0/SRAM_Wafer_Measurement_v2.7.0.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.7.0/Combined_LOT_Report_v2.7.0.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.7.0/SRAM_Wafer_Measurement_v2.7.0.zip)
 - [VBA 主模組](Measurement.bas) · [磁碟暫存類別](RecordStore.cls) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 設定與操作
@@ -16,6 +16,7 @@
 3. D 欄 Map borders 下方 D5:D29 預設留白。可填 #01～#25 作為 wafer 排序優先順序，由上到下讀取。這份清單獨立於 A:C 的 TNO 設定。
 4. 按 Import and Analyze，多選 ASC。只開啟一次選檔視窗。結果存到第一份 ASC 所在目錄下的新報表資料夾，完成後自動開啟唯一的一份報表。
 5. Sort Maps 可按 TNO 數字與 WT 數字升冪整理已開啟報表的地圖分頁。
+6. Map 按 Box Plot，會在同一分頁下方建立／更新各 wafer 的箱形圖；請保持工具 .xlsm 開啟。完成後儲存報表以保留圖表。
 
 ## 地圖與分頁
 
@@ -80,7 +81,7 @@ Records 超過單張工作表的列數上限時，會自動建立 Records 2、Re
 
 ## 緊湊 Map 版面
 
-Map 標題保留在第 1 列，wafer 標題直接從第 2 列開始，第 3 列顯示座標。標題列高 30，座標欄寬設定 2.75、Chip 欄寬設定 3.63，座標列高 15、資料列高 16。標題字級 26、X/Y 座標字級 11、Chip 數值字級 10。Map 分頁固定 100% 檢視比例，並凍結總標題列。
+Map 標題保留在第 1 列，wafer 標題直接從第 2 列開始，第 3 列顯示座標。標題列高 30，座標欄寬設定 2.75、Chip 欄寬設定 3.63，座標列高 15、資料列高 16。第一列標題字級 20、wafer 片號標題字級 26、X/Y 座標字級 11、Chip 數值字級 10，Map 全部文字與按鈕加粗。Map 分頁固定 100% 檢視比例，並凍結總標題列。
 
 同一 wafer 已讀取的晶粒位置，即使該 TNO 沒有數值，也保留框線。CATLST 中的有效晶粒座標亦納入輪廓；外圍未出現的座標留白。測試見 [Map 版面驗證](Map-layout-test-results.txt)。
 
@@ -179,3 +180,27 @@ Color Range 的 ROUND 位於儲存格公式中。第一階 From 是起點，之�
 每片 Wafer Map 的最外圍新增完整四邊深灰色實線框（RGB 89,89,89，Medium），範圍包含片號標題、座標與 Chip 矩陣。空白角落也保留外框；矩陣內部的 Chip 虛線、空白外形與不連續空洞沿用原規格。只對有資料的 wafer 加框，不新增空白 Map 或間隔。
 
 保留 Color Range 公式連動、依數值顯示小數、100% 比例及分頁排序。已驗證相鄰多片 Map 的四邊外框與 260 個不連續區段的內部格線。[Map 驗證結果](Map-layout-test-results.txt)
+
+## Box Plot 與加粗介面 v2.7.0
+
+Map 第一列標題改為 20 號粗體並加完整中等粗實線框；片號標題、座標、Chip 數值、Color Range 及兩個按鈕均使用粗體。原有字級、矩陣間距、100% 比例、數值顯示與 Color Range 連動沿用先前設定。
+
+每張 Map 新增 Box Plot 按鈕，圖表只使用該 Map 當前有數值的 wafer。空白、Pass、-、錯誤值及文字不計入統計，實際 0 與負值保留。同 wafer 的每個有效晶粒值只計一次，不按 ASC 重複出現次數加權。圖表顯示於 Map 下方，再按一次即以當前資料更新同一張圖，避免不斷新增圖表；若沒有數值則移除舊圖並提示。
+
+- 藍色框：Q1～Q3；橘色線：Median；灰色鬚線：1.5 IQR 範圍內的最外側實際值。
+- 四分位採 inclusive 線性插值，對應 QUARTILE.INC。Q1 - 1.5×IQR、Q3 + 1.5×IQR 以外的資料為離群值，以橘色圓點標示。
+- X 軸僅列出有效 wafer，不保留缺片位置；Y 軸涵蓋實際最小／最大值，以 1／2／2.5／5×10 的步距自動調整刻度，並處理單值與全 0 資料。
+- 所有有效數值均參與統計。大量離群值時，每片最多繪出 2,000 個按排序位置等距抽樣的點，圖表標題標示實際繪出／離群值總數；統計不使用抽樣值計算。
+- Box Plot Data 是隱藏的統計分頁，可在 Excel「取消隱藏」後核對 Map、Wafer、N、Min、Q1、Median、Q3、Max、兩側 Whisker、IQR、Fence、Outliers 與 Shown outliers。記錄頁及此統計分頁仍排在最後。
+
+Box Plot 與 Apply Colors 均呼叫工具 .xlsm 中的巨集，使用時需保持工具開啟；工具更名後可按 Sort Maps 重新連結兩個按鈕。圖表儲存於結果 .xlsx 中，工具關閉後仍可檢視已儲存的圖表。下載範例的 L01_T502 WT1 已附一張由原有模擬資料產生的 Box Plot。
+
+### Excel 2016 相容方式
+
+使用標準 XY Scatter 系列繪製箱形與鬚線，不呼叫新版統計圖的 xlBoxwhisker、AddChart2 或動態陣列公式。Microsoft 的 [可用圖表類型](https://support.microsoft.com/en-au/excel/available-chart-types-in-office) 與 [VBA 圖表型態](https://learn.microsoft.com/en-us/office/vba/api/excel.xlcharttype) 可供參考。每片最多七個系列，25 片加標籤共 176 系列；原始 Map 讀取仍以有界批次進行，排序時僅保留當前單片的 Double 陣列。
+
+已在本機 Office 16.0／64-bit Excel 驗證，尚無獨立 Excel 2016／32-bit 安裝環境可實機確認。測試包含已知四分位與鬚線、負值、0、單值、無值、25 片、13,000 筆資料與離群點顯示上限、按鈕更新及儲存重開。
+
+[Box Plot 驗證結果](Box-plot-test-results.txt) · [驗證腳本](check_box_plot.ps1)
+
+![Per-wafer Box Plot](Box-plot-preview.png)

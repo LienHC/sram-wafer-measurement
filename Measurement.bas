@@ -614,142 +614,412 @@ failed:
 4090     captureError "ApplyMapColorBands", Erl
 4100     Err.Raise errorCode, errorSource, errorDescription
 End Function
+Private Sub sortBoxValues(ByRef data() As Double, ByVal first As Long, ByVal last As Long)
+    Dim i As Long, j As Long, pivot As Double, swap As Double
+4110     i = first: j = last: pivot = data(first + (last - first) \ 2)
+4120     Do While i <= j
+4130         Do While data(i) < pivot: i = i + 1: Loop
+4140         Do While data(j) > pivot: j = j - 1: Loop
+4150         If i <= j Then
+4160             swap = data(i): data(i) = data(j): data(j) = swap
+4170             i = i + 1: j = j - 1
+        End If
+    Loop
+4180     If first < j Then sortBoxValues data, first, j
+4190     If i < last Then sortBoxValues data, i, last
+End Sub
+Private Function boxQuantile(ByRef data() As Double, ByVal count As Long, ByVal probability As Double) As Double
+    Dim position As Double, lower As Long
+4200     position = 1 + (count - 1) * probability: lower = Int(position)
+4210     boxQuantile = data(lower)
+4220     If lower < count Then boxQuantile = data(lower) + (position - lower) * (data(lower + 1) - data(lower))
+End Function
+Private Function boxGroup(area As Range, ByVal label As String) As Variant
+    Const maxOutliers As Long = 2000
+    Dim data() As Double, capacity As Long, count As Long, first As Long, rows As Long, width As Long
+    Dim i As Long, j As Long, batch As Variant, value As Variant, lower As Long, upper As Long, ordinal As Long
+    Dim q1 As Double, median As Double, q3 As Double, iqr As Double, lowFence As Double, highFence As Double
+    Dim outliers As Long, shown As Long, points As Variant, summary As Variant
+4230     capacity = 256: ReDim data(1 To capacity): width = area.Columns.Count
+4240     For first = 1 To area.Rows.Count Step Application.Max(1, 20000 \ width)
+4250         rows = Application.Min(Application.Max(1, 20000 \ width), area.Rows.Count - first + 1)
+4260         batch = area.Cells(first, 1).Resize(rows, width).Value2
+4270         For i = 1 To rows
+4280             For j = 1 To width
+4290                 If rows = 1 And width = 1 Then value = batch Else value = batch(i, j)
+4300                 If isNumericCell(value) Then
+4310                     count = count + 1
+4320                     If count > capacity Then capacity = capacity * 2: ReDim Preserve data(1 To capacity)
+4330                     data(count) = CDbl(value)
+                End If
+            Next
+        Next
+4340         batch = Empty
+    Next
+4350     If count = 0 Then Exit Function
+4360     sortBoxValues data, 1, count
+4370     q1 = boxQuantile(data, count, 0.25): median = boxQuantile(data, count, 0.5): q3 = boxQuantile(data, count, 0.75)
+4380     iqr = q3 - q1: lowFence = q1 - 1.5 * iqr: highFence = q3 + 1.5 * iqr
+4390     lower = 1: upper = count
+4400     Do While data(lower) < lowFence: lower = lower + 1: Loop
+4410     Do While data(upper) > highFence: upper = upper - 1: Loop
+4420     outliers = lower - 1 + count - upper: shown = Application.Min(maxOutliers, outliers)
+4430     If shown > 0 Then
+4440         ReDim points(1 To shown)
+4450         For i = 1 To shown
+4460             ordinal = 1 + Int((i - 1) * (outliers - 1) / Application.Max(1, shown - 1))
+4470             If ordinal < lower Then points(i) = data(ordinal) Else points(i) = data(upper + ordinal - lower + 1)
+        Next
+    End If
+4480     summary = Array(label, count, data(1), q1, median, q3, data(count), data(lower), data(upper), iqr, lowFence, highFence, outliers, shown)
+4490     boxGroup = Array(summary, points)
+End Function
+Private Sub boxLine(chart As Chart, x As Variant, y As Variant, ByVal color As Long, Optional ByVal weight As Double = 1.5)
+    Dim series As Series
+4500     Set series = chart.SeriesCollection.NewSeries
+4510     series.ChartType = xlXYScatterLinesNoMarkers
+4520     series.XValues = x: series.Values = y
+4530     series.MarkerStyle = xlMarkerStyleNone
+4540     series.Format.Line.ForeColor.RGB = color: series.Format.Line.Weight = weight
+End Sub
+Private Sub writeBoxStatistics(sh As Worksheet, groups As Collection)
+    Dim dataSheet As Worksheet, first As Long, indexRow As Long, last As Long, i As Long, j As Long
+    Dim row As Variant, group As Variant, data() As Variant
+4550     On Error Resume Next
+4560     Set dataSheet = sh.Parent.Worksheets("Box Plot Data")
+4570     On Error GoTo 0
+4580     If dataSheet Is Nothing Then
+4590         Set dataSheet = sheet(sh.Parent, "Box Plot Data")
+4600         dataSheet.Range("A1:O1").Value2 = Array("Map", "Wafer", "N", "Min", "Q1", "Median", "Q3", "Max", "Low whisker", "High whisker", "IQR", "Low fence", "High fence", "Outliers", "Shown outliers")
+4610         dataSheet.Range("Q1:R1").Value2 = Array("Map index", "Block first row")
+4620         headerBand dataSheet.Range("A1:O1")
+    End If
+4630     last = dataSheet.Cells(dataSheet.Rows.Count, 17).End(xlUp).Row
+4640     For i = 2 To last
+4650         If dataSheet.Cells(i, 17).Value2 = sh.Name Then indexRow = i: Exit For
+    Next
+4660     If indexRow = 0 Then
+4670         indexRow = last + 1: first = 2 + (indexRow - 2) * 25
+4680         dataSheet.Cells(indexRow, 17).Resize(1, 2).Value2 = Array(sh.Name, first)
+    Else
+4690         first = CLng(dataSheet.Cells(indexRow, 18).Value2)
+    End If
+4700     If first + 24 > dataSheet.Rows.Count Then fail "Box Plot statistics exceed Excel row limit."
+4710     ReDim data(1 To 25, 1 To 15)
+4720     For i = 1 To groups.Count
+4730         group = groups(i): row = group(0): data(i, 1) = sh.Name
+4740         For j = 0 To 13: data(i, j + 2) = row(j): Next
+    Next
+4750     dataSheet.Cells(first, 1).Resize(25, 15).Value2 = data
+4760     dataSheet.UsedRange.Font.Name = "Calibri": dataSheet.UsedRange.Font.Size = 10: dataSheet.UsedRange.Font.Bold = True
+4770     dataSheet.Columns("A").ColumnWidth = 25: dataSheet.Columns("B:O").ColumnWidth = 15
+4780     dataSheet.Columns("D:M").NumberFormat = "General"
+4790     dataSheet.Range("A1:O1").WrapText = True: dataSheet.Rows(1).RowHeight = 32
+4800     sh.Names.Add Name:="'" & Replace(sh.Name, "'", "''") & "'!WM_BoxStats", RefersTo:="='Box Plot Data'!" & dataSheet.Cells(first, 1).Resize(groups.Count, 15).Address
+4810     sh.Activate: dataSheet.Visible = xlSheetHidden
+End Sub
+Private Function boxAxisStep(ByVal span As Double) As Double
+    Dim magnitude As Double, fraction As Double
+4820     magnitude = 10# ^ Int(Log(span / 6#) / Log(10#))
+4830     fraction = span / 6# / magnitude
+4840     If fraction <= 1 Then
+4850         boxAxisStep = magnitude
+    ElseIf fraction <= 2 Then
+4860         boxAxisStep = 2 * magnitude
+    ElseIf fraction <= 2.5 Then
+4870         boxAxisStep = 2.5 * magnitude
+    ElseIf fraction <= 5 Then
+4880         boxAxisStep = 5 * magnitude
+    Else
+4890         boxAxisStep = 10 * magnitude
+    End If
+End Function
+Public Function BuildMapBoxPlot(sh As Worksheet) As Long
+    Dim groups As New Collection, area As Range, rangeName As String, value As Variant, summary As Variant
+    Dim w As Long, i As Long, j As Long, chart As Chart, created As ChartObject, previous As ChartObject
+    Dim series As Series, x As Variant, y As Variant, group As Variant, points As Variant
+    Dim minimum As Double, maximum As Double, padding As Double, axisMin As Double, axisMax As Double, axisStep As Double, axisDecimals As Long, axisFormat As String
+    Dim labelX As Variant, labelY As Variant, shown As Long, total As Long, top As Double, button As Button
+    Dim oldScreen As Boolean, title As String
+4900     On Error GoTo failed
+4910     location = "Build Box Plot: " & sh.Parent.Name & " / " & sh.Name
+4920     oldScreen = Application.ScreenUpdating
+4930     For w = 1 To 25
+4940         Set area = Nothing
+4950         rangeName = "WM_Data_" & Format$(w, "00")
+4960         On Error Resume Next
+4970         Set area = sh.Range(rangeName)
+4980         On Error GoTo failed
+4990         If Not area Is Nothing Then
+5000             value = boxGroup(area, "#" & Format$(w, "00"))
+5010             If Not IsEmpty(value) Then
+5020                 groups.Add value: summary = value(0)
+5030                 If groups.Count = 1 Then minimum = summary(2): maximum = summary(6)
+5040                 If summary(2) < minimum Then minimum = summary(2)
+5050                 If summary(6) > maximum Then maximum = summary(6)
+5060                 shown = shown + summary(13): total = total + summary(12)
+            End If
+        End If
+    Next
+5070     If groups.Count = 0 Then
+5080         On Error Resume Next
+5090         sh.ChartObjects("WM_BoxPlot").Delete
+5100         sh.Names("'" & Replace(sh.Name, "'", "''") & "'!WM_BoxStats").RefersToRange.ClearContents
+5110         Err.Clear
+5120         On Error GoTo failed
+5130         Exit Function
+    End If
+5140     padding = (maximum - minimum) * 0.08
+5150     If padding = 0 Then
+5160         padding = Abs(minimum) * 0.1
+5170         If padding = 0 Then padding = 0.1
+    End If
+5180     axisStep = boxAxisStep(maximum - minimum + 2 * padding)
+5190     axisMin = Int((minimum - padding) / axisStep) * axisStep
+5200     axisMax = -Int(-(maximum + padding) / axisStep) * axisStep
+5210     top = sh.Range("WM_Panel").Top + sh.Range("WM_Panel").Height + 12
+5220     For Each button In sh.Buttons
+5230         If button.Caption = "Box Plot" Then top = Application.Max(top, button.Top + button.Height + 16)
+    Next
+5240     Application.ScreenUpdating = False
+5250     Set created = sh.ChartObjects.Add(0, top, Application.Max(680, groups.Count * 44), 420)
+5260     created.Name = "WM_BoxPlot_Pending": created.Placement = xlFreeFloating
+5270     Set chart = created.Chart: chart.ChartType = xlXYScatterLinesNoMarkers
+5280     Do While chart.SeriesCollection.Count > 0: chart.SeriesCollection(1).Delete: Loop
+5290     chart.HasLegend = False
+5300     ReDim labelX(1 To groups.Count), labelY(1 To groups.Count)
+5310     For i = 1 To groups.Count
+5320         group = groups(i): summary = group(0): points = group(1)
+5330         boxLine chart, Array(i - 0.25, i + 0.25, i + 0.25, i - 0.25, i - 0.25), Array(summary(3), summary(3), summary(5), summary(5), summary(3)), RGB(51, 102, 255), 2
+5340         boxLine chart, Array(i - 0.25, i + 0.25), Array(summary(4), summary(4)), RGB(255, 153, 0), 2.5
+5350         boxLine chart, Array(i, i), Array(summary(7), summary(3)), RGB(100, 116, 139)
+5360         boxLine chart, Array(i, i), Array(summary(5), summary(8)), RGB(100, 116, 139)
+5370         boxLine chart, Array(i - 0.12, i + 0.12), Array(summary(7), summary(7)), RGB(100, 116, 139)
+5380         boxLine chart, Array(i - 0.12, i + 0.12), Array(summary(8), summary(8)), RGB(100, 116, 139)
+5390         If summary(13) > 0 Then
+5400             ReDim x(1 To summary(13))
+5410             For j = 1 To summary(13): x(j) = i: Next
+5420             Set series = chart.SeriesCollection.NewSeries
+5430             series.ChartType = xlXYScatter: series.XValues = x: series.Values = points
+5440             series.MarkerStyle = xlMarkerStyleCircle: series.MarkerSize = 4
+5450             series.MarkerForegroundColor = RGB(234, 88, 12): series.MarkerBackgroundColor = vbWhite
+5460             series.Format.Line.Visible = msoFalse
+        End If
+5470         labelX(i) = i: labelY(i) = axisMin
+    Next
+5480     Set series = chart.SeriesCollection.NewSeries
+5490     series.XValues = labelX: series.Values = labelY
+5500     series.Format.Line.Visible = msoFalse: series.MarkerStyle = xlMarkerStyleNone
+5510     series.ApplyDataLabels
+5520     For i = 1 To groups.Count
+5530         group = groups(i): summary = group(0)
+5540         series.Points(i).DataLabel.Text = summary(0)
+5550         series.Points(i).DataLabel.Position = xlLabelPositionBelow
+5560         series.Points(i).DataLabel.Font.Bold = True
+    Next
+5570     chart.ChartArea.Font.Name = "Calibri": chart.ChartArea.Font.Size = 11: chart.ChartArea.Font.Bold = True
+5580     chart.ChartArea.Format.Fill.ForeColor.RGB = vbWhite
+5590     chart.ChartArea.Format.Line.ForeColor.RGB = RGB(203, 213, 225)
+5600     chart.PlotArea.Format.Fill.ForeColor.RGB = vbWhite
+5610     chart.HasTitle = True
+5620     title = CStr(sh.Range("A1").Value2) & vbLf & "Box Plot | Q1 / Median / Q3 | Tukey 1.5 IQR"
+5630     If shown < total Then title = title & " | " & shown & "/" & total & " outliers shown"
+5640     chart.ChartTitle.Text = title: chart.ChartTitle.Font.Size = 14: chart.ChartTitle.Font.Bold = True
+5650     With chart.Axes(xlCategory)
+5660         .MinimumScale = 0.5: .MaximumScale = groups.Count + 0.5: .MajorUnit = 1
+5670         .TickLabelPosition = xlTickLabelPositionNone
+5680         .HasMajorGridlines = False: .HasTitle = True: .AxisTitle.Text = "Wafer"
+5690         .CrossesAt = axisMin
+    End With
+5700     axisDecimals = neededDecimals(axisStep, 0)
+5710     axisFormat = "0"
+5720     If axisDecimals > 0 And axisDecimals <= 6 Then axisFormat = "0." & String$(axisDecimals, "0")
+5730     If axisDecimals > 6 Or Application.Max(Abs(minimum), Abs(maximum)) >= 1000000 Then axisFormat = "0.0##E+00"
+5740     With chart.Axes(xlValue)
+5750         .MinimumScale = axisMin: .MaximumScale = axisMax: .MajorUnit = axisStep
+5760         .HasTitle = True: .AxisTitle.Text = CStr(sh.Evaluate("WM_Kind"))
+5770         .HasMajorGridlines = True
+5780         .MajorGridlines.Format.Line.ForeColor.RGB = RGB(226, 232, 240)
+5790         .TickLabels.NumberFormat = axisFormat
+    End With
+5800     writeBoxStatistics sh, groups
+5810     On Error Resume Next
+5820     Set previous = sh.ChartObjects("WM_BoxPlot")
+5830     On Error GoTo failed
+5840     If Not previous Is Nothing Then previous.Delete
+5850     created.Name = "WM_BoxPlot"
+5860     Application.ScreenUpdating = oldScreen
+5870     BuildMapBoxPlot = groups.Count
+5880     Exit Function
+failed:
+5890     captureError "BuildMapBoxPlot", Erl
+5900     On Error Resume Next
+5910     If Not created Is Nothing Then created.Delete
+5920     Application.ScreenUpdating = oldScreen
+5930     On Error GoTo 0
+5940     Err.Raise errorCode, errorSource, errorDescription
+End Function
+Public Sub CreateMapBoxPlot()
+    Dim sh As Worksheet, count As Long, detail As String, logPath As String
+5950     If running Then Exit Sub
+5960     resetError
+5970     runStarted = CDbl(Date) + Timer / 86400#
+5980     On Error GoTo failed
+5990     Set sh = ActiveSheet
+6000     count = BuildMapBoxPlot(sh)
+6010     If count = 0 Then
+6020         MsgBox "No numeric measurements in this Map. Blank, Pass and unavailable values are excluded.", vbInformation, "Box Plot"
+    Else
+6030         Application.Goto sh.ChartObjects("WM_BoxPlot").TopLeftCell, True
+6040         sh.ChartObjects("WM_BoxPlot").Activate
+    End If
+6050     Exit Sub
+failed:
+6060     detail = errorDetails(): logPath = saveErrorLog(detail)
+6070     MsgBox detail & vbCrLf & "Error log: " & logPath, vbExclamation, "Box Plot Error"
+End Sub
 Public Sub ApplyMapColors()
     Dim sh As Worksheet, count As Double, detail As String, logPath As String
-4110     If running Then Exit Sub
-4120     resetError
-4130     runStarted = (CDbl(Date) + Timer / 86400#)
-4140     On Error GoTo failed
-4150     Set sh = ActiveSheet
-4160     count = ApplyMapColorBands(sh)
-4170     Exit Sub
+6080     If running Then Exit Sub
+6090     resetError
+6100     runStarted = (CDbl(Date) + Timer / 86400#)
+6110     On Error GoTo failed
+6120     Set sh = ActiveSheet
+6130     count = ApplyMapColorBands(sh)
+6140     Exit Sub
 failed:
-4180     captureError "ApplyMapColors", Erl
-4190     detail = errorDetails(): logPath = saveErrorLog(detail)
-4200     MsgBox detail & vbCrLf & "Error log: " & logPath, vbExclamation, "Map Color Error"
+6150     captureError "ApplyMapColors", Erl
+6160     detail = errorDetails(): logPath = saveErrorLog(detail)
+6170     MsgBox detail & vbCrLf & "Error log: " & logPath, vbExclamation, "Map Color Error"
 End Sub
 Private Sub createMapColorPanel(sh As Worksheet, ByVal top As Long, ByVal kind As String)
     Dim i As Long, row As Long, palette As Variant, stats As Variant, step As Double, rangeStart As Double, formula As String, roundDigits As Long
     Dim button As Button, anchor As Range, panel As Range
-4210     On Error GoTo panelFailed
-4220     location = "Build color ranges: " & sh.Parent.Name & " / " & sh.Name
-4230     palette = Array(RGB(51, 102, 255), RGB(0, 204, 255), RGB(0, 255, 255), RGB(204, 255, 255), RGB(255, 255, 153), RGB(255, 204, 0), RGB(255, 153, 0), RGB(255, 102, 0))
-4240     If top + 2 * mapBandCount + 3 > sh.Rows.Count Then fail "Color panel exceeds worksheet row limit."
-4250     Set panel = sh.Cells(top, 1).Resize(mapBandCount + 3, 8)
-4260     panel.Font.Name = "Calibri": panel.Font.Size = 10
-4270     panel.HorizontalAlignment = xlCenter: panel.VerticalAlignment = xlCenter
-4280     tryShrinkToFit panel
-4290     sh.Cells(top, 1).Resize(1, 5).Merge
-4300     sh.Cells(top, 1).Value2 = "Color ranges"
-4310     headerBand sh.Cells(top, 1).Resize(1, 8)
-4320     For i = 1 To mapBandCount + 1
-4330         sh.Cells(top + i, 1).Resize(1, 2).Merge
-4340         sh.Cells(top + i, 3).Resize(1, 2).Merge
-4350         sh.Cells(top + i, 6).Resize(1, 3).Merge
+6180     On Error GoTo panelFailed
+6190     location = "Build color ranges: " & sh.Parent.Name & " / " & sh.Name
+6200     palette = Array(RGB(51, 102, 255), RGB(0, 204, 255), RGB(0, 255, 255), RGB(204, 255, 255), RGB(255, 255, 153), RGB(255, 204, 0), RGB(255, 153, 0), RGB(255, 102, 0))
+6210     If top + 2 * mapBandCount + 3 > sh.Rows.Count Then fail "Color panel exceeds worksheet row limit."
+6220     Set panel = sh.Cells(top, 1).Resize(mapBandCount + 3, 8)
+6230     panel.Font.Name = "Calibri": panel.Font.Size = 10
+6240     panel.HorizontalAlignment = xlCenter: panel.VerticalAlignment = xlCenter
+6250     tryShrinkToFit panel
+6260     sh.Cells(top, 1).Resize(1, 5).Merge
+6270     sh.Cells(top, 1).Value2 = "Color ranges"
+6280     headerBand sh.Cells(top, 1).Resize(1, 8)
+6290     For i = 1 To mapBandCount + 1
+6300         sh.Cells(top + i, 1).Resize(1, 2).Merge
+6310         sh.Cells(top + i, 3).Resize(1, 2).Merge
+6320         sh.Cells(top + i, 6).Resize(1, 3).Merge
     Next
-4360     sh.Cells(top + 1, 1).Value2 = "Color"
-4370     sh.Cells(top + 1, 3).Value2 = "From"
-4380     sh.Cells(top + 1, 6).Value2 = "To"
-4390     sh.Cells(top + 1, 1).Resize(1, 8).Interior.Color = RGB(221, 235, 247)
-4400     stats = mapStatistics(sh)
-4410     If stats(2) > 0 Then
-4420         rangeStart = stats(0)
-4430         If kind = "FCNTD" Then
-4440             step = Application.Max(1, Application.RoundUp((stats(1) - stats(0) + 1) / mapBandCount, 0))
+6330     sh.Cells(top + 1, 1).Value2 = "Color"
+6340     sh.Cells(top + 1, 3).Value2 = "From"
+6350     sh.Cells(top + 1, 6).Value2 = "To"
+6360     sh.Cells(top + 1, 1).Resize(1, 8).Interior.Color = RGB(221, 235, 247)
+6370     stats = mapStatistics(sh)
+6380     If stats(2) > 0 Then
+6390         rangeStart = stats(0)
+6400         If kind = "FCNTD" Then
+6410             step = Application.Max(1, Application.RoundUp((stats(1) - stats(0) + 1) / mapBandCount, 0))
         Else
-4450             step = (stats(1) - stats(0)) / mapBandCount
-4460             If step = 0 Then step = Abs(stats(0)) / 100#
-4470             If step = 0 Then step = 0.01
+6420             step = (stats(1) - stats(0)) / mapBandCount
+6430             If step = 0 Then step = Abs(stats(0)) / 100#
+6440             If step = 0 Then step = 0.01
         End If
     End If
-4480     roundDigits = 15
-    If step <> 0 Then
-        If Abs(step) < 0.00000000000001 Then roundDigits = Application.Min(308, Int(-Log(Abs(step)) / Log(10#)) + 3)
+6450     roundDigits = 15
+6460     If step <> 0 Then
+6470         If Abs(step) < 0.00000000000001 Then roundDigits = Application.Min(308, Int(-Log(Abs(step)) / Log(10#)) + 3)
     End If
-    For i = 1 To mapBandCount
-4490         row = top + 1 + i
-4500         sh.Cells(row, 1).Value2 = "Color" & i
-4510         sh.Cells(row, 1).MergeArea.Interior.Color = palette(i - 1)
-4520         sh.Cells(row, 1).MergeArea.Font.Color = contrastColor(palette(i - 1))
-4530         sh.Cells(row, 5).Value2 = "~"
-4540         If stats(2) > 0 Then
-4550             If i = 1 Then
-4560                 sh.Cells(row, 3).Formula = "=MIN(ROUND(" & Trim$(Str$(rangeStart)) & "," & roundDigits & ")," & Trim$(Str$(rangeStart)) & ")"
+6480     For i = 1 To mapBandCount
+6490         row = top + 1 + i
+6500         sh.Cells(row, 1).Value2 = "Color" & i
+6510         sh.Cells(row, 1).MergeArea.Interior.Color = palette(i - 1)
+6520         sh.Cells(row, 1).MergeArea.Font.Color = contrastColor(palette(i - 1))
+6530         sh.Cells(row, 5).Value2 = "~"
+6540         If stats(2) > 0 Then
+6550             If i = 1 Then
+6560                 sh.Cells(row, 3).Formula = "=MIN(ROUND(" & Trim$(Str$(rangeStart)) & "," & roundDigits & ")," & Trim$(Str$(rangeStart)) & ")"
             Else
-4570                 sh.Cells(row, 3).Formula = "=" & sh.Cells(row - 1, 6).Address(False, False)
+6570                 sh.Cells(row, 3).Formula = "=" & sh.Cells(row - 1, 6).Address(False, False)
             End If
-4580             formula = "ROUND(" & sh.Cells(row, 3).Address(False, False) & "+" & Trim$(Str$(step)) & "," & roundDigits & ")"
-4590             If i = mapBandCount Then formula = "MAX(" & formula & "," & Trim$(Str$(stats(1))) & ")"
-4600             sh.Cells(row, 6).Formula = "=" & formula
+6580             formula = "ROUND(" & sh.Cells(row, 3).Address(False, False) & "+" & Trim$(Str$(step)) & "," & roundDigits & ")"
+6590             If i = mapBandCount Then formula = "MAX(" & formula & "," & Trim$(Str$(stats(1))) & ")"
+6600             sh.Cells(row, 6).Formula = "=" & formula
         End If
-4610         sh.Cells(row, 3).MergeArea.Interior.Color = RGB(255, 242, 204)
-4620         sh.Cells(row, 6).MergeArea.Interior.Color = RGB(255, 242, 204)
-4630         sh.Cells(row, 3).MergeArea.NumberFormat = "General"
-4640         sh.Cells(row, 6).MergeArea.NumberFormat = "General"
+6610         sh.Cells(row, 3).MergeArea.Interior.Color = RGB(255, 242, 204)
+6620         sh.Cells(row, 6).MergeArea.Interior.Color = RGB(255, 242, 204)
+6630         sh.Cells(row, 3).MergeArea.NumberFormat = "General"
+6640         sh.Cells(row, 6).MergeArea.NumberFormat = "General"
     Next
-4650     With sh.Cells(top + 1, 1).Resize(mapBandCount + 1, 8).Borders
-4660         .LineStyle = xlContinuous: .Weight = xlThin: .Color = RGB(181, 195, 208)
+6650     With sh.Cells(top + 1, 1).Resize(mapBandCount + 1, 8).Borders
+6660         .LineStyle = xlContinuous: .Weight = xlThin: .Color = RGB(181, 195, 208)
     End With
-4670     sh.Cells(top + mapBandCount + 2, 1).Resize(1, 8).Merge
-4680     sh.Cells(top + mapBandCount + 2, 1).WrapText = True: sh.Rows(top + mapBandCount + 2).RowHeight = 30
-4690     nameMapRange sh, "WM_Lower", sh.Cells(top + 2, 3).Resize(mapBandCount)
-4700     nameMapRange sh, "WM_Upper", sh.Cells(top + 2, 6).Resize(mapBandCount)
-4710     nameMapRange sh, "WM_Colors", sh.Cells(top + 2, 1).Resize(mapBandCount)
-4720     nameMapRange sh, "WM_Status", sh.Cells(top + mapBandCount + 2, 1)
-4730     nameMapRange sh, "WM_Panel", panel
-4740     nameMapRange sh, "WM_AppliedLower", sh.Cells(top + mapBandCount + 4, 3).Resize(mapBandCount)
-4750     nameMapRange sh, "WM_AppliedUpper", sh.Cells(top + mapBandCount + 4, 6).Resize(mapBandCount)
-4760     sh.Rows(top + mapBandCount + 4).Resize(mapBandCount).Hidden = True
-4770     sh.Names.Add Name:="'" & Replace(sh.Name, "'", "''") & "'!WM_Kind", RefersTo:="=""" & kind & """"
-4780     sh.Names.Add Name:="'" & Replace(sh.Name, "'", "''") & "'!WM_LinkedRanges", RefersTo:="=TRUE"
-4790     mapSolidBorders panel
-4800     Set anchor = sh.Cells(top, 6).Resize(1, 3)
-4810     Set button = sh.Buttons.Add(anchor.Left + 2, anchor.Top + 2, anchor.Width - 4, anchor.Height - 4)
-4820     button.Caption = "Apply Colors"
-4830     button.Font.Name = "Calibri": button.Font.Size = 10
-4840     button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!ApplyMapColors"
-4850     button.Placement = xlMoveAndSize
-4860     ApplyMapColorBands sh
-4870     Exit Sub
+6670     sh.Cells(top + mapBandCount + 2, 1).Resize(1, 8).Merge
+6680     sh.Cells(top + mapBandCount + 2, 1).WrapText = True: sh.Rows(top + mapBandCount + 2).RowHeight = 30
+6690     nameMapRange sh, "WM_Lower", sh.Cells(top + 2, 3).Resize(mapBandCount)
+6700     nameMapRange sh, "WM_Upper", sh.Cells(top + 2, 6).Resize(mapBandCount)
+6710     nameMapRange sh, "WM_Colors", sh.Cells(top + 2, 1).Resize(mapBandCount)
+6720     nameMapRange sh, "WM_Status", sh.Cells(top + mapBandCount + 2, 1)
+6730     nameMapRange sh, "WM_Panel", panel
+6740     nameMapRange sh, "WM_AppliedLower", sh.Cells(top + mapBandCount + 4, 3).Resize(mapBandCount)
+6750     nameMapRange sh, "WM_AppliedUpper", sh.Cells(top + mapBandCount + 4, 6).Resize(mapBandCount)
+6760     sh.Rows(top + mapBandCount + 4).Resize(mapBandCount).Hidden = True
+6770     sh.Names.Add Name:="'" & Replace(sh.Name, "'", "''") & "'!WM_Kind", RefersTo:="=""" & kind & """"
+6780     sh.Names.Add Name:="'" & Replace(sh.Name, "'", "''") & "'!WM_LinkedRanges", RefersTo:="=TRUE"
+6790     mapSolidBorders panel
+6800     Set anchor = sh.Cells(top, 6).Resize(1, 3)
+6810     Set button = sh.Buttons.Add(anchor.Left + 2, anchor.Top + 2, anchor.Width - 4, anchor.Height - 4)
+6820     button.Caption = "Apply Colors"
+6830     button.Font.Name = "Calibri": button.Font.Size = 10: button.Font.Bold = True
+6840     button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!ApplyMapColors"
+6850     button.Placement = xlMoveAndSize
+6860     ApplyMapColorBands sh
+6870     Set anchor = sh.Cells(top + mapBandCount + 3, 1).Resize(1, 8)
+6880     anchor.EntireRow.RowHeight = 30
+6890     Set button = sh.Buttons.Add(anchor.Left + 2, anchor.Top + 2, anchor.Width - 4, anchor.Height - 4)
+6900     button.Caption = "Box Plot": button.Font.Name = "Calibri": button.Font.Size = 10: button.Font.Bold = True
+6910     button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!CreateMapBoxPlot"
+6920     button.Placement = xlMoveAndSize
+6930     Exit Sub
 panelFailed:
-4880     captureError "createMapColorPanel", Erl
-4890     Err.Raise errorCode, errorSource, errorDescription
+6940     captureError "createMapColorPanel", Erl
+6950     Err.Raise errorCode, errorSource, errorDescription
 End Sub
 Private Sub writeMapGrid(sh As Worksheet, ByVal top As Long, ByVal left As Long, ByVal wafer As Long, ByVal series As String, ByVal kind As String, chips As Object, values As Object, ByVal xmin As Long, ByVal xmax As Long, ByVal ymin As Long, ByVal ymax As Long)
     Dim data() As Variant, width As Long, bandRows As Long, yTop As Long, used As Long, i As Long
     Dim key As Variant, chip As Variant, measurement As String
-4900     width = xmax - xmin + 1
-4910     bandRows = Application.Max(1, 20000 \ (width + 1))
-4920     ReDim data(1 To 1, 1 To width + 1)
-4930     For i = 1 To width: data(1, i + 1) = xmin + i - 1: Next
-4940     sh.Cells(top + 1, left).Resize(1, width + 1).Value2 = data
-4950     Erase data
-4960     For yTop = ymax To ymin Step -bandRows
-4970         used = Application.Min(bandRows, yTop - ymin + 1)
-4980         ReDim data(1 To used, 1 To width + 1)
-4990         For i = 1 To used: data(i, 1) = yTop - i + 1: Next
-5000         For Each key In chips.Keys
-5010             chip = chips(key)
-5020             If chip(0) = wafer And chip(2) <= yTop And chip(2) > yTop - used Then
-5030                 measurement = key & "|" & series
-5040                 If values.Exists(measurement) Then data(yTop - chip(2) + 1, chip(1) - xmin + 2) = displayValue(values(measurement), kind)
+6960     width = xmax - xmin + 1
+6970     bandRows = Application.Max(1, 20000 \ (width + 1))
+6980     ReDim data(1 To 1, 1 To width + 1)
+6990     For i = 1 To width: data(1, i + 1) = xmin + i - 1: Next
+7000     sh.Cells(top + 1, left).Resize(1, width + 1).Value2 = data
+7010     Erase data
+7020     For yTop = ymax To ymin Step -bandRows
+7030         used = Application.Min(bandRows, yTop - ymin + 1)
+7040         ReDim data(1 To used, 1 To width + 1)
+7050         For i = 1 To used: data(i, 1) = yTop - i + 1: Next
+7060         For Each key In chips.Keys
+7070             chip = chips(key)
+7080             If chip(0) = wafer And chip(2) <= yTop And chip(2) > yTop - used Then
+7090                 measurement = key & "|" & series
+7100                 If values.Exists(measurement) Then data(yTop - chip(2) + 1, chip(1) - xmin + 2) = displayValue(values(measurement), kind)
             End If
         Next
-5050         location = "Write map " & sh.Name & " wafer #" & Format$(wafer, "00") & " Y=" & yTop & " to " & yTop - used + 1
-5060         sh.Cells(top + 2 + ymax - yTop, left).Resize(used, width + 1).Value2 = data
-5070         Erase data
-5080         progress 0.5, "Writing map " & sh.Name
+7110         location = "Write map " & sh.Name & " wafer #" & Format$(wafer, "00") & " Y=" & yTop & " to " & yTop - used + 1
+7120         sh.Cells(top + 2 + ymax - yTop, left).Resize(used, width + 1).Value2 = data
+7130         Erase data
+7140         progress 0.5, "Writing map " & sh.Name
     Next
 End Sub
 Private Sub listBlockHeader(sh As Worksheet, ByRef top As Long, ByVal title As String, headings As Variant)
-5090     sh.Cells(top, 1).Resize(1, UBound(headings) + 1).Merge
-5100     headerBand sh.Cells(top, 1).MergeArea
-5110     sh.Cells(top, 1).Value2 = title
-5120     sh.Cells(top, 1).Font.Size = 13
-5130     tryShrinkToFit sh.Cells(top, 1).MergeArea
-5140     sh.Cells(top + 1, 1).Resize(1, UBound(headings) + 1).Value2 = headings
-5150     headerBand sh.Cells(top + 1, 1).Resize(1, UBound(headings) + 1)
-5160     top = top + 2
+7150     sh.Cells(top, 1).Resize(1, UBound(headings) + 1).Merge
+7160     headerBand sh.Cells(top, 1).MergeArea
+7170     sh.Cells(top, 1).Value2 = title
+7180     sh.Cells(top, 1).Font.Size = 13
+7190     tryShrinkToFit sh.Cells(top, 1).MergeArea
+7200     sh.Cells(top + 1, 1).Resize(1, UBound(headings) + 1).Value2 = headings
+7210     headerBand sh.Cells(top + 1, 1).Resize(1, UBound(headings) + 1)
+7220     top = top + 2
 End Sub
 Private Sub createItemLists(b As Workbook, cfg As Object, columns As Object, present As Object, chips As Object, values As Object, ByVal lot As String)
     Dim t As Variant, series As Variant, parts As Variant, key As Variant, chip As Variant, coordinate As Variant
@@ -757,756 +1027,759 @@ Private Sub createItemLists(b As Workbook, cfg As Object, columns As Object, pre
     Dim w As Long, i As Long, j As Long, first As Long, count As Long, top As Long, page As Long, batchRows As Long
     Dim waferNumbers() As Long, coordKeys As Variant, xy As String, title As String, baseName As String, kind As String
     Dim fmt As String, precision As Long, value As Variant, a As Variant, started As Boolean
-5170     On Error GoTo failed
-5180     For Each t In cfg.Keys
-5190         started = False: page = 1: baseName = "List T" & t
-5200         For Each series In columns.Keys
-5210             parts = Split(series, "|")
-5220             If parts(1) = CStr(t) Then
-5230                 location = "Build " & baseName & " / " & series
-5240                 Set selectedWafers = dict(): Set coords = dict(): precision = 3
-5250                 kind = parts(2)
-5260                 For Each key In chips.Keys
-5270                     If values.Exists(key & "|" & series) Then
-5280                         chip = chips(key): selectedWafers(CStr(chip(0))) = True
-5290                         xy = chip(1) & "|" & chip(2): coords(xy) = Array(chip(1), chip(2))
-5300                         value = displayValue(values(key & "|" & series), kind)
-5310                         If isNumericCell(value) Then precision = neededDecimals(CDbl(value), precision)
+7230     On Error GoTo failed
+7240     For Each t In cfg.Keys
+7250         started = False: page = 1: baseName = "List T" & t
+7260         For Each series In columns.Keys
+7270             parts = Split(series, "|")
+7280             If parts(1) = CStr(t) Then
+7290                 location = "Build " & baseName & " / " & series
+7300                 Set selectedWafers = dict(): Set coords = dict(): precision = 3
+7310                 kind = parts(2)
+7320                 For Each key In chips.Keys
+7330                     If values.Exists(key & "|" & series) Then
+7340                         chip = chips(key): selectedWafers(CStr(chip(0))) = True
+7350                         xy = chip(1) & "|" & chip(2): coords(xy) = Array(chip(1), chip(2))
+7360                         value = displayValue(values(key & "|" & series), kind)
+7370                         If isNumericCell(value) Then precision = neededDecimals(CDbl(value), precision)
                     End If
                 Next
-5320                 ReDim headings(0 To selectedWafers.Count + 1), waferNumbers(1 To selectedWafers.Count)
-5330                 headings(0) = "X": headings(1) = "Y": j = 0
-5340                 For w = 1 To 25
-5350                     If selectedWafers.Exists(CStr(w)) Then
-5360                         j = j + 1: waferNumbers(j) = w: headings(j + 1) = "#" & Format$(w, "00")
+7380                 ReDim headings(0 To selectedWafers.Count + 1), waferNumbers(1 To selectedWafers.Count)
+7390                 headings(0) = "X": headings(1) = "Y": j = 0
+7400                 For w = 1 To 25
+7410                     If selectedWafers.Exists(CStr(w)) Then
+7420                         j = j + 1: waferNumbers(j) = w: headings(j + 1) = "#" & Format$(w, "00")
                     End If
                 Next
-5370                 If Not started Then
-5380                     Set sh = sheet(b, baseName): top = 1: started = True
+7430                 If Not started Then
+7440                     Set sh = sheet(b, baseName): top = 1: started = True
                 End If
-5390                 If top + 2 > sh.Rows.Count Then
-5400                     page = page + 1: Set sh = sheet(b, baseName & " " & page): top = 1
+7450                 If top + 2 > sh.Rows.Count Then
+7460                     page = page + 1: Set sh = sheet(b, baseName & " " & page): top = 1
                 End If
-5410                 a = cfg(t)
-5420                 title = lot & " / TNO " & t & " / WT" & parts(0) & " " & kind
-5430                 If Len(present(series)) Then title = title & " [" & present(series) & "]"
-5440                 If Len(a(1)) Then title = title & " / " & a(1)
-5450                 listBlockHeader sh, top, title, headings
-5460                 fmt = "0"
-5470                 If kind <> "FCNTD" Then
-5480                     If precision > 12 Then fmt = "0.000000E+00" Else fmt = "0." & String$(precision, "0")
+7470                 a = cfg(t)
+7480                 title = lot & " / TNO " & t & " / WT" & parts(0) & " " & kind
+7490                 If Len(present(series)) Then title = title & " [" & present(series) & "]"
+7500                 If Len(a(1)) Then title = title & " / " & a(1)
+7510                 listBlockHeader sh, top, title, headings
+7520                 fmt = "0"
+7530                 If kind <> "FCNTD" Then
+7540                     If precision > 12 Then fmt = "0.000000E+00" Else fmt = "0." & String$(precision, "0")
                 End If
-5490                 coordKeys = coords.Keys: first = 0
-5500                 batchRows = Application.Max(1, 20000 \ (UBound(headings) + 1))
-5510                 Do While first < coords.Count
-5520                     If top > sh.Rows.Count Then
-5530                         page = page + 1: Set sh = sheet(b, baseName & " " & page): top = 1
-5540                         listBlockHeader sh, top, title, headings
+7550                 coordKeys = coords.Keys: first = 0
+7560                 batchRows = Application.Max(1, 20000 \ (UBound(headings) + 1))
+7570                 Do While first < coords.Count
+7580                     If top > sh.Rows.Count Then
+7590                         page = page + 1: Set sh = sheet(b, baseName & " " & page): top = 1
+7600                         listBlockHeader sh, top, title, headings
                     End If
-5550                     count = Application.Min(batchRows, coords.Count - first, sh.Rows.Count - top + 1)
-5560                     ReDim data(1 To count, 1 To UBound(headings) + 1)
-5570                     For i = 1 To count
-5580                         coordinate = coords(coordKeys(first + i - 1))
-5590                         data(i, 1) = coordinate(0): data(i, 2) = coordinate(1)
-5600                         For j = 1 To selectedWafers.Count
-5610                             key = waferNumbers(j) & "|" & coordKeys(first + i - 1) & "|" & series
-5620                             If values.Exists(key) Then data(i, j + 2) = displayValue(values(key), kind)
+7610                     count = Application.Min(batchRows, coords.Count - first, sh.Rows.Count - top + 1)
+7620                     ReDim data(1 To count, 1 To UBound(headings) + 1)
+7630                     For i = 1 To count
+7640                         coordinate = coords(coordKeys(first + i - 1))
+7650                         data(i, 1) = coordinate(0): data(i, 2) = coordinate(1)
+7660                         For j = 1 To selectedWafers.Count
+7670                             key = waferNumbers(j) & "|" & coordKeys(first + i - 1) & "|" & series
+7680                             If values.Exists(key) Then data(i, j + 2) = displayValue(values(key), kind)
                         Next
                     Next
-5630                     sh.Cells(top, 1).Resize(count, UBound(headings) + 1).Value2 = data
-5640                     If kind = "VMIN" Then scaleCells sh.Cells(top, 3).Resize(count, selectedWafers.Count), True
-5650                     sh.Cells(top, 3).Resize(count, selectedWafers.Count).NumberFormat = fmt
-5660                     mapSolidBorders sh.Cells(top, 1).Resize(count, UBound(headings) + 1)
-5670                     tryShrinkToFit sh.Cells(top, 1).Resize(count, UBound(headings) + 1)
-5680                     top = top + count: first = first + count: Erase data
-5690                     progress 0.5, "Writing " & baseName & " " & first & "/" & coords.Count
+7690                     sh.Cells(top, 1).Resize(count, UBound(headings) + 1).Value2 = data
+7700                     If kind = "VMIN" Then scaleCells sh.Cells(top, 3).Resize(count, selectedWafers.Count), True
+7710                     sh.Cells(top, 3).Resize(count, selectedWafers.Count).NumberFormat = fmt
+7720                     mapSolidBorders sh.Cells(top, 1).Resize(count, UBound(headings) + 1)
+7730                     tryShrinkToFit sh.Cells(top, 1).Resize(count, UBound(headings) + 1)
+7740                     top = top + count: first = first + count: Erase data
+7750                     progress 0.5, "Writing " & baseName & " " & first & "/" & coords.Count
                 Loop
             End If
         Next
     Next
-5700     For Each sh In b.Worksheets
-5710         If Left$(sh.Name, 6) = "List T" Then
-5720             sh.UsedRange.Font.Name = "Calibri"
-5730             sh.UsedRange.HorizontalAlignment = xlCenter: sh.UsedRange.VerticalAlignment = xlCenter
-5740             sh.UsedRange.ColumnWidth = 14: sh.Columns("A:B").ColumnWidth = 6
+7760     For Each sh In b.Worksheets
+7770         If Left$(sh.Name, 6) = "List T" Then
+7780             sh.UsedRange.Font.Name = "Calibri"
+7790             sh.UsedRange.HorizontalAlignment = xlCenter: sh.UsedRange.VerticalAlignment = xlCenter
+7800             sh.UsedRange.ColumnWidth = 14: sh.Columns("A:B").ColumnWidth = 6
         End If
     Next
-5750     Exit Sub
+7810     Exit Sub
 failed:
-5760     captureError "createItemLists", Erl
-5770     Err.Raise errorCode, errorSource, errorDescription
+7820     captureError "createItemLists", Erl
+7830     Err.Raise errorCode, errorSource, errorDescription
 End Sub
 Private Function mapBorderSpans(shape As Object, ByVal xmin As Long, ByVal xmax As Long) As Object
     Dim result As Object, byRow As Object, entry As Variant, key As Variant, parts As Variant
     Dim occupied As Object, spans As Collection, x As Long, first As Long, rowKey As String
-5780     Set result = dict(): Set byRow = dict()
-5790     For Each key In shape.Keys
-5800         entry = shape(key): rowKey = CStr(entry(0)) & "|" & CStr(entry(2))
-5810         If Not byRow.Exists(rowKey) Then
-5820             Set occupied = dict(): byRow.Add rowKey, occupied
+7840     Set result = dict(): Set byRow = dict()
+7850     For Each key In shape.Keys
+7860         entry = shape(key): rowKey = CStr(entry(0)) & "|" & CStr(entry(2))
+7870         If Not byRow.Exists(rowKey) Then
+7880             Set occupied = dict(): byRow.Add rowKey, occupied
         End If
-5830         byRow(rowKey)(CStr(entry(1))) = True
+7890         byRow(rowKey)(CStr(entry(1))) = True
     Next
-5840     For Each key In byRow.Keys
-5850         parts = Split(key, "|")
-5860         If Not result.Exists(parts(0)) Then
-5870             Set spans = New Collection: result.Add parts(0), spans
+7900     For Each key In byRow.Keys
+7910         parts = Split(key, "|")
+7920         If Not result.Exists(parts(0)) Then
+7930             Set spans = New Collection: result.Add parts(0), spans
         End If
-5880         Set occupied = byRow(key): Set spans = result(parts(0))
-5890         x = xmin
-5900         Do While x <= xmax
-5910             If occupied.Exists(CStr(x)) Then
-5920                 first = x
-5930                 Do
-5940                     x = x + 1
-5950                     If x > xmax Then Exit Do
-5960                     If Not occupied.Exists(CStr(x)) Then Exit Do
+7940         Set occupied = byRow(key): Set spans = result(parts(0))
+7950         x = xmin
+7960         Do While x <= xmax
+7970             If occupied.Exists(CStr(x)) Then
+7980                 first = x
+7990                 Do
+8000                     x = x + 1
+8010                     If x > xmax Then Exit Do
+8020                     If Not occupied.Exists(CStr(x)) Then Exit Do
                 Loop
-5970                 spans.Add Array(CLng(parts(1)), first, x - first)
+8030                 spans.Add Array(CLng(parts(1)), first, x - first)
             Else
-5980                 x = x + 1
+8040                 x = x + 1
             End If
         Loop
     Next
-5990     Set mapBorderSpans = result
+8050     Set mapBorderSpans = result
 End Function
 Private Sub tryShrinkToFit(target As Range)
     ' Optional display formatting must never prevent valid data output.
     ' Do not set this property across mixed merged cells: Excel may merge them.
     Dim merged As Variant, displayRange As Range
-6000     On Error Resume Next
-6010     merged = target.MergeCells
-6020     If Err.Number <> 0 Then GoTo done
-6030     If IsNull(merged) Then GoTo done
-6040     Set displayRange = target
-6050     If merged Then
-6060         Set displayRange = target.Cells(1, 1).MergeArea
-6070         If target.CountLarge > 1 Then
-6080             If displayRange.Address <> target.Address Then GoTo done
+8060     On Error Resume Next
+8070     merged = target.MergeCells
+8080     If Err.Number <> 0 Then GoTo done
+8090     If IsNull(merged) Then GoTo done
+8100     Set displayRange = target
+8110     If merged Then
+8120         Set displayRange = target.Cells(1, 1).MergeArea
+8130         If target.CountLarge > 1 Then
+8140             If displayRange.Address <> target.Address Then GoTo done
         End If
     End If
-6090     displayRange.ShrinkToFit = True
+8150     displayRange.ShrinkToFit = True
 done:
-6100     Err.Clear
-6110     On Error GoTo 0
+8160     Err.Clear
+8170     On Error GoTo 0
 End Sub
 Private Sub mapOuterFrame(target As Range)
     Dim edge As Variant
-    For Each edge In Array(xlEdgeLeft, xlEdgeTop, xlEdgeBottom, xlEdgeRight)
-        With target.Borders(edge)
-            .Weight = xlMedium: .LineStyle = xlContinuous: .Color = RGB(89, 89, 89)
+8180     For Each edge In Array(xlEdgeLeft, xlEdgeTop, xlEdgeBottom, xlEdgeRight)
+8190         With target.Borders(edge)
+8200             .Weight = xlMedium: .LineStyle = xlContinuous: .Color = RGB(89, 89, 89)
         End With
     Next
 End Sub
 Private Sub mapSolidBorders(target As Range)
-6120     With target.Borders
-6130         .LineStyle = xlContinuous: .Weight = xlThin: .Color = RGB(181, 195, 208)
+8210     With target.Borders
+8220         .LineStyle = xlContinuous: .Weight = xlThin: .Color = RGB(181, 195, 208)
     End With
 End Sub
 Private Sub applyMapBorders(sh As Worksheet, spans As Collection, ByVal top As Long, ByVal left As Long, ByVal xmin As Long, ByVal ymax As Long)
     Dim span As Variant, block As Range, batch As Range, count As Long
-6140     For Each span In spans
-6150         Set block = sh.Cells(top + 2 + ymax - span(0), left + 1 + span(1) - xmin).Resize(1, span(2))
-6160         If batch Is Nothing Then Set batch = block Else Set batch = Application.Union(batch, block)
-6170         count = count + 1
-6180         If count = 64 Then
-6190             With batch.Borders
-6200                 .Weight = xlThin: .LineStyle = xlDash: .Color = RGB(181, 195, 208)
+8230     For Each span In spans
+8240         Set block = sh.Cells(top + 2 + ymax - span(0), left + 1 + span(1) - xmin).Resize(1, span(2))
+8250         If batch Is Nothing Then Set batch = block Else Set batch = Application.Union(batch, block)
+8260         count = count + 1
+8270         If count = 64 Then
+8280             With batch.Borders
+8290                 .Weight = xlThin: .LineStyle = xlDash: .Color = RGB(181, 195, 208)
             End With
-6210             Set batch = Nothing: count = 0
+8300             Set batch = Nothing: count = 0
         End If
     Next
-6220     If Not batch Is Nothing Then
-6230         With batch.Borders
-6240             .Weight = xlThin: .LineStyle = xlDash: .Color = RGB(181, 195, 208)
+8310     If Not batch Is Nothing Then
+8320         With batch.Borders
+8330             .Weight = xlThin: .LineStyle = xlDash: .Color = RGB(181, 195, 208)
         End With
     End If
 End Sub
 Private Sub report(b As Workbook, ByVal lot As String, cfg As Object, files As Collection, records As RecordStore, ByRef skipped As Long, ByVal order As Variant)
-6250     On Error GoTo reportFailed
+8340     On Error GoTo reportFailed
     Dim info As Worksheet, ix As Worksheet, raw As Worksheet, sh As Worksheet, mp As Worksheet
     Dim audit As New RecordStore, metadata As New RecordStore, indices As New RecordStore
     Dim values As Object, chips As Object, seen As Object, phases As Object, shape As Object
-6260     Set values = dict(): Set chips = dict(): Set seen = dict(): Set phases = dict(): Set shape = dict()
-6270     Set info = b.Sheets(1): info.Name = "Import Info": Set ix = sheet(b, "Import Index"): Set raw = sheet(b, "Records")
+8350     Set values = dict(): Set chips = dict(): Set seen = dict(): Set phases = dict(): Set shape = dict()
+8360     Set info = b.Sheets(1): info.Name = "Import Info": Set ix = sheet(b, "Import Index"): Set raw = sheet(b, "Records")
     Dim present As Object, columns As Object, notes As New RecordStore, warnings As Worksheet
-6280     Set present = dict(): Set columns = dict()
-6290     notes.Add Array("Source ASC", "Wafer", "WT", "TNO", "Status")
+8370     Set present = dict(): Set columns = dict()
+8380     notes.Add Array("Source ASC", "Wafer", "WT", "TNO", "Status")
     Dim chipCounts(1 To 25) As Long, waferCount As Long
-6300     metadata.Add Array("Wafer", "WT", "STEP", "LOT ID", "Source ASC")
-6310     indices.Add Array("WT", "TNO", "Type", "Unit", "Item name", "Wafer column", "Map")
-6320     audit.Add Array("Source file", "Line", "WT", "TNO", "X", "Y", "Value", "Unit", "Raw record", "Measurement")
+8390     metadata.Add Array("Wafer", "WT", "STEP", "LOT ID", "Source ASC")
+8400     indices.Add Array("WT", "TNO", "Type", "Unit", "Item name", "Wafer column", "Map")
+8410     audit.Add Array("Source file", "Line", "WT", "TNO", "X", "Y", "Value", "Unit", "Raw record", "Measurement")
     Dim i As Long, f As Variant, a As Variant, r As Variant, t As Variant, key As String, chip As String, phase As Long, w As Long, nwt As Long
     Dim xmin As Long, xmax As Long, ymin As Long, ymax As Long, init As Boolean
-6330     For i = 1 To files.Count
-6340         f = files(i)
-6350         If Left$(CStr(f(1)), 6) = lot Then
-6360             phase = wt(files, i): phases.Add CStr(i), phase
-6370             If phase > nwt Then nwt = phase
+8420     For i = 1 To files.Count
+8430         f = files(i)
+8440         If Left$(CStr(f(1)), 6) = lot Then
+8450             phase = wt(files, i): phases.Add CStr(i), phase
+8460             If phase > nwt Then nwt = phase
 
         End If
     Next
     Dim kind As Variant, unit As String, series As Variant, parts As Variant, mapName As String
     Dim multiplicity As Object: Set multiplicity = dict()
-6380     records.ResetRead
-6390     Do While records.ReadNext(r)
-6400         If phases.Exists(CStr(r(0))) Then
-6410             f = files(r(0)): phase = phases(CStr(r(0))): a = cfg(r(1))
-6420             location = "Validate " & f(0) & " line " & r(5)
-6430             chip = f(2) & "|" & r(2) & "|" & r(3)
-6440             If Not chips.Exists(chip) Then chipCounts(f(2)) = chipCounts(f(2)) + 1
-6450             chips(chip) = Array(f(2), r(2), r(3))
-6460             series = phase & "|" & r(1) & "|" & r(7)
-6470             key = chip & "|" & series
-6480             If Not present.Exists(series) Then multiplicity(phase & "|" & r(1)) = multiplicity(phase & "|" & r(1)) + 1
-6490             present(series) = r(8)
-6500             seen(r(0) & "|" & r(1)) = True: unit = r(8)
-6510             If values.Exists(key) Then
-6520                 If values(key) <> r(4) Then fail "Conflicting duplicate for chip/TNO/WT"
+8470     records.ResetRead
+8480     Do While records.ReadNext(r)
+8490         If phases.Exists(CStr(r(0))) Then
+8500             f = files(r(0)): phase = phases(CStr(r(0))): a = cfg(r(1))
+8510             location = "Validate " & f(0) & " line " & r(5)
+8520             chip = f(2) & "|" & r(2) & "|" & r(3)
+8530             If Not chips.Exists(chip) Then chipCounts(f(2)) = chipCounts(f(2)) + 1
+8540             chips(chip) = Array(f(2), r(2), r(3))
+8550             series = phase & "|" & r(1) & "|" & r(7)
+8560             key = chip & "|" & series
+8570             If Not present.Exists(series) Then multiplicity(phase & "|" & r(1)) = multiplicity(phase & "|" & r(1)) + 1
+8580             present(series) = r(8)
+8590             seen(r(0) & "|" & r(1)) = True: unit = r(8)
+8600             If values.Exists(key) Then
+8610                 If values(key) <> r(4) Then fail "Conflicting duplicate for chip/TNO/WT"
             End If
-6530             values(key) = r(4)
-6540             audit.Add Array(f(0), r(5), phase, CLng(r(1)), r(2), r(3), r(4), unit, r(6), r(7))
-6550             If Not init Then xmin = r(2): xmax = xmin: ymin = r(3): ymax = ymin: init = True
-6560             If r(2) < xmin Then xmin = r(2)
-6570             If r(2) > xmax Then xmax = r(2)
-6580             If r(3) < ymin Then ymin = r(3)
-6590             If r(3) > ymax Then ymax = r(3)
+8620             values(key) = r(4)
+8630             audit.Add Array(f(0), r(5), phase, CLng(r(1)), r(2), r(3), r(4), unit, r(6), r(7))
+8640             If Not init Then xmin = r(2): xmax = xmin: ymin = r(3): ymax = ymin: init = True
+8650             If r(2) < xmin Then xmin = r(2)
+8660             If r(2) > xmax Then xmax = r(2)
+8670             If r(3) < ymin Then ymin = r(3)
+8680             If r(3) > ymax Then ymax = r(3)
         End If
     Loop
     Dim id As Variant, k As Variant, coordinate As Variant, xyParts As Variant, geometry As Variant
-6600     For Each k In chips.Keys
-6610         shape(k) = chips(k)
+8690     For Each k In chips.Keys
+8700         shape(k) = chips(k)
     Next
-6620     For Each id In phases.Keys
-6630         f = files(CLng(id))
-6640         If chipCounts(f(2)) > 0 Then
-6650             For Each coordinate In f(5).Keys
-6660                 xyParts = Split(coordinate, "|")
-6670                 shape(f(2) & "|" & coordinate) = Array(f(2), CLng(xyParts(0)), CLng(xyParts(1)))
+8710     For Each id In phases.Keys
+8720         f = files(CLng(id))
+8730         If chipCounts(f(2)) > 0 Then
+8740             For Each coordinate In f(5).Keys
+8750                 xyParts = Split(coordinate, "|")
+8760                 shape(f(2) & "|" & coordinate) = Array(f(2), CLng(xyParts(0)), CLng(xyParts(1)))
             Next
         End If
     Next
-6680     For Each k In shape.Keys
-6690         geometry = shape(k)
-6700         If geometry(1) < xmin Then xmin = geometry(1)
-6710         If geometry(1) > xmax Then xmax = geometry(1)
-6720         If geometry(2) < ymin Then ymin = geometry(2)
-6730         If geometry(2) > ymax Then ymax = geometry(2)
+8770     For Each k In shape.Keys
+8780         geometry = shape(k)
+8790         If geometry(1) < xmin Then xmin = geometry(1)
+8800         If geometry(1) > xmax Then xmax = geometry(1)
+8810         If geometry(2) < ymin Then ymin = geometry(2)
+8820         If geometry(2) > ymax Then ymax = geometry(2)
     Next
-6740     For Each id In phases.Keys
-6750         For Each t In cfg.Keys
-6760             If Not seen.Exists(id & "|" & t) Then
-6770                 f = files(CLng(id))
-6780                 notes.Add Array(f(0), "#" & Format$(f(2), "00"), "WT" & phases(id), CLng(t), "Skipped: no matching measurement")
-6790                 skipped = skipped + 1
+8830     For Each id In phases.Keys
+8840         For Each t In cfg.Keys
+8850             If Not seen.Exists(id & "|" & t) Then
+8860                 f = files(CLng(id))
+8870                 notes.Add Array(f(0), "#" & Format$(f(2), "00"), "WT" & phases(id), CLng(t), "Skipped: no matching measurement")
+8880                 skipped = skipped + 1
             End If
         Next
     Next
-6800     For phase = 1 To nwt
-6810         For Each t In cfg.Keys
-6820             For Each kind In Array("CURRENT", "FCNTD", "VMIN")
-6830                 key = phase & "|" & t & "|" & kind
-6840                 If present.Exists(key) Then columns.Add key, columns.Count + nwt + 3
+8890     For phase = 1 To nwt
+8900         For Each t In cfg.Keys
+8910             For Each kind In Array("CURRENT", "FCNTD", "VMIN")
+8920                 key = phase & "|" & t & "|" & kind
+8930                 If present.Exists(key) Then columns.Add key, columns.Count + nwt + 3
             Next
         Next
     Next
-6850     If notes.Count > 1 Then
-6860         Set warnings = sheet(b, "Import Warnings")
-6870         writeRows warnings, notes, 1, 5
-6880         headerBand warnings.Range("A1:E1")
-6890         warnings.UsedRange.Columns.AutoFit
+8940     If notes.Count > 1 Then
+8950         Set warnings = sheet(b, "Import Warnings")
+8960         writeRows warnings, notes, 1, 5
+8970         headerBand warnings.Range("A1:E1")
+8980         warnings.UsedRange.Columns.AutoFit
     End If
     Dim width As Long, height As Long, col As Long, row As Long, entry As Variant, body() As Variant, rr As Long, count As Long, written As Long, batchRows As Long
-6900     width = xmax - xmin + 1: height = ymax - ymin + 1
-6910     If width * 5# + 14 > 16384 Or height * 5# + 20 > 1048576 Then fail "Chip extent exceeds Excel map limits"
-6920     For w = 1 To 25
-6930         location = "Build wafer #" & Format$(w, "00") & " / LOT " & lot
-6940         count = chipCounts(w)
-6950         For phase = 1 To nwt
-6960             For Each id In phases.Keys
-6970                 f = files(CLng(id))
-6980                 If f(2) = w And phases(id) = phase Then metadata.Add Array("#" & Format$(w, "00"), "WT" & phase, f(3), f(1), f(0))
+8990     width = xmax - xmin + 1: height = ymax - ymin + 1
+9000     If width * 5# + 14 > 16384 Or height * 5# + 20 > 1048576 Then fail "Chip extent exceeds Excel map limits"
+9010     For w = 1 To 25
+9020         location = "Build wafer #" & Format$(w, "00") & " / LOT " & lot
+9030         count = chipCounts(w)
+9040         For phase = 1 To nwt
+9050             For Each id In phases.Keys
+9060                 f = files(CLng(id))
+9070                 If f(2) = w And phases(id) = phase Then metadata.Add Array("#" & Format$(w, "00"), "WT" & phase, f(3), f(1), f(0))
             Next
         Next
-6990         If count = 0 Then GoTo nextWafer
-7000         waferCount = waferCount + 1
-7010         Set sh = sheet(b, "#" & Format$(w, "00"))
-7020         sh.Range("A1:C1").Merge
-7030         headerBand sh.Cells(1, 1).MergeArea
-7040         sh.Range("A1").Value2 = Left$(lot, 6) & " / " & sh.Name
-7050         sh.Range("A4:B4").Value2 = Array("X", "Y")
-7060         written = 0: batchRows = Application.Min(2000, count, Application.Max(1, 20000 \ (2 + columns.Count + nwt)))
-7070         ReDim body(1 To batchRows, 1 To 2 + columns.Count + nwt)
-7080         For Each series In columns.Keys
-7090             parts = Split(series, "|"): t = parts(1): kind = parts(2)
-7100             a = cfg(t): col = columns(series): unit = present(series)
-7110             sh.Cells(2, col).Value2 = "WT" & parts(0) & " " & kind
-7120             If kind = "CURRENT" Then sh.Cells(3, col).Value2 = unit
-7130             sh.Cells(4, col).Value2 = CLng(t)
-7140             If Len(a(1)) Then sh.Cells(4, col).AddComment CStr(a(1))
-7150             If kind = "VMIN" Then scaleCells sh.Cells(5, col).Resize(count), True
+9080         If count = 0 Then GoTo nextWafer
+9090         waferCount = waferCount + 1
+9100         Set sh = sheet(b, "#" & Format$(w, "00"))
+9110         sh.Range("A1:C1").Merge
+9120         headerBand sh.Cells(1, 1).MergeArea
+9130         sh.Range("A1").Value2 = Left$(lot, 6) & " / " & sh.Name
+9140         sh.Range("A4:B4").Value2 = Array("X", "Y")
+9150         written = 0: batchRows = Application.Min(2000, count, Application.Max(1, 20000 \ (2 + columns.Count + nwt)))
+9160         ReDim body(1 To batchRows, 1 To 2 + columns.Count + nwt)
+9170         For Each series In columns.Keys
+9180             parts = Split(series, "|"): t = parts(1): kind = parts(2)
+9190             a = cfg(t): col = columns(series): unit = present(series)
+9200             sh.Cells(2, col).Value2 = "WT" & parts(0) & " " & kind
+9210             If kind = "CURRENT" Then sh.Cells(3, col).Value2 = unit
+9220             sh.Cells(4, col).Value2 = CLng(t)
+9230             If Len(a(1)) Then sh.Cells(4, col).AddComment CStr(a(1))
+9240             If kind = "VMIN" Then scaleCells sh.Cells(5, col).Resize(count), True
         Next
-7160         For phase = 1 To nwt
-7170             sh.Cells(2, 2 + phase).Value2 = "WT" & phase
-7180             sh.Cells(4, 2 + phase).Value2 = "CAT"
+9250         For phase = 1 To nwt
+9260             sh.Cells(2, 2 + phase).Value2 = "WT" & phase
+9270             sh.Cells(4, 2 + phase).Value2 = "CAT"
         Next
         Dim waferPhases As Object, phaseSummary As String
-7190         Set waferPhases = dict(): phaseSummary = ""
-7200         For Each id In phases.Keys
-7210             f = files(CLng(id))
-7220             If f(2) = w Then waferPhases(CStr(phases(id))) = True
+9280         Set waferPhases = dict(): phaseSummary = ""
+9290         For Each id In phases.Keys
+9300             f = files(CLng(id))
+9310             If f(2) = w Then waferPhases(CStr(phases(id))) = True
         Next
-7230         For phase = 1 To nwt
-7240             If waferPhases.Exists(CStr(phase)) Then
-7250                 If Len(phaseSummary) Then phaseSummary = phaseSummary & " / "
-7260                 phaseSummary = phaseSummary & "WT" & phase
+9320         For phase = 1 To nwt
+9330             If waferPhases.Exists(CStr(phase)) Then
+9340                 If Len(phaseSummary) Then phaseSummary = phaseSummary & " / "
+9350                 phaseSummary = phaseSummary & "WT" & phase
             End If
         Next
-7270         sh.Range("A2:C2").ClearContents: sh.Range("A2:C2").Merge
-7280         sh.Range("A2").Value2 = phaseSummary
-7290         headerBand sh.Range("A2:C2")
-7300         rr = 0
-7310         For Each k In chips.Keys
-7320             entry = chips(k)
-7330             If entry(0) = w Then
-7340                 rr = rr + 1: body(rr, 1) = entry(1): body(rr, 2) = entry(2)
-7350                 For Each id In phases.Keys
-7360                     f = files(CLng(id))
-7370                     If f(2) = w Then
+9360         sh.Range("A2:C2").ClearContents: sh.Range("A2:C2").Merge
+9370         sh.Range("A2").Value2 = phaseSummary
+9380         headerBand sh.Range("A2:C2")
+9390         rr = 0
+9400         For Each k In chips.Keys
+9410             entry = chips(k)
+9420             If entry(0) = w Then
+9430                 rr = rr + 1: body(rr, 1) = entry(1): body(rr, 2) = entry(2)
+9440                 For Each id In phases.Keys
+9450                     f = files(CLng(id))
+9460                     If f(2) = w Then
                         Dim xy As String: xy = entry(1) & "|" & entry(2)
-7380                         If f(5).Exists(xy) Then body(rr, 2 + phases(id)) = f(5)(xy)
+9470                         If f(5).Exists(xy) Then body(rr, 2 + phases(id)) = f(5)(xy)
                     End If
                 Next
-7390                 For Each series In columns.Keys
-7400                     key = k & "|" & series
-7410                     If values.Exists(key) Then body(rr, columns(series)) = displayValue(values(key), Split(series, "|")(2))
+9480                 For Each series In columns.Keys
+9490                     key = k & "|" & series
+9500                     If values.Exists(key) Then body(rr, columns(series)) = displayValue(values(key), Split(series, "|")(2))
                 Next
-7420                 If rr = batchRows Then
-7430                     sh.Cells(5 + written, 1).Resize(rr, 2 + columns.Count + nwt).Value2 = body
-7440                     written = written + rr: rr = 0: Erase body
-7450                     If written < count Then
-7460                         batchRows = Application.Min(2000, count - written, Application.Max(1, 20000 \ (2 + columns.Count + nwt)))
-7470                         ReDim body(1 To batchRows, 1 To 2 + columns.Count + nwt)
+9510                 If rr = batchRows Then
+9520                     sh.Cells(5 + written, 1).Resize(rr, 2 + columns.Count + nwt).Value2 = body
+9530                     written = written + rr: rr = 0: Erase body
+9540                     If written < count Then
+9550                         batchRows = Application.Min(2000, count - written, Application.Max(1, 20000 \ (2 + columns.Count + nwt)))
+9560                         ReDim body(1 To batchRows, 1 To 2 + columns.Count + nwt)
                     End If
                 End If
             End If
         Next
-7480         headerBand sh.Cells(4, 1).Resize(1, 2 + columns.Count)
-7490         headerBand sh.Cells(4, 3 + columns.Count).Resize(1, nwt)
-7500         sh.Cells(3, 1).Resize(1, 2 + columns.Count + nwt).Interior.Color = RGB(221, 235, 247)
-7510         sh.UsedRange.ColumnWidth = 14
-7520         sh.Columns("A:B").ColumnWidth = 6
-7530         sh.Cells(1, 3).Resize(1, nwt).EntireColumn.ColumnWidth = 6
-7540         sh.Cells(4, 1).Resize(count + 1, 2 + columns.Count + nwt).AutoFilter
+9570         headerBand sh.Cells(4, 1).Resize(1, 2 + columns.Count)
+9580         headerBand sh.Cells(4, 3 + columns.Count).Resize(1, nwt)
+9590         sh.Cells(3, 1).Resize(1, 2 + columns.Count + nwt).Interior.Color = RGB(221, 235, 247)
+9600         sh.UsedRange.ColumnWidth = 14
+9610         sh.Columns("A:B").ColumnWidth = 6
+9620         sh.Cells(1, 3).Resize(1, nwt).EntireColumn.ColumnWidth = 6
+9630         sh.Cells(4, 1).Resize(count + 1, 2 + columns.Count + nwt).AutoFilter
 nextWafer:
     Next
-7550     createItemLists b, cfg, columns, present, chips, values, lot
+9640     createItemLists b, cfg, columns, present, chips, values, lot
     Dim borderSpans As Object: Set borderSpans = mapBorderSpans(shape, xmin, xmax)
     Dim mapWafers As Object, mapCount As Long, mapColumns As Long, slot As Long, mapNumber As Long
-7560     For Each series In columns.Keys
-7570             mapNumber = mapNumber + 1
-7580             progress 0.5 + 0.45 * ((lotNumber - 1) + mapNumber / columns.Count) / lotTotal, "Building maps " & mapNumber & "/" & columns.Count
-7590             Set mapWafers = dict()
-7600             For Each k In chips.Keys
-7610                 entry = chips(k)
-7620                 If values.Exists(k & "|" & series) Then mapWafers(CStr(entry(0))) = True
+9650     For Each series In columns.Keys
+9660             mapNumber = mapNumber + 1
+9670             progress 0.5 + 0.45 * ((lotNumber - 1) + mapNumber / columns.Count) / lotTotal, "Building maps " & mapNumber & "/" & columns.Count
+9680             Set mapWafers = dict()
+9690             For Each k In chips.Keys
+9700                 entry = chips(k)
+9710                 If values.Exists(k & "|" & series) Then mapWafers(CStr(entry(0))) = True
             Next
-7630             mapCount = mapWafers.Count
-7640             mapColumns = Application.Min(5, mapCount): slot = 0
-7650             parts = Split(series, "|"): phase = CLng(parts(0)): t = parts(1): kind = parts(2)
-7660             a = cfg(t): unit = present(series): mapName = "T" & t & " WT" & phase
-7670             If multiplicity(phase & "|" & t) > 1 Then mapName = mapName & " " & kind
-7680             Set mp = sheet(b, mapName)
-7690             location = "Build map " & mp.Name & " / LOT " & lot
-7700             mp.Cells(1, 1).Resize(1, Application.Max(8, mapColumns * (width + 1))).Merge
-7710             headerBand mp.Range("A1").MergeArea
-7720             mp.Rows(1).RowHeight = 30
-7730             mp.Range("A1").Font.Size = 26
-7740     tryShrinkToFit mp.Range("A1")
-7750     mapSolidBorders mp.Range("A1").MergeArea
-7760             mp.Range("A1").Value2 = Left$(lot, 6) & " / " & a(1) & " / " & mp.Name & IIf(unit = "", "", " [" & unit & "]")
-7770             indices.Add Array(phase, CLng(t), kind, unit, a(1), columns(series), mp.Name)
+9720             mapCount = mapWafers.Count
+9730             mapColumns = Application.Min(5, mapCount): slot = 0
+9740             parts = Split(series, "|"): phase = CLng(parts(0)): t = parts(1): kind = parts(2)
+9750             a = cfg(t): unit = present(series): mapName = "T" & t & " WT" & phase
+9760             If multiplicity(phase & "|" & t) > 1 Then mapName = mapName & " " & kind
+9770             Set mp = sheet(b, mapName)
+9780             location = "Build map " & mp.Name & " / LOT " & lot
+9790             mp.Cells(1, 1).Resize(1, Application.Max(8, mapColumns * (width + 1))).Merge
+9800             headerBand mp.Range("A1").MergeArea
+9810             mp.Rows(1).RowHeight = 30
+9820             mp.Range("A1").Font.Size = 20
+9830     tryShrinkToFit mp.Range("A1")
+9840     mapOuterFrame mp.Range("A1").MergeArea
+9850             mp.Range("A1").Value2 = Left$(lot, 6) & " / " & a(1) & " / " & mp.Name & IIf(unit = "", "", " [" & unit & "]")
+9860             indices.Add Array(phase, CLng(t), kind, unit, a(1), columns(series), mp.Name)
             Dim orderIndex As Long
-7780             For orderIndex = 1 To 25
-7790                 w = order(orderIndex)
-7800                 If Not mapWafers.Exists(CStr(w)) Then GoTo nextMapWafer
-7810                 row = 2 + (slot \ mapColumns) * (height + 2): col = 1 + (slot Mod mapColumns) * (width + 1)
+9870             For orderIndex = 1 To 25
+9880                 w = order(orderIndex)
+9890                 If Not mapWafers.Exists(CStr(w)) Then GoTo nextMapWafer
+9900                 row = 2 + (slot \ mapColumns) * (height + 2): col = 1 + (slot Mod mapColumns) * (width + 1)
 
-7820                 slot = slot + 1
-7830                 mp.Cells(row, col).Resize(1, width + 1).Merge
-7840                 headerBand mp.Cells(row, col).MergeArea
-7850                 mp.Cells(row, col).MergeArea.Font.Size = 26
-7860                 mp.Cells(row, col).MergeArea.Interior.Color = RGB(252, 213, 180)
-7870                 mp.Cells(row, col).MergeArea.Font.Color = vbBlack
-7880                 tryShrinkToFit mp.Cells(row, col).MergeArea
-7890                 mp.Rows(row).RowHeight = 30
-7900                 mp.Cells(row, col).Value2 = "#" & Format$(w, "00")
-7910                 writeMapGrid mp, row, col, w, series, CStr(kind), shape, values, xmin, xmax, ymin, ymax
-7920                 mp.Cells(row + 1, col).Resize(1, width + 1).Interior.Color = RGB(217, 217, 217)
-7930                 tryShrinkToFit mp.Cells(row + 1, col).Resize(1, width + 1)
-7940                 mp.Cells(row + 1, col).Resize(height + 1, 1).Interior.Color = RGB(217, 217, 217)
-7950                 tryShrinkToFit mp.Cells(row + 1, col).Resize(height + 1, 1)
-7960     mapSolidBorders mp.Cells(row, col).MergeArea
-7970     mapSolidBorders mp.Cells(row + 1, col).Resize(1, width + 1)
-7980     mapSolidBorders mp.Cells(row + 1, col).Resize(height + 1, 1)
-7990     applyMapBorders mp, borderSpans(CStr(w)), row, col, xmin, ymax
-8000                 nameMapRange mp, "WM_Data_" & Format$(w, "00"), mp.Cells(row + 2, col + 1).Resize(height, width)
+9910                 slot = slot + 1
+9920                 mp.Cells(row, col).Resize(1, width + 1).Merge
+9930                 headerBand mp.Cells(row, col).MergeArea
+9940                 mp.Cells(row, col).MergeArea.Font.Size = 26
+9950                 mp.Cells(row, col).MergeArea.Interior.Color = RGB(252, 213, 180)
+9960                 mp.Cells(row, col).MergeArea.Font.Color = vbBlack
+9970                 tryShrinkToFit mp.Cells(row, col).MergeArea
+9980                 mp.Rows(row).RowHeight = 30
+9990                 mp.Cells(row, col).Value2 = "#" & Format$(w, "00")
+10000                 writeMapGrid mp, row, col, w, series, CStr(kind), shape, values, xmin, xmax, ymin, ymax
+10010                 mp.Cells(row + 1, col).Resize(1, width + 1).Interior.Color = RGB(217, 217, 217)
+10020                 tryShrinkToFit mp.Cells(row + 1, col).Resize(1, width + 1)
+10030                 mp.Cells(row + 1, col).Resize(height + 1, 1).Interior.Color = RGB(217, 217, 217)
+10040                 tryShrinkToFit mp.Cells(row + 1, col).Resize(height + 1, 1)
+10050     mapSolidBorders mp.Cells(row, col).MergeArea
+10060     mapSolidBorders mp.Cells(row + 1, col).Resize(1, width + 1)
+10070     mapSolidBorders mp.Cells(row + 1, col).Resize(height + 1, 1)
+10080     applyMapBorders mp, borderSpans(CStr(w)), row, col, xmin, ymax
+10090                 nameMapRange mp, "WM_Data_" & Format$(w, "00"), mp.Cells(row + 2, col + 1).Resize(height, width)
 nextMapWafer:
             Next
-8010     For i = 0 To mapCount - 1
-        row = 2 + (i \ mapColumns) * (height + 2): col = 1 + (i Mod mapColumns) * (width + 1)
-        mapOuterFrame mp.Cells(row, col).Resize(height + 2, width + 1)
+10100     For i = 0 To mapCount - 1
+10110         row = 2 + (i \ mapColumns) * (height + 2): col = 1 + (i Mod mapColumns) * (width + 1)
+10120         mapOuterFrame mp.Cells(row, col).Resize(height + 2, width + 1)
     Next
-            With mp.UsedRange
-8020                 .Font.Name = "Calibri"
-8030                 .Columns.ColumnWidth = 3.63
+10130             With mp.UsedRange
+10140                 .Font.Name = "Calibri"
+10150                 .Columns.ColumnWidth = 3.63
             End With
-8040             For i = 0 To mapColumns - 1
-8050                 mp.Columns(1 + i * (width + 1)).ColumnWidth = 2.75
+10160             For i = 0 To mapColumns - 1
+10170                 mp.Columns(1 + i * (width + 1)).ColumnWidth = 2.75
             Next
-8060             For i = 0 To (mapCount - 1) \ mapColumns
-8070                 row = 2 + i * (height + 2)
-8080                 mp.Rows(row + 1).RowHeight = 15
-8090                 mp.Rows(row + 1).Font.Size = 11
-8100                 mp.Rows(row + 2).Resize(height).RowHeight = 16
-8110                 mp.Rows(row + 2).Resize(height).Font.Size = 10
+10180             For i = 0 To (mapCount - 1) \ mapColumns
+10190                 row = 2 + i * (height + 2)
+10200                 mp.Rows(row + 1).RowHeight = 15
+10210                 mp.Rows(row + 1).Font.Size = 11
+10220                 mp.Rows(row + 2).Resize(height).RowHeight = 16
+10230                 mp.Rows(row + 2).Resize(height).Font.Size = 10
             Next
-8120     For i = 0 To mapCount - 1
-8130         row = 2 + (i \ mapColumns) * (height + 2): col = 1 + (i Mod mapColumns) * (width + 1)
-8140         mp.Cells(row + 2, col).Resize(height).Font.Size = 11
+10240     For i = 0 To mapCount - 1
+10250         row = 2 + (i \ mapColumns) * (height + 2): col = 1 + (i Mod mapColumns) * (width + 1)
+10260         mp.Cells(row + 2, col).Resize(height).Font.Size = 11
     Next
-8150             createMapColorPanel mp, 3 + (((mapCount - 1) \ mapColumns) + 1) * (height + 2), CStr(kind)
-8160             mp.Activate: b.Windows(1).DisplayGridlines = False
+10270             createMapColorPanel mp, 3 + (((mapCount - 1) \ mapColumns) + 1) * (height + 2), CStr(kind)
+10280             mp.UsedRange.Font.Bold = True
+10290             mp.Activate: b.Windows(1).DisplayGridlines = False
     Next
-8170     info.Range("A4:E" & (3 + metadata.Count)).NumberFormat = "@": raw.Columns("I").NumberFormat = "@"
-8180     writeRows info, metadata, 4, 5: writeRows ix, indices, 1, 7: writeRows raw, audit, 1, 10
-8190     audit.CloseStore
-8200     Set audit = Nothing
-8210     For Each sh In b.Worksheets
-8220         sh.Rows(1).Font.Bold = True
+10300     info.Range("A4:E" & (3 + metadata.Count)).NumberFormat = "@": raw.Columns("I").NumberFormat = "@"
+10310     writeRows info, metadata, 4, 5: writeRows ix, indices, 1, 7: writeRows raw, audit, 1, 10
+10320     audit.CloseStore
+10330     Set audit = Nothing
+10340     For Each sh In b.Worksheets
+10350         sh.Rows(1).Font.Bold = True
     Next
-8230     location = "Format source tables"
-8240     info.Columns("A:E").AutoFit: ix.Columns("A:G").AutoFit
-8250     raw.Columns("A").ColumnWidth = 45
-8260     raw.Columns("B:H").ColumnWidth = 14
-8270     raw.Columns("I").ColumnWidth = 60
-8280     raw.Columns("J").ColumnWidth = 16
-8290     With info
-8300         .Range("A1:E1").Merge
-8310         .Range("A1").Value2 = "LOT ID / WT Information"
-8320         headerBand .Range("A1:E1")
-8330         .Range("A1").Font.Size = 16
-8340         .Rows(1).RowHeight = 32
-8350         .Range("A2:E2").Merge
-8360         .Range("A2").Value2 = "LOT " & lot & "    |    Wafers: " & waferCount & "    |    ASC files: " & phases.Count
-8370         .Range("A2:E2").Interior.Color = RGB(221, 235, 247)
-8380         .Rows(2).RowHeight = 24
-8390         headerBand .Range("A4:E4")
-8400         .Columns("A:C").ColumnWidth = 14
-8410         .Columns("D").ColumnWidth = Application.Max(18, Len(lot) + 4)
-8420         .Columns("E").ColumnWidth = Application.Min(75, Application.Max(24, .Columns("E").ColumnWidth))
-8430         .Range("E5:E" & (3 + metadata.Count)).WrapText = True
-8440         .Range("A5:E" & (3 + metadata.Count)).Rows.AutoFit
-8450         .Range("A4:E" & (3 + metadata.Count)).AutoFilter
+10360     location = "Format source tables"
+10370     info.Columns("A:E").AutoFit: ix.Columns("A:G").AutoFit
+10380     raw.Columns("A").ColumnWidth = 45
+10390     raw.Columns("B:H").ColumnWidth = 14
+10400     raw.Columns("I").ColumnWidth = 60
+10410     raw.Columns("J").ColumnWidth = 16
+10420     With info
+10430         .Range("A1:E1").Merge
+10440         .Range("A1").Value2 = "LOT ID / WT Information"
+10450         headerBand .Range("A1:E1")
+10460         .Range("A1").Font.Size = 16
+10470         .Rows(1).RowHeight = 32
+10480         .Range("A2:E2").Merge
+10490         .Range("A2").Value2 = "LOT " & lot & "    |    Wafers: " & waferCount & "    |    ASC files: " & phases.Count
+10500         .Range("A2:E2").Interior.Color = RGB(221, 235, 247)
+10510         .Rows(2).RowHeight = 24
+10520         headerBand .Range("A4:E4")
+10530         .Columns("A:C").ColumnWidth = 14
+10540         .Columns("D").ColumnWidth = Application.Max(18, Len(lot) + 4)
+10550         .Columns("E").ColumnWidth = Application.Min(75, Application.Max(24, .Columns("E").ColumnWidth))
+10560         .Range("E5:E" & (3 + metadata.Count)).WrapText = True
+10570         .Range("A5:E" & (3 + metadata.Count)).Rows.AutoFit
+10580         .Range("A4:E" & (3 + metadata.Count)).AutoFilter
     End With
-8460     headerBand ix.Range("A1:G1")
-8470     headerBand raw.Range("A1:J1")
-8480     info.Activate
-8490     Exit Sub
+10590     headerBand ix.Range("A1:G1")
+10600     headerBand raw.Range("A1:J1")
+10610     info.Activate
+10620     Exit Sub
 reportFailed:
-8500     captureError "report", Erl
-8510     Err.Raise errorCode, errorSource, errorDescription
+10630     captureError "report", Erl
+10640     Err.Raise errorCode, errorSource, errorDescription
 End Sub
 Private Function ArraySheets(b As Workbook) As Sheets
-8520     Set ArraySheets = b.Worksheets
+10650     Set ArraySheets = b.Worksheets
 End Function
 Public Function RunBatch(paths As Collection, ByVal parent As String, Optional ByVal chunk As Long = 65536, Optional ByVal openReports As Boolean = True) As String
     Dim files As New Collection, records As New RecordStore, cfg As Object, lots As Object
     Dim p As Variant, f As Variant, lot As Variant, b As Workbook, stage As String, dest As String, msg As String
     Dim fs As Object, started As Double, seconds As Double, oldScreen As Boolean
     Dim oldStatus As Variant, oldStatusVisible As Boolean, oldAlerts As Boolean
-8530     oldAlerts = Application.DisplayAlerts
-8540     If running Then Err.Raise vbObjectError + 304, , "An import is already running"
-8550     resetError
-8560     location = "Initialize import"
-8570     running = True
-8580     oldStatus = Application.StatusBar: oldStatusVisible = Application.DisplayStatusBar
-8590     Application.DisplayStatusBar = True
-8600     runStarted = (CDbl(Date) + Timer / 86400#): lastProgress = 0: lastFraction = 0
-8610     On Error GoTo bad
-8620     oldScreen = Application.ScreenUpdating: Application.ScreenUpdating = False
+10660     oldAlerts = Application.DisplayAlerts
+10670     If running Then Err.Raise vbObjectError + 304, , "An import is already running"
+10680     resetError
+10690     location = "Initialize import"
+10700     running = True
+10710     oldStatus = Application.StatusBar: oldStatusVisible = Application.DisplayStatusBar
+10720     Application.DisplayStatusBar = True
+10730     runStarted = (CDbl(Date) + Timer / 86400#): lastProgress = 0: lastFraction = 0
+10740     On Error GoTo bad
+10750     oldScreen = Application.ScreenUpdating: Application.ScreenUpdating = False
     Dim order As Variant: order = waferOrder()
-8630     started = Timer: Set cfg = configuration(): Set lots = dict(): Set fs = CreateObject("Scripting.FileSystemObject")
-8640     progress 0, "Validating Config", True
-8650     fileTotal = paths.Count: fileNumber = 0
-8660     If paths.Count = 0 Or chunk < 1 Then fail "Empty input or invalid chunk size"
-8670     For Each p In paths
-8680         fileNumber = fileNumber + 1
-8690         progress 0.5 * (fileNumber - 1) / fileTotal, "Reading ASC " & fileNumber & "/" & fileTotal, True
-8700         readASC CStr(p), cfg, files, records, chunk
-8710         f = files(files.Count): lots(Left$(CStr(f(1)), 6)) = True
+10760     started = Timer: Set cfg = configuration(): Set lots = dict(): Set fs = CreateObject("Scripting.FileSystemObject")
+10770     progress 0, "Validating Config", True
+10780     fileTotal = paths.Count: fileNumber = 0
+10790     If paths.Count = 0 Or chunk < 1 Then fail "Empty input or invalid chunk size"
+10800     For Each p In paths
+10810         fileNumber = fileNumber + 1
+10820         progress 0.5 * (fileNumber - 1) / fileTotal, "Reading ASC " & fileNumber & "/" & fileTotal, True
+10830         readASC CStr(p), cfg, files, records, chunk
+10840         f = files(files.Count): lots(Left$(CStr(f(1)), 6)) = True
     Next
-8720     location = "Create output folder: " & parent
-8730     stage = fs.BuildPath(parent, fs.GetTempName): fs.CreateFolder stage
-8740     dest = fs.BuildPath(parent, "Wafer Report " & Format$(Now, "yyyymmdd-hhnnss") & "-" & fs.GetBaseName(stage))
+10850     location = "Create output folder: " & parent
+10860     stage = fs.BuildPath(parent, fs.GetTempName): fs.CreateFolder stage
+10870     dest = fs.BuildPath(parent, "Wafer Report " & Format$(Now, "yyyymmdd-hhnnss") & "-" & fs.GetBaseName(stage))
     Dim skipped As Long, importedCount As Long
-8750     importedCount = records.Count
+10880     importedCount = records.Count
     Dim safe As String, ch As Variant, reportName As String
     Dim reportNames As New Collection, reportPath As Variant, openWarning As String
     Dim combined As Workbook, prefix As String, ixRow As Long
     Dim sh As Worksheet, pcs As Long, maxWT As Long, wtLabel As String, fileIndex As Long
-8760     lotTotal = lots.Count: lotNumber = 0
+10890     lotTotal = lots.Count: lotNumber = 0
 
-8770     For Each lot In lots.Keys
-8780         lotNumber = lotNumber + 1
-8790         progress 0.5 + 0.45 * (lotNumber - 1) / lotTotal, "Building LOT " & lot, True
-8800         location = "Report LOT " & lot: Set b = Workbooks.Add(xlWBATWorksheet)
-8810         b.Styles("Normal").Font.Name = "Calibri"
-8820         b.Styles("Normal").Font.Size = 11
-8830         b.Styles("Normal").HorizontalAlignment = xlCenter
-8840         b.Styles("Normal").VerticalAlignment = xlCenter
-8850         report b, CStr(lot), cfg, files, records, skipped, order
-8860         prefix = ""
-8870         If lots.Count > 1 Then prefix = "L" & Format$(lotNumber, "00") & "_"
-8880         If prefix <> "" Then
-8890             For Each sh In b.Worksheets
-8900                 sh.Name = prefix & sh.Name
+10900     For Each lot In lots.Keys
+10910         lotNumber = lotNumber + 1
+10920         progress 0.5 + 0.45 * (lotNumber - 1) / lotTotal, "Building LOT " & lot, True
+10930         location = "Report LOT " & lot: Set b = Workbooks.Add(xlWBATWorksheet)
+10940         b.Styles("Normal").Font.Name = "Calibri"
+10950         b.Styles("Normal").Font.Size = 11
+10960         b.Styles("Normal").HorizontalAlignment = xlCenter
+10970         b.Styles("Normal").VerticalAlignment = xlCenter
+10980         report b, CStr(lot), cfg, files, records, skipped, order
+10990         prefix = ""
+11000         If lots.Count > 1 Then prefix = "L" & Format$(lotNumber, "00") & "_"
+11010         If prefix <> "" Then
+11020             For Each sh In b.Worksheets
+11030                 sh.Name = prefix & sh.Name
             Next
-8910             For Each sh In b.Worksheets
-8920                 If logicalName(sh.Name) = "Raw Continuation" Then
-8930                     For ixRow = 2 To sh.Cells(sh.Rows.Count, 1).End(xlUp).Row
-8940                         sh.Cells(ixRow, 7).Value2 = prefix & sh.Cells(ixRow, 7).Value2
+11040             For Each sh In b.Worksheets
+11050                 If logicalName(sh.Name) = "Raw Continuation" Then
+11060                     For ixRow = 2 To sh.Cells(sh.Rows.Count, 1).End(xlUp).Row
+11070                         sh.Cells(ixRow, 7).Value2 = prefix & sh.Cells(ixRow, 7).Value2
                     Next
                 End If
             Next
-8950             Set sh = b.Worksheets(prefix & "Import Index")
-8960             For ixRow = 2 To sh.Cells(sh.Rows.Count, 1).End(xlUp).Row
-8970                 sh.Cells(ixRow, 7).Value2 = prefix & sh.Cells(ixRow, 7).Value2
+11080             Set sh = b.Worksheets(prefix & "Import Index")
+11090             For ixRow = 2 To sh.Cells(sh.Rows.Count, 1).End(xlUp).Row
+11100                 sh.Cells(ixRow, 7).Value2 = prefix & sh.Cells(ixRow, 7).Value2
             Next
         End If
-8980         If combined Is Nothing Then
-8990             Set combined = b: Set b = Nothing
+11110         If combined Is Nothing Then
+11120             Set combined = b: Set b = Nothing
         Else
-9000             location = "Copy LOT " & lot & " into combined report"
-9010             b.Worksheets.Copy After:=combined.Sheets(combined.Sheets.Count)
-9020             b.Close False: Set b = Nothing
+11130             location = "Copy LOT " & lot & " into combined report"
+11140             b.Worksheets.Copy After:=combined.Sheets(combined.Sheets.Count)
+11150             b.Close False: Set b = Nothing
         End If
     Next
-9030     records.CloseStore
-9040     Set records = Nothing
-9050     SortMapSheets combined
-9060     pcs = 0: maxWT = 0
-9070     For Each sh In combined.Worksheets
-9080         If Left$(logicalName(sh.Name), 1) = "#" Then pcs = pcs + 1
+11160     records.CloseStore
+11170     Set records = Nothing
+11180     SortMapSheets combined
+11190     pcs = 0: maxWT = 0
+11200     For Each sh In combined.Worksheets
+11210         If Left$(logicalName(sh.Name), 1) = "#" Then pcs = pcs + 1
     Next
-9090     For fileIndex = 1 To files.Count
-9100         maxWT = Application.Max(maxWT, wt(files, fileIndex))
+11220     For fileIndex = 1 To files.Count
+11230         maxWT = Application.Max(maxWT, wt(files, fileIndex))
     Next
-9110     f = files(1): safe = Left$(CStr(f(1)), 6)
-9120     For Each ch In Array("\", "/", ":", "*", "?", Chr$(34), "<", ">", "|")
-9130         safe = Replace(safe, ch, "_")
+11240     f = files(1): safe = Left$(CStr(f(1)), 6)
+11250     For Each ch In Array("\", "/", ":", "*", "?", Chr$(34), "<", ">", "|")
+11260         safe = Replace(safe, ch, "_")
     Next
-9140     wtLabel = "WT1"
-9150     If maxWT > 1 Then wtLabel = wtLabel & "-WT" & maxWT
-9160     If lots.Count > 1 Then wtLabel = wtLabel & "_" & lots.Count & "lots"
-9170     reportName = safe & "_" & wtLabel & "_" & pcs & "pcs_TNOdata_" & Format$(Date, "yyyymmdd") & ".xlsx"
-9180     progress 0.97, "Saving combined report", True
-9190     location = "Save combined report: " & fs.BuildPath(stage, reportName)
-9200     combined.SaveAs fs.BuildPath(stage, reportName), xlOpenXMLWorkbook
-9210     FreezeReportPanes combined
-9220     combined.Save
-9230     reportNames.Add reportName
-9240     combined.Close False: Set combined = Nothing
-9250     location = "Publish report folder: " & dest
-9260     fs.MoveFolder stage, dest: stage = ""
-9270     If openReports Then
-9280         For Each reportPath In reportNames
-9290             progress 0.99, "Opening " & reportPath, True
-9300             On Error Resume Next
-9310             Err.Clear
-9320             Workbooks.Open fs.BuildPath(dest, CStr(reportPath)), UpdateLinks:=0
-9330             If Err.Number <> 0 Then openWarning = openWarning & vbCrLf & "Could not open: " & reportPath & " (" & Err.Description & ")"
-9340             On Error GoTo bad
+11270     wtLabel = "WT1"
+11280     If maxWT > 1 Then wtLabel = wtLabel & "-WT" & maxWT
+11290     If lots.Count > 1 Then wtLabel = wtLabel & "_" & lots.Count & "lots"
+11300     reportName = safe & "_" & wtLabel & "_" & pcs & "pcs_TNOdata_" & Format$(Date, "yyyymmdd") & ".xlsx"
+11310     progress 0.97, "Saving combined report", True
+11320     location = "Save combined report: " & fs.BuildPath(stage, reportName)
+11330     combined.SaveAs fs.BuildPath(stage, reportName), xlOpenXMLWorkbook
+11340     FreezeReportPanes combined
+11350     combined.Save
+11360     reportNames.Add reportName
+11370     combined.Close False: Set combined = Nothing
+11380     location = "Publish report folder: " & dest
+11390     fs.MoveFolder stage, dest: stage = ""
+11400     If openReports Then
+11410         For Each reportPath In reportNames
+11420             progress 0.99, "Opening " & reportPath, True
+11430             On Error Resume Next
+11440             Err.Clear
+11450             Workbooks.Open fs.BuildPath(dest, CStr(reportPath)), UpdateLinks:=0
+11460             If Err.Number <> 0 Then openWarning = openWarning & vbCrLf & "Could not open: " & reportPath & " (" & Err.Description & ")"
+11470             On Error GoTo bad
         Next
     End If
-9350     progress 1, "Complete", True
-9360     seconds = ((CDbl(Date) + Timer / 86400#) - runStarted) * 86400#
-9370     RunBatch = "1 report / " & files.Count & " files / " & importedCount & " source records / " & skipped & " skipped file-TNO pairs / " & "Elapsed time: " & elapsedText() & " (" & Format$(seconds, "0.0") & " s)" & IIf(openWarning = "", "", vbCrLf & openWarning) & vbCrLf & dest
-9380     Application.StatusBar = oldStatus: Application.DisplayStatusBar = oldStatusVisible
-9390     running = False
-9400     Application.ScreenUpdating = oldScreen
-9410     Exit Function
+11480     progress 1, "Complete", True
+11490     seconds = ((CDbl(Date) + Timer / 86400#) - runStarted) * 86400#
+11500     RunBatch = "1 report / " & files.Count & " files / " & importedCount & " source records / " & skipped & " skipped file-TNO pairs / " & "Elapsed time: " & elapsedText() & " (" & Format$(seconds, "0.0") & " s)" & IIf(openWarning = "", "", vbCrLf & openWarning) & vbCrLf & dest
+11510     Application.StatusBar = oldStatus: Application.DisplayStatusBar = oldStatusVisible
+11520     running = False
+11530     Application.ScreenUpdating = oldScreen
+11540     Exit Function
 bad:
-9420     captureError "RunBatch", Erl
-9430     msg = errorDetails()
+11550     captureError "RunBatch", Erl
+11560     msg = errorDetails()
     Dim logPath As String: logPath = saveErrorLog(msg)
-9440     msg = msg & vbCrLf & "Error log: " & logPath
-9450     lastFailure = msg
-9460     On Error Resume Next
-9470     records.CloseStore
-9480     Set records = Nothing
-9490     If Not b Is Nothing Then b.Close False
-9500     If Not combined Is Nothing Then combined.Close False
-9510     Application.DisplayAlerts = oldAlerts
-9520     If Len(stage) Then
-9530         If fs.FolderExists(stage) Then fs.DeleteFolder stage, True
+11570     msg = msg & vbCrLf & "Error log: " & logPath
+11580     lastFailure = msg
+11590     On Error Resume Next
+11600     records.CloseStore
+11610     Set records = Nothing
+11620     If Not b Is Nothing Then b.Close False
+11630     If Not combined Is Nothing Then combined.Close False
+11640     Application.DisplayAlerts = oldAlerts
+11650     If Len(stage) Then
+11660         If fs.FolderExists(stage) Then fs.DeleteFolder stage, True
     End If
-9540     Application.ScreenUpdating = oldScreen
-9550     Application.StatusBar = oldStatus: Application.DisplayStatusBar = oldStatusVisible
-9560     running = False
-9570     On Error GoTo 0: Err.Raise errorCode, errorSource, msg
+11670     Application.ScreenUpdating = oldScreen
+11680     Application.StatusBar = oldStatus: Application.DisplayStatusBar = oldStatusVisible
+11690     running = False
+11700     On Error GoTo 0: Err.Raise errorCode, errorSource, msg
 End Function
 Private Function logicalName(ByVal name As String) As String
-9580     logicalName = name
-9590     If Not match(name, "^L\d+_") Is Nothing Then logicalName = Mid$(name, InStr(name, "_") + 1)
+11710     logicalName = name
+11720     If Not match(name, "^L\d+_") Is Nothing Then logicalName = Mid$(name, InStr(name, "_") + 1)
 End Function
 Private Sub FreezeReportPanes(ByVal book As Workbook)
     Dim oldScreen As Boolean: oldScreen = Application.ScreenUpdating
-9600     Application.ScreenUpdating = True
+11730     Application.ScreenUpdating = True
     Dim sh As Worksheet, win As Window, freezeRows As Long, freezeColumns As Long, c As Long
-9610     Set win = book.Windows(1)
-9620     For Each sh In book.Worksheets
-9630         freezeRows = 1: freezeColumns = 0
-9640         If Left$(logicalName(sh.Name), 1) = "#" Then
-9650             freezeRows = 4: freezeColumns = 2
-9660             For c = 3 To sh.Cells(4, sh.Columns.Count).End(xlToLeft).Column
-9670                 If sh.Cells(4, c).Value2 <> "CAT" Then Exit For
-9680                 freezeColumns = c
+11740     Set win = book.Windows(1)
+11750     For Each sh In book.Worksheets
+11760         freezeRows = 1: freezeColumns = 0
+11770         If Left$(logicalName(sh.Name), 1) = "#" Then
+11780             freezeRows = 4: freezeColumns = 2
+11790             For c = 3 To sh.Cells(4, sh.Columns.Count).End(xlToLeft).Column
+11800                 If sh.Cells(4, c).Value2 <> "CAT" Then Exit For
+11810                 freezeColumns = c
             Next
         ElseIf Left$(logicalName(sh.Name), 6) = "List T" Then
-9690             freezeRows = 2: freezeColumns = 2
+11820             freezeRows = 2: freezeColumns = 2
         ElseIf logicalName(sh.Name) = "Import Info" Then
-9700             freezeRows = 4
+11830             freezeRows = 4
         End If
         ' Pane settings are optional display features.
-9710         On Error Resume Next
-9720         book.Activate
-9730         sh.Activate
-9740         Set win = Application.ActiveWindow
-9750         win.View = xlNormalView
-9760         win.WindowState = xlNormal
-9770         sh.Cells(freezeRows + 1, freezeColumns + 1).Select
-9780         If win.FreezePanes Then win.FreezePanes = False
-9790         win.SplitColumn = freezeColumns
-9800         win.SplitRow = freezeRows
-9810         win.FreezePanes = True
-9820         If Not match(logicalName(sh.Name), "^T\d+ WT\d+") Is Nothing Then
-9830             win.Zoom = 100
-9840             sh.Range("A2").Select
-9850             win.ScrollRow = 1: win.ScrollColumn = 1
+11840         On Error Resume Next
+11850         book.Activate
+11860         sh.Activate
+11870         Set win = Application.ActiveWindow
+11880         win.View = xlNormalView
+11890         win.WindowState = xlNormal
+11900         sh.Cells(freezeRows + 1, freezeColumns + 1).Select
+11910         If win.FreezePanes Then win.FreezePanes = False
+11920         win.SplitColumn = freezeColumns
+11930         win.SplitRow = freezeRows
+11940         win.FreezePanes = True
+11950         If Not match(logicalName(sh.Name), "^T\d+ WT\d+") Is Nothing Then
+11960             win.Zoom = 100
+11970             sh.Range("A2").Select
+11980             win.ScrollRow = 1: win.ScrollColumn = 1
         End If
-9860         On Error GoTo 0
+11990         On Error GoTo 0
     Next
-9870     book.Worksheets(1).Activate
-9880     Application.ScreenUpdating = oldScreen
+12000     book.Worksheets(1).Activate
+12010     Application.ScreenUpdating = oldScreen
 End Sub
 Public Function SortMapSheets(ByVal book As Workbook) As Long
     Dim maps As New Collection, sh As Worksheet, candidate As Worksheet, button As Button
     Dim m As Object, other As Object, i As Long, position As Long
-9890     For Each sh In book.Worksheets
-9900         Set m = match(logicalName(sh.Name), "^T(\d+) WT(\d+)( (CURRENT|FCNTD|VMIN))?$")
-9910         If Not m Is Nothing Then
-9920             position = maps.Count + 1
-9930             For i = 1 To maps.Count
-9940                 Set candidate = maps(i)
-9950                 Set other = match(logicalName(candidate.Name), "^T(\d+) WT(\d+)( (CURRENT|FCNTD|VMIN))?$")
-9960                 If CLng(m.SubMatches(0)) < CLng(other.SubMatches(0)) Then
-9970                     position = i: Exit For
+12020     For Each sh In book.Worksheets
+12030         Set m = match(logicalName(sh.Name), "^T(\d+) WT(\d+)( (CURRENT|FCNTD|VMIN))?$")
+12040         If Not m Is Nothing Then
+12050             position = maps.Count + 1
+12060             For i = 1 To maps.Count
+12070                 Set candidate = maps(i)
+12080                 Set other = match(logicalName(candidate.Name), "^T(\d+) WT(\d+)( (CURRENT|FCNTD|VMIN))?$")
+12090                 If CLng(m.SubMatches(0)) < CLng(other.SubMatches(0)) Then
+12100                     position = i: Exit For
                 End If
-9980                 If CLng(m.SubMatches(0)) = CLng(other.SubMatches(0)) Then
-9990                     If CLng(m.SubMatches(1)) < CLng(other.SubMatches(1)) Then
-10000                         position = i: Exit For
+12110                 If CLng(m.SubMatches(0)) = CLng(other.SubMatches(0)) Then
+12120                     If CLng(m.SubMatches(1)) < CLng(other.SubMatches(1)) Then
+12130                         position = i: Exit For
                     End If
-10010                     If CLng(m.SubMatches(1)) = CLng(other.SubMatches(1)) And sh.Name < candidate.Name Then
-10020                         position = i: Exit For
+12140                     If CLng(m.SubMatches(1)) = CLng(other.SubMatches(1)) And sh.Name < candidate.Name Then
+12150                         position = i: Exit For
                     End If
                 End If
             Next
-10030             If position <= maps.Count Then
-10040                 maps.Add sh, Before:=position
+12160             If position <= maps.Count Then
+12170                 maps.Add sh, Before:=position
             Else
-10050                 maps.Add sh
+12180                 maps.Add sh
             End If
         End If
     Next
     Dim wafers As New Collection, lists As New Collection
-10060     For Each sh In book.Worksheets
-10070         If Left$(logicalName(sh.Name), 1) = "#" Then wafers.Add sh
-10080         If Left$(logicalName(sh.Name), 6) = "List T" Then lists.Add sh
+12190     For Each sh In book.Worksheets
+12200         If Left$(logicalName(sh.Name), 1) = "#" Then wafers.Add sh
+12210         If Left$(logicalName(sh.Name), 6) = "List T" Then lists.Add sh
     Next
-10090     For Each sh In wafers
-10100         If sh.Index <> book.Sheets.Count Then sh.Move After:=book.Sheets(book.Sheets.Count)
+12220     For Each sh In wafers
+12230         If sh.Index <> book.Sheets.Count Then sh.Move After:=book.Sheets(book.Sheets.Count)
     Next
-10110     For i = 1 To maps.Count
-10120         Set sh = maps(i)
-10130         For Each button In sh.Buttons
-10140             If button.Caption = "Apply Colors" Then button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!ApplyMapColors"
+12240     For i = 1 To maps.Count
+12250         Set sh = maps(i)
+12260         For Each button In sh.Buttons
+12270             If button.Caption = "Apply Colors" Then button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!ApplyMapColors"
+12280             If button.Caption = "Box Plot" Then button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!CreateMapBoxPlot"
+12290             button.Font.Bold = True
         Next
-10150         If sh.Index <> book.Sheets.Count Then sh.Move After:=book.Sheets(book.Sheets.Count)
+12300         If sh.Index <> book.Sheets.Count Then sh.Move After:=book.Sheets(book.Sheets.Count)
     Next
-10160     For Each sh In lists
-10170         If sh.Index <> book.Sheets.Count Then sh.Move After:=book.Sheets(book.Sheets.Count)
+12310     For Each sh In lists
+12320         If sh.Index <> book.Sheets.Count Then sh.Move After:=book.Sheets(book.Sheets.Count)
     Next
     Dim logName As Variant, logs As New Collection
-10180     For Each logName In Array("Import Info", "Import Index", "Records", "Raw Continuation", "Import Warnings", "Log")
-10190         For Each sh In book.Worksheets
-10200             If logicalName(sh.Name) = logName Or (Left$(logicalName(sh.Name), Len(logName) + 1) = logName & " " And IsNumeric(Mid$(logicalName(sh.Name), Len(logName) + 2))) Then
-10210                 logs.Add sh
+12330     For Each logName In Array("Import Info", "Import Index", "Records", "Raw Continuation", "Import Warnings", "Log", "Box Plot Data")
+12340         For Each sh In book.Worksheets
+12350             If logicalName(sh.Name) = logName Or (Left$(logicalName(sh.Name), Len(logName) + 1) = logName & " " And IsNumeric(Mid$(logicalName(sh.Name), Len(logName) + 2))) Then
+12360                 logs.Add sh
             End If
         Next
     Next
-10220     For Each sh In logs
-10230         If sh.Index <> book.Sheets.Count Then sh.Move After:=book.Sheets(book.Sheets.Count)
+12370     For Each sh In logs
+12380         If sh.Index <> book.Sheets.Count Then sh.Move After:=book.Sheets(book.Sheets.Count)
     Next
-10240     book.Worksheets(1).Activate
-10250     SortMapSheets = maps.Count
+12390     book.Worksheets(1).Activate
+12400     SortMapSheets = maps.Count
 End Function
 Public Sub SortOpenMaps()
-10260     If running Then Exit Sub
-10270     resetError
-10280     location = "Sort open map sheets"
+12410     If running Then Exit Sub
+12420     resetError
+12430     location = "Sort open map sheets"
     Dim book As Workbook, sh As Worksheet, eligible As Boolean, total As Long, oldScreen As Boolean
-10290     On Error GoTo bad
-10300     oldScreen = Application.ScreenUpdating: Application.ScreenUpdating = False
-10310     For Each book In Application.Workbooks
-10320         eligible = False
-10330         For Each sh In book.Worksheets
-10340             If logicalName(sh.Name) = "Import Index" Then eligible = True
+12440     On Error GoTo bad
+12450     oldScreen = Application.ScreenUpdating: Application.ScreenUpdating = False
+12460     For Each book In Application.Workbooks
+12470         eligible = False
+12480         For Each sh In book.Worksheets
+12490             If logicalName(sh.Name) = "Import Index" Then eligible = True
         Next
-10350         If eligible Then total = total + SortMapSheets(book)
+12500         If eligible Then total = total + SortMapSheets(book)
     Next
-10360     Application.ScreenUpdating = oldScreen
-10370     MsgBox total & " map sheets sorted by TNO and WT (ascending). Save the report to keep the order.", vbInformation
-10380     Exit Sub
+12510     Application.ScreenUpdating = oldScreen
+12520     MsgBox total & " map sheets sorted by TNO and WT (ascending). Save the report to keep the order.", vbInformation
+12530     Exit Sub
 bad:
-10390     captureError "SortOpenMaps", Erl
+12540     captureError "SortOpenMaps", Erl
     Dim detail As String: detail = errorDetails()
     Dim logPath As String: logPath = saveErrorLog(detail)
-10400     Application.ScreenUpdating = oldScreen
-10410     MsgBox detail & vbCrLf & "Error log: " & logPath, vbExclamation, "SRAM Map Error"
+12550     Application.ScreenUpdating = oldScreen
+12560     MsgBox detail & vbCrLf & "Error log: " & logPath, vbExclamation, "SRAM Map Error"
 
 End Sub
 Public Sub ImportAndAnalyze()
     Dim fd As FileDialog, p As Variant, paths As New Collection, parent As String
-10420     On Error GoTo bad
-10430     Set fd = Application.FileDialog(msoFileDialogFilePicker)
-10440     fd.Title = "Select ASC files"
-10450     fd.ButtonName = "Import"
-10460     fd.AllowMultiSelect = True: fd.Filters.Clear: fd.Filters.Add "ASC files", "*.asc"
-10470     If fd.Show <> -1 Then Exit Sub
-10480     For Each p In fd.SelectedItems: paths.Add CStr(p): Next
-10490     parent = CreateObject("Scripting.FileSystemObject").GetParentFolderName(CStr(paths(1)))
-10500     MsgBox RunBatch(paths, parent), vbInformation
-10510     Exit Sub
+12570     On Error GoTo bad
+12580     Set fd = Application.FileDialog(msoFileDialogFilePicker)
+12590     fd.Title = "Select ASC files"
+12600     fd.ButtonName = "Import"
+12610     fd.AllowMultiSelect = True: fd.Filters.Clear: fd.Filters.Add "ASC files", "*.asc"
+12620     If fd.Show <> -1 Then Exit Sub
+12630     For Each p In fd.SelectedItems: paths.Add CStr(p): Next
+12640     parent = CreateObject("Scripting.FileSystemObject").GetParentFolderName(CStr(paths(1)))
+12650     MsgBox RunBatch(paths, parent), vbInformation
+12660     Exit Sub
 bad:
-10520     MsgBox IIf(lastFailure = "", Err.Description, lastFailure), vbExclamation, "SRAM Import Error " & Err.Number
+12670     MsgBox IIf(lastFailure = "", Err.Description, lastFailure), vbExclamation, "SRAM Import Error " & Err.Number
 End Sub
 Public Function VerifyBatch(ByVal fileList As String, ByVal parent As String, Optional ByVal openReports As Boolean = False, Optional ByVal chunk As Long = 7) As String
     Dim paths As New Collection, p As Variant
-10530     On Error GoTo failed
-10540     For Each p In Split(fileList, "|"): paths.Add CStr(p): Next
-10550     VerifyBatch = RunBatch(paths, parent, chunk, openReports)
-10560     Exit Function
+12680     On Error GoTo failed
+12690     For Each p In Split(fileList, "|"): paths.Add CStr(p): Next
+12700     VerifyBatch = RunBatch(paths, parent, chunk, openReports)
+12710     Exit Function
 failed:
-10570     VerifyBatch = "ERROR " & IIf(lastFailure = "", Err.Description, lastFailure)
+12720     VerifyBatch = "ERROR " & IIf(lastFailure = "", Err.Description, lastFailure)
 End Function

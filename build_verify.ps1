@@ -43,12 +43,14 @@ try {
  $btn.Caption='Import and Analyze'
  $btn.Font.Name="Calibri"
  $btn.Font.Size=11
+ $btn.Font.Bold=$true
  $btn.OnAction='ImportAndAnalyze'
  $anchor=$s.Range('D3')
  $sort=$s.Buttons().Add($anchor.Left+4,$anchor.Top+4,$anchor.Width-8,26)
  $sort.Caption='Sort Maps'
  $sort.Font.Name='Calibri'
  $sort.Font.Size=11
+ $sort.Font.Bold=$true
  $sort.Placement=2
  $sort.OnAction='SortOpenMaps'
  $store=$b.VBProject.VBComponents.Add(2)

@@ -1,0 +1,23 @@
+PASS Box Plot fixture imports zero negative outlier and unavailable values
+PASS Map title is 20 points and title axes chip and range text are bold
+PASS first Map title row has complete solid medium frame
+PASS both Map buttons are bold and Box Plot callback is present
+PASS only two wafers containing actual numeric values become Box Plot groups
+PASS inclusive quartiles median zero Tukey whiskers and high outlier agree with known data
+PASS negative measurements produce correct quartiles and whiskers
+PASS auditable statistics are stored on a hidden last sheet
+PASS Box Plot axes dynamically cover raw extrema and actual group count
+PASS Box Plot labels use measured wafer numbers without missing wafer slots
+PASS dynamic rounded axes use clean whole-number tick labels
+PASS native Excel Box Plot preview rendered
+PASS actual button refresh replaces one chart and updates range and statistics from current data
+PASS saved reopened XLSX retains chart and auditable Box Plot statistics
+PASS Sort Maps reconnects the Box Plot callback
+PASS single-value data has a valid box and nonzero axis span
+PASS maps without numeric data return cleanly instead of raising a chart error
+PASS twenty-five-wafer Box Plot fixture imports
+PASS all 25 wafer boxes and outliers stay within standard Excel series limits
+PASS large zero-IQR Box Plot fixture imports with bounded transfers
+PASS all 13000 values contribute exact statistics while outlier drawing is bounded at 2000
+PASS chart discloses outlier sampling when the drawing limit is reached
+Tested Excel 16.0 Windows (64-bit) NT 10.00; Excel 2016 native installation not available locally
