@@ -1,12 +1,12 @@
-﻿# SRAM Wafer Measurement v2.5.4
+﻿# SRAM Wafer Measurement v2.6.0
 
 從 SRAM ASC 依完整 TNO 匯入 CURRENT、FCNTD、VMIN。每次執行只產生一份 Excel 報表，所有選取的 LOT 與 wafer 資料集中在同一份活頁簿。
 
 ## 下載
 
-- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.4/SRAM_Wafer_Measurement_v2.5.4.xlsm)
-- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.4/Combined_LOT_Report_v2.5.4.xlsx)
-- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.5.4/SRAM_Wafer_Measurement_v2.5.4.zip)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.6.0/SRAM_Wafer_Measurement_v2.6.0.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.6.0/Combined_LOT_Report_v2.6.0.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.6.0/SRAM_Wafer_Measurement_v2.6.0.zip)
 - [VBA 主模組](Measurement.bas) · [磁碟暫存類別](RecordStore.cls) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 設定與操作
@@ -80,7 +80,7 @@ Records 超過單張工作表的列數上限時，會自動建立 Records 2、Re
 
 ## 緊湊 Map 版面
 
-Map 標題保留在第 1 列，wafer 標題直接從第 2 列開始，第 3 列顯示座標。標題列高 30，座標欄寬設定 2.75、Chip 欄寬設定 3.63，座標列高 15、資料列高 16。標題字級 26、X/Y 座標字級 11、Chip 數值字級 10。Map 分頁固定 70% 檢視比例，並凍結總標題列。
+Map 標題保留在第 1 列，wafer 標題直接從第 2 列開始，第 3 列顯示座標。標題列高 30，座標欄寬設定 2.75、Chip 欄寬設定 3.63，座標列高 15、資料列高 16。標題字級 26、X/Y 座標字級 11、Chip 數值字級 10。Map 分頁固定 100% 檢視比例，並凍結總標題列。
 
 同一 wafer 已讀取的晶粒位置，即使該 TNO 沒有數值，也保留框線。CATLST 中的有效晶粒座標亦納入輪廓；外圍未出現的座標留白。測試見 [Map 版面驗證](Map-layout-test-results.txt)。
 
@@ -94,7 +94,7 @@ By wafer 分頁的 X、Y 與各 WT CAT 欄寬縮為 6，量測欄維持 14，座
 Map 下方提供 Color1～Color8、From、To 與 Apply Colors。首次匯入依該 Map 所有 wafer 的有效數值自動產生區間，並套用預設顏色。座標、空白、Pass 與 - 都不參與區間計算，實測 0 會保留。
 
 - FCNTD 使用含上下限的整數區間，依實際最小與最大值估算每組寬度。
-- CURRENT 與 VMIN 使用八組等寬連續區間，From 含下限，To 不含上限，第八組包含最終上限。若只有一個數值，以該值為起點產生有效的遞增區間。
+- CURRENT 與 VMIN 依實際最小／最大值計算八組連續區間，使用 Excel Round 產生兩位小數的界限，最小步距 0.01；必要時向外補足以涵蓋原始最大值。From 含下限，To 不含上限，第八組含上限。單值資料也會產生有效遞增區間。
 - 可修改 From、To，再按 Apply Colors。Color1～Color8 標籤的儲存格底色也可自行更換，按鈕會採用這些顏色。
 - 空白晶粒保留外形框線。VMIN 的 Pass 與 - 使用原本的固定底色。只有 Pass 或 - 的 Map，區間預設留白。
 - 表格下方顯示有效數值筆數與未涵蓋的筆數。重疊、順序錯誤或非數字的區間會提示錯誤，保留上一次成功套用的色彩。
@@ -111,9 +111,9 @@ Wafer 標題使用 RGB(252,213,180)，X/Y 軸使用 RGB(217,217,217)。八階配
 
 ## TNO List 整合
 
-每次匯入自動新增 List T110 等分頁，依 Config 的 TNO 順序建立。每張 List 整合同 LOT 該 TNO 在 #01～#25 的有效資料，按 wafer 升冪排列，座標順序沿用 wafer 明細。欄位為 Wafer、X、Y、各 WT CAT 及各 WT 量測值；多種型態分欄並列。缺少的 WT 值保持空白，0、Pass 與 - 保留。沒有該 TNO 資料的座標略過，也不建立空白片號。
+每次匯入自動新增 List T110 等分頁，依 Config 的 TNO 順序建立。同 LOT／TNO 的各 WT 與量測型態在同頁分區顯示，每區使用 X、Y、#01、#02… 欄位，以同一座標將各 wafer 數值並排；僅納入該區有資料的片號，依片號升冪排列。缺少某片的座標記錄保持空白，0、Pass 與 - 保留。CAT 仍保存在原 wafer 明細。
 
-List 提供篩選、凍結首列與前三欄、置中及自動縮字。TNO 與 item name 可由 Wafer 標題註解查看。多 LOT 沿用 L01_/L02_ 前綴及前六碼分組規則。超過單頁列數自動續頁，使用磁碟暫存與批次陣列寫入。
+每區標題標示 LOT、TNO、WT、型態、單位及 item name，第二列為 X/Y 與 wafer 欄位；下一區緊接在上一區資料之後。List 凍結首兩列及 X/Y 兩欄。使用既有值索引與有界陣列批次寫入，超過 Excel 列數時續頁並重複該區標題與欄位，避免跨頁遺漏。多 LOT 沿用前六碼分組與 L01_/L02_ 分頁前綴。
 
 [List 核對結果](List-test-results.txt)
 
@@ -146,3 +146,13 @@ Map 與量化表最多顯示小數點後兩位，CURRENT/VMIN 固定兩位，FCN
 容錯僅限自動縮字顯示設定，資料驗證、寫入與儲存錯誤仍使用原有診斷與失敗清理。Map 字級、框線、70% 縮放及數值精度維持原規格。
 
 [故障注入結果](Display-fallback-test-results.txt)：讓每次 ShrinkToFit 都拋出 Excel 1004，仍能輸出完整 24 筆模擬來源記錄，Wafer、List、Map 及特殊值均正常。測試環境為 64-bit Excel；使用者回報來自 32-bit Excel，尚未完成該環境實機驗證。此錯誤本身不足以判定記憶體耗盡。
+
+## 輸出配置 v2.6.0
+
+- 分頁類別順序固定為 #Wafer → Map → List → 記錄頁，Sort Maps 也會恢復此順序。
+- #Wafer 的 LOT／Wafer 標題合併 A1:C1，WT 摘要合併 A2:C2，第四列預設開啟篩選。各 WT 數值與 CAT 欄維持原有資料位置。
+- 所有 Map 改為 100% 檢視比例，沿用 30／15 列高、2.75／3.63 欄寬、26／11／10 字級及虛線／實線規格。
+- Color Range 改用 Round 動態產生可見界限，保留原始數值與上色精度；FCNTD 維持含上下限的整數區間。
+- 進度比例不倒退。Excel 將狀態列重設為 Boolean False 或文字 FALSE 時，會補回進度文字，避免 50% 階段顯示 False；完成／失敗後仍恢復原狀態設定。
+
+[List 與進度驗證](List-test-results.txt) 包含各 wafer 數值核對、跨 WT／型態分區、缺失資料、模擬列數上限續頁、篩選、分頁順序與 FALSE 狀態恢復。測試使用本機 64-bit Excel 與模擬 ASC；32-bit 實機尚未驗證，既有 ShrinkToFit 容錯繼續保留。

@@ -1,45 +1,106 @@
 ﻿$ErrorActionPreference='Stop'
 $dir=$PSScriptRoot
 function check($ok,$message){if(!$ok){throw $message};Write-Output "PASS $message"}
-$x=New-Object -ComObject Excel.Application
-$x.DisplayAlerts=$false
+$x=New-Object -ComObject Excel.Application;$x.DisplayAlerts=$false
 try{
  $tool=$x.Workbooks.Open((Join-Path $dir 'SRAM Wafer Measurement.xlsm'),0)
  $files=@('01_step30.asc','25.asc','lotB.asc','01.asc') | ForEach-Object {Join-Path $dir "examples/$_"}
  $temp=Join-Path $env:TEMP ([guid]::NewGuid().ToString());$null=New-Item -ItemType Directory $temp
  $res=$x.Run("'"+$tool.Name+"'!VerifyBatch",($files -join '|'),$temp,$false,7)
- check (!$res.StartsWith('ERROR')) 'multi-wafer multi-LOT List import succeeds with seven-character read chunks'
- $folder=($res -split "\r?\n")[-1]
- $b=$x.Workbooks.Open((Get-ChildItem $folder -Filter *.xlsx).FullName,0)
+ check (!$res.StartsWith('ERROR')) 'wafer-column Lists import across chunk boundaries'
+ $folder=($res -split "\r?\n")[-1];$b=$x.Workbooks.Open((Get-ChildItem $folder -Filter *.xlsx).FullName,0)
+ $rank=0
+ foreach($sheet in $b.Worksheets){
+  $logical=$sheet.Name -replace '^L\d+_',''
+  $next=if($logical.StartsWith('#')){0}elseif($logical -match '^T\d+ WT'){1}elseif($logical.StartsWith('List T')){2}else{3}
+  check ($next -ge $rank) ('tab category order at '+$sheet.Name);$rank=$next
+ }
  foreach($prefix in @('L01_','L02_')){
   foreach($t in @(500,501,502)){
-   $sh=$b.Worksheets($prefix+'List T'+$t)
-   $last=$sh.Cells($sh.Rows.Count,1).End(-4162).Row
-   check ($last -gt 1) ("TNO "+$t+' List has data for '+$prefix)
-   $cols=$sh.Cells(1,$sh.Columns.Count).End(-4159).Column
-   for($r=2;$r -le $last;$r++){
-    $wafer=$sh.Cells.Item($r,1).Text
-    $source=$b.Worksheets($prefix+$wafer)
-    $matchRow=0
-    for($sr=5;$sr -le $source.Cells($source.Rows.Count,1).End(-4162).Row;$sr++){
-     if($source.Cells.Item($sr,1).Value2 -eq $sh.Cells.Item($r,2).Value2 -and $source.Cells.Item($sr,2).Value2 -eq $sh.Cells.Item($r,3).Value2){$matchRow=$sr;break}
+   $sh=$b.Worksheets($prefix+'List T'+$t);$last=$sh.Cells($sh.Rows.Count,1).End(-4162).Row
+   $wt=0;$kind='';$waferColumns=@{}
+   for($r=1;$r -le $last;$r++){
+    $first=$sh.Cells.Item($r,1).Text
+    if($first -match ' / WT(\d+) (CURRENT|FCNTD|VMIN)'){$wt=[int]$Matches[1];$kind=$Matches[2];continue}
+    if($first -eq 'X'){
+     check ($sh.Cells.Item($r,2).Text -eq 'Y') 'List uses X Y followed by wafer columns'
+     $waferColumns=@{};$cols=$sh.Cells($r,$sh.Columns.Count).End(-4159).Column
+     for($c=3;$c -le $cols;$c++){$waferColumns[$c]=$sh.Cells.Item($r,$c).Text;check ($waferColumns[$c] -match '^#\d{2}$') 'List headings identify wafers only'}
+     continue
     }
-    check ($matchRow -gt 0) ('List coordinates trace to '+$prefix+$wafer)
-    for($c=4;$c -le $cols;$c++){
-     $heading=$sh.Cells.Item(1,$c).Text;$sourceCol=0
+    foreach($c in $waferColumns.Keys){
+     $source=$b.Worksheets($prefix+$waferColumns[$c]);$sourceCol=0;$sourceRow=0
      for($sc=3;$sc -le $source.Cells(4,$source.Columns.Count).End(-4159).Column;$sc++){
-      $h=$source.Cells.Item(2,$sc).Text
-      if($source.Cells.Item(4,$sc).Text -eq 'CAT'){$h+=' CAT'}elseif($source.Cells.Item(4,$sc).Value2 -ne $t){continue}
-      if($heading -eq $h -or $heading.StartsWith($h+' [')){$sourceCol=$sc;break}
+      if($source.Cells.Item(4,$sc).Value2 -eq $t -and $source.Cells.Item(2,$sc).Text -eq "WT$wt $kind"){$sourceCol=$sc;break}
      }
-     check ($sourceCol -gt 0 -and $sh.Cells.Item($r,$c).Value2 -eq $source.Cells.Item($matchRow,$sourceCol).Value2) ('List '+$heading+' agrees with wafer source')
+     for($sr=5;$sr -le $source.Cells($source.Rows.Count,1).End(-4162).Row;$sr++){
+      if($source.Cells.Item($sr,1).Value2 -eq $sh.Cells.Item($r,1).Value2 -and $source.Cells.Item($sr,2).Value2 -eq $sh.Cells.Item($r,2).Value2){$sourceRow=$sr;break}
+     }
+     $expected=if($sourceCol -gt 0 -and $sourceRow -gt 0){$source.Cells.Item($sourceRow,$sourceCol).Value2}else{$null}
+     check ($sh.Cells.Item($r,$c).Value2 -eq $expected) ("T$t WT$wt $kind "+$waferColumns[$c]+' matches wafer source including missing values')
     }
    }
-   $sh.Activate();check ($x.ActiveWindow.FreezePanes -and $x.ActiveWindow.SplitRow -eq 1 -and $x.ActiveWindow.SplitColumn -eq 3) 'List freezes heading and wafer X/Y columns'
-   check ($sh.AutoFilterMode -and $sh.Range('A2').ShrinkToFit) 'List enables filtering and automatic text fitting'
+   $sh.Activate();check ($x.ActiveWindow.SplitRow -eq 2 -and $x.ActiveWindow.SplitColumn -eq 2 -and $x.ActiveWindow.FreezePanes) 'List freezes first title header and X Y'
   }
  }
- $s=$b.Worksheets('L01_List T500');$wafers=@();for($r=2;$r -le $s.Cells($s.Rows.Count,1).End(-4162).Row;$r++){$wafers+=$s.Cells.Item($r,1).Text}
- check (($wafers -contains '#01') -and ($wafers -contains '#25') -and !($wafers -contains '#02')) 'same-item List combines measured #01 and #25 without absent wafers'
- $x.Visible=$true;$x.ScreenUpdating=$true;$s.Activate();$s.UsedRange.Select();[void]$s.UsedRange.CopyPicture(1,2);$chart=$s.ChartObjects().Add(0,0,$s.UsedRange.Width,$s.UsedRange.Height);[void]$chart.Chart.Paste();check ($chart.Chart.Export((Join-Path $dir 'List-preview.png'),'PNG')) 'List preview rendered in native Excel';$chart.Delete()
+ $w=$b.Worksheets('L01_#01')
+ check ($w.Range('A1').MergeArea.Address() -eq '$A$1:$C$1' -and $w.Range('A1').Text -eq 'DEMO.A / #01') 'wafer LOT and wafer title occupy A1 C1 only'
+ check ($w.Range('A2').MergeArea.Address() -eq '$A$2:$C$2' -and $w.Range('A2').Text -eq 'WT1 / WT2') 'wafer WT summary occupies A2 C2'
+ check ($w.AutoFilterMode -and $w.AutoFilter.Range.Row -eq 4) 'wafer row four has filter dropdowns'
+ $s=$b.Worksheets('L01_List T500');check ($s.Range('C2').Text -eq '#01' -and $s.Range('D2').Text -eq '#25' -and $s.Range('C3').Value2 -eq 12 -and $s.Range('D3').Value2 -eq 12) 'same coordinates align wafer 01 and 25 side by side'
+ $x.Visible=$true;$s.Activate();[void]$s.UsedRange.CopyPicture(1,2);$chart=$s.ChartObjects().Add(0,0,$s.UsedRange.Width,$s.UsedRange.Height);[void]$chart.Chart.Paste();check ($chart.Chart.Export((Join-Path $dir 'List-preview.png'),'PNG')) 'native Excel wafer-column List preview rendered';$chart.Delete()
+ $module=$tool.VBProject.VBComponents.Item('Measurement').CodeModule
+ $wrapper=@"
+Public Function ProgressFixture() As Boolean
+    Dim saved As Variant, first As String
+    saved = Application.StatusBar
+    running = True: lastFraction = 0: lastProgress = 0
+    runStarted = CDbl(Date) + Timer / 86400#
+    progress 0.8, "Map stage", True
+    first = CStr(Application.StatusBar)
+    Application.StatusBar = False
+    progress 0.5, "Writing stage"
+    ProgressFixture = (InStr(first, "80%") > 0 And VarType(Application.StatusBar) = vbString And InStr(CStr(Application.StatusBar), "80%") > 0 And InStr(1, CStr(Application.StatusBar), "False", vbTextCompare) = 0)
+    running = False: Application.StatusBar = saved
+End Function
+"@
+ $module.AddFromString($wrapper);check ($x.Run("'"+$tool.Name+"'!ProgressFixture")) 'progress recovers from Excel False state and never moves backward'
+ $b.Close($false)
+ $paths=@()
+ foreach($wafer in @(1,25)){
+  $asc=Join-Path $temp ("paging$wafer.asc");$paths+=$asc
+  $start=if($wafer -eq 1){0}else{10}
+  $lines=[Collections.Generic.List[string]]::new();$lines.Add("LOT=DEMO.P WNO=$wafer STEP=1");$lines.Add('TNO=110')
+  for($cx=$start;$cx -lt $start+20;$cx++){$voltage=0.58+$cx/1000.0;$lines.Add("X=$cx Y=0 CURRENT="+$cx+"UA VMIN="+$voltage+'V')}
+  [IO.File]::WriteAllLines($asc,$lines,[Text.Encoding]::ASCII)
+ }
+ $cfg=$tool.Worksheets('Config');$cfg.Range('A5:D56').ClearContents();$cfg.Range('A5').Value2=110
+ $original=$module.Lines(1,$module.CountOfLines)
+ $from=$original.IndexOf('Private Sub createItemLists(');$to=$original.IndexOf('Private Function mapBorderSpans(',$from)
+ $limited=$original.Substring(0,$from)+[regex]::Replace($original.Substring($from,$to-$from),'(?i)sh\.Rows\.Count','15')+$original.Substring($to)
+ check ($limited -ne $original) 'row limit injection changes the active List routine'
+ $module.DeleteLines(1,$module.CountOfLines);$module.AddFromString($limited)
+ $res=$x.Run("'"+$tool.Name+"'!VerifyBatch",($paths -join '|'),$temp,$false,7)
+ check (!$res.StartsWith('ERROR')) 'small injected row limit exercises multi-block List continuation pages'
+ $folder=($res -split "\r?\n")[-1];$b=$x.Workbooks.Open((Get-ChildItem $folder -Filter *.xlsx).FullName,0)
+ $counts=@{CURRENT=0;VMIN=0};$pages=0
+ foreach($sh in $b.Worksheets){
+  if($sh.Name -notlike 'List T110*'){continue};$pages++;$kind=''
+  check ($sh.UsedRange.Rows.Count -le 15) 'List continuation stays inside injected row limit'
+  for($r=1;$r -le $sh.Cells($sh.Rows.Count,1).End(-4162).Row;$r++){
+   $first=$sh.Cells.Item($r,1).Text
+   if($first -match ' / WT1 (CURRENT|VMIN)'){$kind=$Matches[1];continue}
+   if($first -eq 'X'){check ($sh.Cells.Item($r,3).Text -eq '#01' -and $sh.Cells.Item($r,4).Text -eq '#25') 'continuation repeats correct wafer headings';continue}
+   $cx=[int]$sh.Cells.Item($r,1).Value2;$counts[$kind]++
+   foreach($c in @(3,4)){
+    $has=if($c -eq 3){$cx -lt 20}else{$cx -ge 10}
+    $actual=$sh.Cells.Item($r,$c).Value2
+    if($has){$expected=if($kind -eq 'CURRENT'){$cx}else{0.58+$cx/1000.0};check ([math]::Abs($actual-$expected) -lt 1e-12) 'continuation preserves aligned numeric values'}else{check ($null -eq $actual) 'missing wafer record stays blank on continuation'}
+   }
+  }
+ }
+ check ($pages -gt 1 -and $counts.CURRENT -eq 30 -and $counts.VMIN -eq 30) 'all thirty coordinate rows per measurement survive block and page boundaries'
+ $map=$b.Worksheets('T110 WT1 VMIN')
+ check ([math]::Abs($map.Range('WM_Lower').Cells.Item(1,1).Value2-0.58) -lt 1e-12 -and $map.Range('WM_Upper').Cells.Item(8,1).Value2 -ge 0.609 -and $map.Range('WM_Status').Text.Contains('0 outside ranges')) 'Round-derived ranges start cleanly at 0.58 and cover all raw precision values'
+ $module.DeleteLines(1,$module.CountOfLines);$module.AddFromString($original)
 }finally{if($b){$b.Close($false)};if($tool){$tool.Close($false)};$x.Quit()}

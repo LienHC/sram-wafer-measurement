@@ -1,87 +1,213 @@
-PASS multi-wafer multi-LOT List import succeeds with seven-character read chunks
-PASS TNO 500 List has data for L01_
-PASS List coordinates trace to L01_#01
-PASS List WT1 CAT agrees with wafer source
-PASS List WT2 CAT agrees with wafer source
-PASS List WT1 CURRENT [uA] agrees with wafer source
-PASS List WT2 CURRENT [uA] agrees with wafer source
-PASS List coordinates trace to L01_#25
-PASS List WT1 CAT agrees with wafer source
-PASS List WT2 CAT agrees with wafer source
-PASS List WT1 CURRENT [uA] agrees with wafer source
-PASS List WT2 CURRENT [uA] agrees with wafer source
-PASS List freezes heading and wafer X/Y columns
-PASS List enables filtering and automatic text fitting
-PASS TNO 501 List has data for L01_
-PASS List coordinates trace to L01_#01
-PASS List WT1 CAT agrees with wafer source
-PASS List WT2 CAT agrees with wafer source
-PASS List WT1 FCNTD agrees with wafer source
-PASS List WT2 FCNTD agrees with wafer source
-PASS List coordinates trace to L01_#25
-PASS List WT1 CAT agrees with wafer source
-PASS List WT2 CAT agrees with wafer source
-PASS List WT1 FCNTD agrees with wafer source
-PASS List WT2 FCNTD agrees with wafer source
-PASS List freezes heading and wafer X/Y columns
-PASS List enables filtering and automatic text fitting
-PASS TNO 502 List has data for L01_
-PASS List coordinates trace to L01_#01
-PASS List WT1 CAT agrees with wafer source
-PASS List WT2 CAT agrees with wafer source
-PASS List WT1 VMIN [V] agrees with wafer source
-PASS List WT2 VMIN [V] agrees with wafer source
-PASS List coordinates trace to L01_#01
-PASS List WT1 CAT agrees with wafer source
-PASS List WT2 CAT agrees with wafer source
-PASS List WT1 VMIN [V] agrees with wafer source
-PASS List WT2 VMIN [V] agrees with wafer source
-PASS List coordinates trace to L01_#01
-PASS List WT1 CAT agrees with wafer source
-PASS List WT2 CAT agrees with wafer source
-PASS List WT1 VMIN [V] agrees with wafer source
-PASS List WT2 VMIN [V] agrees with wafer source
-PASS List coordinates trace to L01_#25
-PASS List WT1 CAT agrees with wafer source
-PASS List WT2 CAT agrees with wafer source
-PASS List WT1 VMIN [V] agrees with wafer source
-PASS List WT2 VMIN [V] agrees with wafer source
-PASS List coordinates trace to L01_#25
-PASS List WT1 CAT agrees with wafer source
-PASS List WT2 CAT agrees with wafer source
-PASS List WT1 VMIN [V] agrees with wafer source
-PASS List WT2 VMIN [V] agrees with wafer source
-PASS List coordinates trace to L01_#25
-PASS List WT1 CAT agrees with wafer source
-PASS List WT2 CAT agrees with wafer source
-PASS List WT1 VMIN [V] agrees with wafer source
-PASS List WT2 VMIN [V] agrees with wafer source
-PASS List freezes heading and wafer X/Y columns
-PASS List enables filtering and automatic text fitting
-PASS TNO 500 List has data for L02_
-PASS List coordinates trace to L02_#01
-PASS List WT1 CAT agrees with wafer source
-PASS List WT1 CURRENT [uA] agrees with wafer source
-PASS List freezes heading and wafer X/Y columns
-PASS List enables filtering and automatic text fitting
-PASS TNO 501 List has data for L02_
-PASS List coordinates trace to L02_#01
-PASS List WT1 CAT agrees with wafer source
-PASS List WT1 FCNTD agrees with wafer source
-PASS List freezes heading and wafer X/Y columns
-PASS List enables filtering and automatic text fitting
-PASS TNO 502 List has data for L02_
-PASS List coordinates trace to L02_#01
-PASS List WT1 CAT agrees with wafer source
-PASS List WT1 VMIN [V] agrees with wafer source
-PASS List coordinates trace to L02_#01
-PASS List WT1 CAT agrees with wafer source
-PASS List WT1 VMIN [V] agrees with wafer source
-PASS List coordinates trace to L02_#01
-PASS List WT1 CAT agrees with wafer source
-PASS List WT1 VMIN [V] agrees with wafer source
-PASS List freezes heading and wafer X/Y columns
-PASS List enables filtering and automatic text fitting
-PASS same-item List combines measured #01 and #25 without absent wafers
-True
-PASS List preview rendered in native Excel
+PASS wafer-column Lists import across chunk boundaries
+PASS tab category order at L01_#01
+PASS tab category order at L01_#25
+PASS tab category order at L02_#01
+PASS tab category order at L01_T500 WT1
+PASS tab category order at L02_T500 WT1
+PASS tab category order at L01_T500 WT2
+PASS tab category order at L01_T501 WT1
+PASS tab category order at L02_T501 WT1
+PASS tab category order at L01_T501 WT2
+PASS tab category order at L01_T502 WT1
+PASS tab category order at L02_T502 WT1
+PASS tab category order at L01_T502 WT2
+PASS tab category order at L01_List T500
+PASS tab category order at L01_List T501
+PASS tab category order at L01_List T502
+PASS tab category order at L02_List T500
+PASS tab category order at L02_List T501
+PASS tab category order at L02_List T502
+PASS tab category order at L01_Import Info
+PASS tab category order at L02_Import Info
+PASS tab category order at L01_Import Index
+PASS tab category order at L02_Import Index
+PASS tab category order at L01_Records
+PASS tab category order at L02_Records
+PASS List uses X Y followed by wafer columns
+PASS List headings identify wafers only
+PASS List headings identify wafers only
+PASS T500 WT1 CURRENT #25 matches wafer source including missing values
+PASS T500 WT1 CURRENT #01 matches wafer source including missing values
+PASS List uses X Y followed by wafer columns
+PASS List headings identify wafers only
+PASS T500 WT2 CURRENT #01 matches wafer source including missing values
+PASS List freezes first title header and X Y
+PASS List uses X Y followed by wafer columns
+PASS List headings identify wafers only
+PASS List headings identify wafers only
+PASS T501 WT1 FCNTD #25 matches wafer source including missing values
+PASS T501 WT1 FCNTD #01 matches wafer source including missing values
+PASS List uses X Y followed by wafer columns
+PASS List headings identify wafers only
+PASS T501 WT2 FCNTD #01 matches wafer source including missing values
+PASS List freezes first title header and X Y
+PASS List uses X Y followed by wafer columns
+PASS List headings identify wafers only
+PASS List headings identify wafers only
+PASS T502 WT1 VMIN #25 matches wafer source including missing values
+PASS T502 WT1 VMIN #01 matches wafer source including missing values
+PASS T502 WT1 VMIN #25 matches wafer source including missing values
+PASS T502 WT1 VMIN #01 matches wafer source including missing values
+PASS T502 WT1 VMIN #25 matches wafer source including missing values
+PASS T502 WT1 VMIN #01 matches wafer source including missing values
+PASS List uses X Y followed by wafer columns
+PASS List headings identify wafers only
+PASS T502 WT2 VMIN #01 matches wafer source including missing values
+PASS T502 WT2 VMIN #01 matches wafer source including missing values
+PASS T502 WT2 VMIN #01 matches wafer source including missing values
+PASS List freezes first title header and X Y
+PASS List uses X Y followed by wafer columns
+PASS List headings identify wafers only
+PASS T500 WT1 CURRENT #01 matches wafer source including missing values
+PASS List freezes first title header and X Y
+PASS List uses X Y followed by wafer columns
+PASS List headings identify wafers only
+PASS T501 WT1 FCNTD #01 matches wafer source including missing values
+PASS List freezes first title header and X Y
+PASS List uses X Y followed by wafer columns
+PASS List headings identify wafers only
+PASS T502 WT1 VMIN #01 matches wafer source including missing values
+PASS T502 WT1 VMIN #01 matches wafer source including missing values
+PASS T502 WT1 VMIN #01 matches wafer source including missing values
+PASS List freezes first title header and X Y
+PASS wafer LOT and wafer title occupy A1 C1 only
+PASS wafer WT summary occupies A2 C2
+PASS wafer row four has filter dropdowns
+PASS same coordinates align wafer 01 and 25 side by side
+PASS native Excel wafer-column List preview rendered
+PASS progress recovers from Excel False state and never moves backward
+PASS row limit injection changes the active List routine
+PASS small injected row limit exercises multi-block List continuation pages
+PASS List continuation stays inside injected row limit
+PASS continuation repeats correct wafer headings
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS List continuation stays inside injected row limit
+PASS continuation repeats correct wafer headings
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS List continuation stays inside injected row limit
+PASS continuation repeats correct wafer headings
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS continuation repeats correct wafer headings
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS List continuation stays inside injected row limit
+PASS continuation repeats correct wafer headings
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS continuation preserves aligned numeric values
+PASS List continuation stays inside injected row limit
+PASS continuation repeats correct wafer headings
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS missing wafer record stays blank on continuation
+PASS continuation preserves aligned numeric values
+PASS all thirty coordinate rows per measurement survive block and page boundaries
+PASS Round-derived ranges start cleanly at 0.58 and cover all raw precision values

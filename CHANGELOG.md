@@ -1,5 +1,9 @@
 ﻿# ��������
 
+## v2.6.0
+
+Transpose each TNO List into X/Y rows and measured-wafer columns, with separate WT/type blocks in the same sheet and bounded continuation pages. Order tabs as wafer, Map, List, then logs. Merge wafer LOT/title at A1:C1 and WT summary at A2:C2, and enable row-four filters. Save Maps at 100% zoom. Round automatic continuous color ranges to two-decimal endpoints while covering all raw values. Keep progress monotonic and recover both Boolean False and literal FALSE status resets. Verify aligned values, missing records, page boundaries, headers, tab order and progress recovery in native 64-bit Excel; retain optional display-formatting failure handling.
+
 ## v2.5.4
 
 Handle ShrinkToFit as optional display formatting throughout report generation and recoloring. Avoid setting it across mixed merged cells. If Excel raises 1004, retain the existing font and continue valid output; data and save errors still propagate. Verify injected 1004 at every shrink attempt, protected/mixed-merge cases, complete audit output and unchanged Map behavior on local 64-bit Excel. Native 32-bit validation remains pending.

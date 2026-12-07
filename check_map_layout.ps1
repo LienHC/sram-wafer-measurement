@@ -30,7 +30,7 @@ try{
  check ($m.Range('A1').Font.Size -eq 26 -and $m.Range('A2').Font.Size -eq 26 -and $m.Range('B3').Font.Size -eq 11 -and $m.Range('A4').Font.Size -eq 11 -and $m.Range('C4').Font.Size -eq 10) 'Map title axis and chip font sizes are 26 11 and 10'
  check ($m.Range('A2').MergeArea.Borders.Item(8).LineStyle -eq 1 -and $m.Range('B3').Borders.Item(7).LineStyle -eq 1 -and $m.Range('WM_Lower').Cells.Item(1,1).MergeArea.Borders.Item(7).LineStyle -eq 1) 'Map titles axes and legend use solid grid lines'
  $m.Activate()
- check ($a.Windows(1).FreezePanes -and $a.Windows(1).SplitRow -eq 1 -and $a.Windows(1).Zoom -eq 70) 'map title remains frozen with fixed 70 percent zoom'
+ check ($a.Windows(1).FreezePanes -and $a.Windows(1).SplitRow -eq 1 -and $a.Windows(1).Zoom -eq 100) 'map title remains frozen with fixed 100 percent zoom'
  $range=$m.UsedRange
  [void]$range.CopyPicture(1,2)
  $chart=$m.ChartObjects().Add(0,0,$range.Width,$range.Height)

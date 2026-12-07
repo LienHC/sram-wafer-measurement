@@ -28,7 +28,8 @@ try{
  $module=$b.VBProject.VBComponents.Item('Measurement').CodeModule
  $code=$module.Lines(1,$module.CountOfLines)
  $code=$code.Replace('Option Explicit',"Option Explicit`nPublic perfList As Double, perfMaps As Double, perfStarted As Double")
- $code=$code.Replace('createItemLists b, cfg, columns, present, nwt, lot',"perfStarted = Timer`n    createItemLists b, cfg, columns, present, nwt, lot`n    perfList = perfList + Timer - perfStarted`n    perfStarted = Timer")
+ $listCall=if($code.Contains('createItemLists b, cfg, columns, present, nwt, lot')){'createItemLists b, cfg, columns, present, nwt, lot'}else{'createItemLists b, cfg, columns, present, chips, values, lot'}
+ $code=$code.Replace($listCall,"perfStarted = Timer`n    $listCall`n    perfList = perfList + Timer - perfStarted`n    perfStarted = Timer")
  $code=$code.Replace('info.Range("A4:E"', 'perfMaps = perfMaps + Timer - perfStarted'+"`n    info.Range("+'"A4:E"')
  $module.DeleteLines(1,$module.CountOfLines);$module.AddFromString($code)
  $module.AddFromString("Public Function PerfMetrics() As String`nPerfMetrics = CStr(perfList) & `" / `" & CStr(perfMaps)`nperfList=0:perfMaps=0`nEnd Function")

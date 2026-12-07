@@ -6,7 +6,7 @@ PASS wafer title begins immediately at row 2 with coordinate row 3
 PASS coordinate columns and header rows are compact
 PASS Map title axis and chip font sizes are 26 11 and 10
 PASS Map titles axes and legend use solid grid lines
-PASS map title remains frozen with fixed 70 percent zoom
+PASS map title remains frozen with fixed 100 percent zoom
 PASS map layout preview rendered from native Excel
 Preview: C:\Users\dora9\PSMC_Remote\sram-wafer-measurement\Map-layout-preview.png
 PASS fragmented 260-span map imports across multiple border batches
