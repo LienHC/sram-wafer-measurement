@@ -1,0 +1,14 @@
+PASS Sort Maps repairs legacy navigation as macro-free links
+PASS navigation shapes contain no external macro callback
+PASS Go to List stays in the originating report and opens its matching LOT WT section
+PASS Back to Index works with the tool closed and opens no workbook or Config
+PASS navigation shapes contain no external macro callback
+PASS Go to List stays in the originating report and opens its matching LOT WT section
+PASS Back to Index works with the tool closed and opens no workbook or Config
+PASS navigation shapes contain no external macro callback
+PASS Go to List stays in the originating report and opens its matching LOT WT section
+PASS Back to Index works with the tool closed and opens no workbook or Config
+PASS navigation shapes contain no external macro callback
+PASS Go to List stays in the originating report and opens its matching LOT WT section
+PASS Back to Index works with the tool closed and opens no workbook or Config
+New and migrated reports verified after saving/reopening, with no VBA tool loaded.

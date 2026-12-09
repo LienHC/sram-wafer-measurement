@@ -1,12 +1,12 @@
-# SRAM Wafer Measurement v2.8.8
+# SRAM Wafer Measurement v2.8.9
 
 從 SRAM ASC 依完整 TNO 匯入 CURRENT、FCNTD、VMIN。每次執行只產生一份 Excel 報表，所有選取的 LOT 與 wafer 資料集中在同一份活頁簿。
 
 ## 下載
 
-- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.8/SRAM_Wafer_Measurement_v2.8.8.xlsm)
-- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.8/Combined_LOT_Report_v2.8.8.xlsx)
-- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.8/SRAM_Wafer_Measurement_v2.8.8.zip)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.9/SRAM_Wafer_Measurement_v2.8.9.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.9/Combined_LOT_Report_v2.8.9.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.9/SRAM_Wafer_Measurement_v2.8.9.zip)
 - [VBA 主模組](Measurement.bas) · [磁碟暫存類別](RecordStore.cls) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 設定與操作
@@ -221,7 +221,7 @@ v2.6.2 第 7110 行位於 wafer WT 標頭寫入。模擬多 LOT／WT 在原版�
 
 整合原 A1:C2 的 LOT／wafer／WT 為單列合併標題 A1:C1，取消獨立 WT 與電流單位列。各數字 TNO 可由儲存格註解核對 WT、量測型態、uA/mA 與說明。篩選移至第 2 列，資料自第 3 列開始，凍結窗格同步調整。Map、List 與 Box Plot 的資料與版面維持既有流程。
 
-原始碼套件中的執行檔採版本檔名 SRAM_Wafer_Measurement_v2.8.8.xlsm；先前版本仍可從 Releases 下載。
+原始碼套件中的執行檔採版本檔名 SRAM_Wafer_Measurement_v2.8.9.xlsm；先前版本仍可從 Releases 下載。
 
 ## 按需 Box Plot 與導覽 v2.8.2
 
@@ -278,3 +278,11 @@ Box Plot 改用獨立隱藏儲存格快照作為所有系列的資料來源，�
 舊報表需要重建圖表才會套用：開啟新版工具及舊報表，在新版 Config 按 Sort Maps 重新連結按鈕，再到需要的 List 按 Generate / Refresh Box Plots，完成後儲存。也可用新版工具重新匯入 ASC。預設仍不產圖。
 
 [本次必要驗證](Chart-editing-test-results.txt) 在本機 Office 16.0／64-bit Excel 驗證 11,101 筆含 Fail 的樣本、2,000 個繪製離群點、ListObject 表格編輯、圖表標題／軸／大小修改、存檔重開及重複更新。使用 Excel 物件模型執行；使用者原本的互動式閃退未在本機重現，因此這是已驗證的穩定性修補，不能保證涵蓋所有 Excel／增益集環境。數值離群點、紅色過量程 Fail、樣本數、Y 軸 0 起點及其他格式維持。
+
+## 原報表內部跳轉 v2.8.9
+
+Back to Index 與 Go to List 改成報表內部的形狀超連結，OnAction 留白，不再呼叫外部工具巨集。因此工具檔關閉時也能使用，不會為了跳轉而開啟只有 Config 的工具活頁簿。Back to Index 指向同一報表的 Index；Map 的 Go to List 依 Import Index 指向同 LOT／TNO／WT／型態的 List 區塊。
+
+**修復既有報表：**同時開啟 v2.8.9 工具與報表，在工具 Config 按 Sort Maps，再儲存報表。這會替換舊的兩種導覽按鈕；不需要重新匯入 ASC。新產生的報表已直接使用內部跳轉。Apply Colors 與 Generate / Refresh Box Plots 仍是分析巨集，使用它們時需開啟工具。
+
+[必要驗證](Internal-navigation-test-results.txt) 涵蓋新報表／舊報表修復、存檔重開、工具完全關閉、跨 LOT 同片號及不同 WT；跳轉前後活頁簿數不增加，也不開啟 Config。使用原生 Excel 內部超連結 Follow 驗證，未額外重跑無關分析測試。

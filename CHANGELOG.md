@@ -1,5 +1,11 @@
 # ��������
 
+## v2.8.9
+
+Replace macro-dependent Go to List / Back to Index controls with internal workbook shape hyperlinks and empty OnAction callbacks. Resolve matching LOT/TNO/WT/type List targets from Import Index; Index links always remain in the originating report. Navigation works with the VBA tool closed and cannot launch a Config workbook.
+
+Sort Maps repairs legacy navigation controls and saves the new links without reimporting data. Verify fresh/migrated reports after saving/reopening with the tool unloaded, correct LOT/WT targets and unchanged workbook counts. Analysis buttons retain their existing VBA dependencies.
+
 ## v2.8.8
 
 Use short worksheet-range references for every Box Plot series instead of embedded point arrays. Maintain two reusable VeryHidden snapshot sheets per chart, retaining stable worksheet identities across refresh rather than deleting sources referenced by Excel caches. Deselect chart objects before replacement; block refresh re-entry and restore event/status settings on completion or error. List edits remain independent until explicit refresh.

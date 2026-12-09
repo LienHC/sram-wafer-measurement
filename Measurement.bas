@@ -1958,22 +1958,54 @@ Public Sub GoToList()
 missing:
     MsgBox "No matching List section was found for the selected Map.", vbInformation, "Go to List"
 End Sub
+Private Function mapListNavigationTarget(sh As Worksheet) As Range
+    Dim source As Worksheet, row As Long, prefix As String
+    For Each source In sh.Parent.Worksheets
+        If logicalName(source.Name) = "Import Index" Then
+            prefix = Left$(source.Name, Len(source.Name) - Len("Import Index"))
+            For row = 2 To source.Cells(source.Rows.Count, 1).End(xlUp).Row
+                If CStr(source.Cells(row, 7).Value2) = sh.Name Then
+                    Set mapListNavigationTarget = indexListTarget(sh.Parent, prefix & "List T" & source.Cells(row, 2).Value2, CLng(source.Cells(row, 1).Value2), CStr(source.Cells(row, 3).Value2))
+                    Exit Function
+                End If
+            Next
+        End If
+    Next
+End Function
+Private Sub navigationLink(sh As Worksheet, ByVal name As String, ByVal caption As String, target As Range, ByVal left As Double, ByVal top As Double)
+    Dim control As Shape
+    Set control = sh.Shapes.AddShape(msoShapeRoundedRectangle, left, top, 120, 26)
+    control.Name = name: control.Placement = xlFreeFloating: control.OnAction = ""
+    control.TextFrame.Characters.Text = caption
+    control.TextFrame.HorizontalAlignment = xlHAlignCenter: control.TextFrame.VerticalAlignment = xlVAlignCenter
+    control.Fill.ForeColor.RGB = RGB(47, 84, 150): control.Line.Visible = msoFalse
+    sh.Hyperlinks.Add Anchor:=control, Address:="", SubAddress:="'" & Replace(target.Worksheet.Name, "'", "''") & "'!" & target.Address(False, False)
+    With control.TextFrame.Characters.Font
+        .Name = "Calibri": .Size = 10: .Bold = True: .Color = vbWhite: .Underline = xlUnderlineStyleNone
+    End With
+End Sub
 Private Sub addIndexNavigation(book As Workbook)
-    Dim sh As Worksheet, button As Button, offset As Double
+    Dim sh As Worksheet, target As Range, offset As Double, linkLeft As Double, i As Long, caption As String, control As Shape, index As Worksheet
+    On Error Resume Next
+    Set index = book.Worksheets("Index")
+    On Error GoTo 0
+    If index Is Nothing Then Exit Sub
     For Each sh In book.Worksheets
         If sh.Visible = xlSheetVisible And sh.Name <> "Index" Then
+            For i = sh.Buttons.Count To 1 Step -1
+                caption = sh.Buttons(i).Caption
+                If caption = "Back to Index" Or caption = "Go to List" Then sh.Buttons(i).Delete
+            Next
+            For i = sh.Shapes.Count To 1 Step -1
+                If sh.Shapes(i).Name = "Nav_Index" Or sh.Shapes(i).Name = "Nav_List" Then sh.Shapes(i).Delete
+            Next
             offset = 12
             If Left$(logicalName(sh.Name), 6) = "List T" And sh.UsedRange.Rows.Count > 5000 Then offset = 202
-            Set button = sh.Buttons.Add(sh.UsedRange.Left + sh.UsedRange.Width + offset, 0, 120, 26)
-            button.Caption = "Back to Index"
-            button.Font.Name = "Calibri": button.Font.Size = 10: button.Font.Bold = True
-            button.Placement = xlFreeFloating
-            button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!BackToIndex"
+            linkLeft = sh.UsedRange.Left + sh.UsedRange.Width + offset
+            navigationLink sh, "Nav_Index", "Back to Index", index.Range("A1"), linkLeft, 0
             If Not match(logicalName(sh.Name), "^T\d+ WT\d+( (CURRENT|FBC|VMIN))?$") Is Nothing Then
-                Set button = sh.Buttons.Add(button.Left, 32, 120, 26)
-                button.Caption = "Go to List": button.Font.Name = "Calibri"
-                button.Font.Size = 10: button.Font.Bold = True: button.Placement = xlFreeFloating
-                button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!GoToList"
+                Set target = mapListNavigationTarget(sh)
+                If Not target Is Nothing Then navigationLink sh, "Nav_List", "Go to List", target, linkLeft, 32
             End If
         End If
     Next
@@ -2335,6 +2367,7 @@ Public Function SortMapSheets(ByVal book As Workbook) As Long
 15020 For Each sh In logs
 15030 If sh.Index <> book.Sheets.Count Then sh.Move After:=book.Sheets(book.Sheets.Count)
     Next
+    addIndexNavigation book
 15040 book.Worksheets(1).Activate
 15050 SortMapSheets = maps.Count
 End Function
