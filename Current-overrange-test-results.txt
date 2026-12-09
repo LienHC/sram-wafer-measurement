@@ -1,0 +1,9 @@
+PASS CURRENT stars display as dash on Map List and wafer output
+PASS CURRENT over-range Map cell has red background and white text
+PASS Apply Colors preserves red over-range priority
+PASS mixed wafer N includes two over-range failures while numeric median stays exact
+PASS all-fail wafer stays in sample counts without invented numeric statistics; ordinary unavailable symbols stay excluded
+PASS numeric sample count over-range count and finite outlier count are separately auditable
+PASS over-range failures use separate red triangle series
+PASS over-range failures use separate red triangle series
+PASS original numeric outlier circles remain separate from over-range failures

@@ -1,5 +1,6 @@
 Attribute VB_Name = "Measurement"
 Option Explicit
+Private Const currentFailToken As String = "CURRENT_OVER_RANGE"
 Private Const mapBandCount As Long = 8
 Private Const NUM As String = "([-+]?[0-9]*\.?[0-9]+([Ee][-+]?[0-9]+)?)"
 Private location As String
@@ -386,6 +387,7 @@ Private Sub parseLine(ByVal s As String, path As String, ByVal ln As Long, cfg A
 2570 fail "CURRENT requires a numeric value with mA/uA or an unavailable-value symbol"
                 End If
 2580 v = "-"
+    If Not match(tail, "^\*{2,}(\s*(MA|UA))?(?=[\s,;\]]|$)") Is Nothing Then v = currentFailToken
             Else
 2590 v = Val(m.SubMatches(0))
 2600 If UCase$(m.SubMatches(2)) = "MA" And u = "uA" Then v = v * 1000#
@@ -605,6 +607,14 @@ Private Function linkedColorRanges(sh As Worksheet) As Boolean
 3990 Err.Clear
 4000 On Error GoTo 0
 End Function
+Private Sub formatCurrentFailures(area As Range, Optional ByVal red As Boolean = False)
+    Dim rule As FormatCondition, address As String
+    address = area.Cells(1, 1).Address(False, False)
+    Set rule = area.FormatConditions.Add(xlExpression, , "=" & address & "=""" & currentFailToken & """")
+    rule.NumberFormat = "0;0;0;""-"""
+    If red Then rule.Interior.Color = RGB(255, 0, 0): rule.Font.Color = vbWhite
+    rule.StopIfTrue = True: rule.SetFirstPriority
+End Sub
 Private Sub mapDisplayFormats(area As Range)
     Dim address As String, rule As FormatCondition
 4010 area.NumberFormat = "[>=100]0;[>=1]0.0;0.###############"
@@ -727,6 +737,7 @@ Public Function ApplyMapColorBands(sh As Worksheet) As Double
     Else
     mapDisplayFormats area
     End If
+    If kind = "CURRENT" Then formatCurrentFailures area, True
     Next
 4860 mode = "[From, To); Color" & bands & " includes To."
 4870 If kind = "FBC" And Not linked Then mode = "Inclusive From and To (whole counts)."
@@ -762,7 +773,7 @@ Private Function boxGroup(areas As Collection, ByVal label As String) As Variant
     Dim data() As Double, capacity As Long, count As Long, first As Long, rows As Long, width As Long
     Dim i As Long, j As Long, batch As Variant, value As Variant, lower As Long, upper As Long, ordinal As Long
     Dim q1 As Double, median As Double, q3 As Double, iqr As Double, lowFence As Double, highFence As Double
-    Dim outliers As Long, shown As Long, points As Variant, summary As Variant, area As Range, minNonZero As Double
+    Dim outliers As Long, shown As Long, points As Variant, summary As Variant, area As Range, minNonZero As Double, overrange As Long
 5050 capacity = 256: ReDim data(1 To capacity)
 5060 For Each area In areas
 5070 width = area.Columns.Count
@@ -772,6 +783,9 @@ Private Function boxGroup(areas As Collection, ByVal label As String) As Variant
 5110 For i = 1 To rows
 5120 For j = 1 To width
 5130 If rows = 1 And width = 1 Then value = batch Else value = batch(i, j)
+    If VarType(value) = vbString Then
+        If value = currentFailToken Then overrange = overrange + 1
+    End If
 5140 If isNumericCell(value) Then
 5150 count = count + 1
 5160 If count > capacity Then capacity = capacity * 2: ReDim Preserve data(1 To capacity)
@@ -787,7 +801,13 @@ Private Function boxGroup(areas As Collection, ByVal label As String) As Variant
 5220 progress lastFraction, "Box Plot: reading " & label
     Next
     Next
-5230 If count = 0 Then Exit Function
+5230 If count = 0 Then
+    If overrange > 0 Then
+        summary = Array(label, overrange, Empty, Empty, Empty, Empty, Empty, Empty, Empty, Empty, Empty, Empty, overrange, 0, 0, overrange, 0)
+        boxGroup = Array(summary, Empty)
+    End If
+    Exit Function
+    End If
 5240 sortBoxValues data, 1, count
 5250 q1 = boxQuantile(data, count, 0.25): median = boxQuantile(data, count, 0.5): q3 = boxQuantile(data, count, 0.75)
 5260 iqr = q3 - q1: lowFence = q1 - 1.5 * iqr: highFence = q3 + 1.5 * iqr
@@ -802,7 +822,7 @@ Private Function boxGroup(areas As Collection, ByVal label As String) As Variant
 5350 If ordinal < lower Then points(i) = data(ordinal) Else points(i) = data(upper + ordinal - lower + 1)
         Next
     End If
-5360 summary = Array(label, count, data(1), q1, median, q3, data(count), data(lower), data(upper), iqr, lowFence, highFence, outliers, shown, minNonZero)
+5360 summary = Array(label, count + overrange, data(1), q1, median, q3, data(count), data(lower), data(upper), iqr, lowFence, highFence, outliers + overrange, shown, minNonZero, overrange, count)
 5370 boxGroup = Array(summary, points)
 End Function
 Private Sub boxLine(chart As Chart, x As Variant, y As Variant, ByVal color As Long, Optional ByVal weight As Double = 1.5)
@@ -849,6 +869,11 @@ Private Sub writeBoxStatistics(sh As Worksheet, groups As Collection, ByVal plot
 5680 dataSheet.Range("A1:O1").WrapText = True: dataSheet.Rows(1).RowHeight = 32
 5690 sh.Names.Add Name:="'" & Replace(sh.Name, "'", "''") & "'!BP_Stats_" & plotKey, RefersTo:="='Box Plot Data'!" & dataSheet.Cells(first, 1).Resize(groups.Count, 15).Address
 5700 dataSheet.Range("S1:T1").Value2 = Array("Scale", "Linear threshold")
+    dataSheet.Range("U1:W1").Value2 = Array("Numeric N", "Over-range Fail N", "Finite outliers")
+    For i = 1 To groups.Count
+        group = groups(i): row = group(0)
+        dataSheet.Cells(first + i - 1, 21).Resize(1, 3).Value2 = Array(row(16), row(15), row(12) - row(15))
+    Next
 5710 dataSheet.Cells(indexRow, 19).Resize(1, 2).Value2 = Array(scaleMode, threshold)
 5720 sh.Activate: dataSheet.Visible = xlSheetHidden
 End Sub
@@ -1010,6 +1035,7 @@ Public Function BuildListBoxPlot(sh As Worksheet, ByVal baseListName As String, 
 6640 For i = 1 To groups.Count
 6650 group = groups(i): summary = group(0): points = group(1): plotted = summary
 6660 For j = 2 To 8: plotted(j) = boxCoordinate(summary(j), threshold): Next
+    If summary(16) > 0 Then
 6670 boxLine chart, Array(i - 0.25, i + 0.25, i + 0.25, i - 0.25, i - 0.25), Array(plotted(3), plotted(3), plotted(5), plotted(5), plotted(3)), RGB(51, 102, 255), 2
 6680 boxLine chart, Array(i - 0.25, i + 0.25), Array(plotted(4), plotted(4)), RGB(255, 153, 0), 2.5
 6690 boxLine chart, Array(i, i), Array(plotted(7), plotted(3)), RGB(100, 116, 139)
@@ -1025,6 +1051,18 @@ Public Function BuildListBoxPlot(sh As Worksheet, ByVal baseListName As String, 
 6790 series.MarkerForegroundColor = RGB(234, 88, 12): series.MarkerBackgroundColor = vbWhite
 6800 series.Format.Line.Visible = msoFalse
         End If
+    End If
+    If summary(15) > 0 Then
+        Set series = chart.SeriesCollection.NewSeries
+        series.Name = "Over-range " & summary(0)
+        series.ChartType = xlXYScatter: series.XValues = Array(i): series.Values = Array(axisMax * 0.94)
+        series.MarkerStyle = xlMarkerStyleTriangle: series.MarkerSize = 9
+        series.MarkerForegroundColor = RGB(255, 0, 0): series.MarkerBackgroundColor = RGB(255, 0, 0)
+        series.Format.Line.Visible = msoFalse: series.ApplyDataLabels
+        series.Points(1).DataLabel.Text = "Fail x" & summary(15) & " (over-range)"
+        series.Points(1).DataLabel.Position = xlLabelPositionBelow
+        series.Points(1).DataLabel.Font.Color = RGB(192, 0, 0)
+    End If
 6810 labelX(i) = i: labelY(i) = axisMin: medianY(i) = plotted(4)
     Next
 6820 Set series = chart.SeriesCollection.NewSeries
@@ -1041,7 +1079,7 @@ Public Function BuildListBoxPlot(sh As Worksheet, ByVal baseListName As String, 
 6920 For i = 1 To groups.Count
 6930 group = groups(i): summary = group(0)
 6940 With series.Points(i).DataLabel
-6950 .Text = boxValueText(CDbl(summary(4))): .Position = xlLabelPositionAbove
+6950 .Text = IIf(summary(16) > 0, boxValueText(CDbl(summary(4))), ""): .Position = xlLabelPositionAbove
 6960 .Font.Bold = True: .Font.Color = RGB(194, 65, 12): .Font.Size = 10
 6970 If groups.Count > 12 Then .Font.Size = 9
         End With
@@ -1321,6 +1359,7 @@ Private Sub createItemLists(b As Workbook, cfg As Object, columns As Object, pre
                     Next
 9140 If kind = "VMIN" Then scaleCells sh.Cells(top, 3).Resize(count, selectedWafers.Count), True
 9150 sh.Cells(top, 3).Resize(count, selectedWafers.Count).NumberFormat = fmt
+    If kind = "CURRENT" Then formatCurrentFailures sh.Cells(top, 3).Resize(count, selectedWafers.Count)
 9160 mapSolidBorders sh.Cells(top, 1).Resize(count, UBound(headings) + 1)
 9170 tryShrinkToFit sh.Cells(top, 1).Resize(count, UBound(headings) + 1)
 9180 top = top + count: first = first + count: Erase data
@@ -1483,6 +1522,7 @@ Private Sub writeWaferHeaders(sh As Worksheet, cfg As Object, columns As Object,
 10170 location = "Format WT header / LOT " & lot & " / Wafer #" & Format$(wafer, "00") & " / " & sh.Name & " / TNO " & parts(1)
 10180 sh.Cells(4, col).AddComment "TNO " & parts(1) & vbCrLf & "WT" & parts(0) & " " & parts(2) & IIf(parts(2) = "CURRENT", " (" & present(series) & ")", "") & IIf(Len(a(1)), vbCrLf & CStr(a(1)), "")
 10190 If parts(2) = "VMIN" Then scaleCells sh.Cells(5, col).Resize(count), True
+    If parts(2) = "CURRENT" Then formatCurrentFailures sh.Cells(5, col).Resize(count)
     Next
 10200 Exit Sub
 failed:

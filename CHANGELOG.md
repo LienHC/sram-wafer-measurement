@@ -1,5 +1,11 @@
 # ��������
 
+## v2.8.6
+
+Recognize CURRENT star placeholders as over-range failures, retain an explicit nonnumeric audit marker, display a dash and render Maps red with white text, including after recoloring. Keep unrelated unavailable symbols unchanged.
+
+Include over-range failures in total sample N and total outliers while auditing numeric N, over-range Fail N and finite outliers separately. Preserve existing numeric outlier circles; show over-range failures as separate red triangles with per-wafer count labels at an illustrative chart-top position. Compute numeric quartiles/medians only from measured values, never fabricated currents. Retain all-fail wafers with blank numeric statistics. Focused native Excel checks verify rendering, mixed/all-fail counts, exact numeric median and distinct marker series.
+
 ## v2.8.5
 
 Order Map Y coordinates ascending from top to bottom. Align bounded row-band writes, chip values and dashed shape-border spans with the same ascending transform, including negative Y values. Preserve X order and source/List values. Focused native Excel checks cover ascending labels, numeric alignment and CAT-only blank borders.

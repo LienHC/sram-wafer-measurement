@@ -1,12 +1,12 @@
-# SRAM Wafer Measurement v2.8.5
+# SRAM Wafer Measurement v2.8.6
 
 從 SRAM ASC 依完整 TNO 匯入 CURRENT、FCNTD、VMIN。每次執行只產生一份 Excel 報表，所有選取的 LOT 與 wafer 資料集中在同一份活頁簿。
 
 ## 下載
 
-- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.5/SRAM_Wafer_Measurement_v2.8.5.xlsm)
-- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.5/Combined_LOT_Report_v2.8.5.xlsx)
-- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.5/SRAM_Wafer_Measurement_v2.8.5.zip)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.6/SRAM_Wafer_Measurement_v2.8.6.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.6/Combined_LOT_Report_v2.8.6.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.6/SRAM_Wafer_Measurement_v2.8.6.zip)
 - [VBA 主模組](Measurement.bas) · [磁碟暫存類別](RecordStore.cls) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 設定與操作
@@ -221,7 +221,7 @@ v2.6.2 第 7110 行位於 wafer WT 標頭寫入。模擬多 LOT／WT 在原版�
 
 整合原 A1:C2 的 LOT／wafer／WT 為單列合併標題 A1:C1，取消獨立 WT 與電流單位列。各數字 TNO 可由儲存格註解核對 WT、量測型態、uA/mA 與說明。篩選移至第 2 列，資料自第 3 列開始，凍結窗格同步調整。Map、List 與 Box Plot 的資料與版面維持既有流程。
 
-原始碼套件中的執行檔採版本檔名 SRAM_Wafer_Measurement_v2.8.5.xlsm；先前版本仍可從 Releases 下載。
+原始碼套件中的執行檔採版本檔名 SRAM_Wafer_Measurement_v2.8.6.xlsm；先前版本仍可從 Releases 下載。
 
 ## 按需 Box Plot 與導覽 v2.8.2
 
@@ -243,3 +243,20 @@ Box Plot 的 Y 軸最小值固定為 0（線性與對數顯示均適用）；負
 ## Map Y 軸升冪 v2.8.5
 
 所有 Wafer Map 的 Y 座標由上到下依數字由小到大排列，含負座標。分批寫入、晶粒數值與空白 wafer 外形格線使用同一升冪座標換算；X 軸、Map 片號順序、List 與來源數值維持不變。[本次必要驗證](Map-Y-order-test-results.txt)。
+
+## CURRENT 過量程 Fail v2.8.6
+
+CURRENT 的連續星號（例如 ****、**** UA）視為過量程 Fail，wafer、List 與 Map 顯示為 -，Map 使用紅底白字，Apply Colors 後仍維持此標示。其他型態或其他 unavailable 符號沿用原規則。
+
+內部使用明確的非數值標記 CURRENT_OVER_RANGE 保留 Fail 身分，透過條件格式顯示 -，避免與一般缺值混淆；ASC 原文仍保留。這不是電流數值，也不會用任意的大數替代。
+
+Box Plot 分開呈現兩種離群資料：
+
+- 原有數值離群點：橘色圓點，維持原 Tukey 1.5 IQR 判斷。
+- 過量程 Fail：獨立紅色三角形，各 wafer 標示 Fail xN (over-range)。標記放在圖表上緣的示意位置，**不代表實際電流值**，也不參與軸範圍、四分位或中位數計算。
+
+統計頁 N 包含有效數值與過量程 Fail；Outliers 為數值離群數加過量程 Fail 數。U:W 分列 Numeric N、Over-range Fail N、Finite outliers，避免混用。Shown outliers 欄仍記錄實際繪出的數值離群點數，紅色 Fail 標記另以計數標示。全為 Fail 的 wafer 仍保留樣本數與紅色標記，數值統計留白。普通缺值不列入樣本數。
+
+例如 6 筆數值＋2 筆 ****：N=8、Numeric N=6、Over-range Fail N=2；中位數與四分位只由 6 筆已知數值計算。這項處理保留總樣本數，但不能推定超量程資料的實際值或完整分布。
+
+[本次必要驗證](Current-overrange-test-results.txt) · [驗證腳本](check_current_overrange.ps1) · [紅色 Fail 與數值離群點範例](demo/Current_Overrange_Report.xlsx)
