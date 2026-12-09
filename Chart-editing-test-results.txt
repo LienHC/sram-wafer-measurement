@@ -1,0 +1,9 @@
+PASS chart uses hidden source ranges and refresh restores event settings
+PASS every chart series uses short cell-range formulas rather than embedded arrays
+PASS full sample count and bounded numeric outlier display are preserved
+PASS editing the List table leaves the chart snapshot and saved statistics unchanged until explicit refresh
+PASS table edits title axis and size changes save and reopen successfully
+PASS explicit refresh updates numeric median and retains two stable reusable snapshot sheets
+PASS repeated refresh reuses snapshot sheets without accumulation
+PASS empty refresh removes its chart while retaining stable snapshot references and restores events
+Validated on native Office 16.0 64-bit Excel via object-model editing; original interactive crash not reproduced.

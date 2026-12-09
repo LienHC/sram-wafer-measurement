@@ -1,5 +1,7 @@
 Attribute VB_Name = "Measurement"
 Option Explicit
+Private boxPointSheet As Worksheet
+Private boxPointNextRow As Long
 Private Const currentFailToken As String = "CURRENT_OVER_RANGE"
 Private Const mapBandCount As Long = 8
 Private Const NUM As String = "([-+]?[0-9]*\.?[0-9]+([Ee][-+]?[0-9]+)?)"
@@ -171,24 +173,29 @@ Private Sub refreshOutputPlotLinks(book As Workbook)
 End Sub
 Public Sub RefreshListBoxPlots()
     Dim sh As Worksheet, selected As Object, count As Long, saved As Variant, detail As String, logPath As String
+    Dim savedEvents As Boolean
 1120 If running Then Exit Sub
 1130 resetError
 1140 runStarted = CDbl(Date) + Timer / 86400#
 1150 saved = Application.StatusBar
+    savedEvents = Application.EnableEvents
 1160 On Error GoTo failed
 1170 Set sh = ActiveSheet: Set selected = match(sh.Name, "^(L\d+_)?List T\d+")
 1180 If selected Is Nothing Then
 1190 MsgBox "Select a List sheet to refresh its Box Plots.", vbInformation, "Box Plot"
 1200 Exit Sub
     End If
+    running = True: lastFraction = 0: Application.EnableEvents = False
 1210 count = CreateListBoxPlots(sh.Parent, selected.Value)
 1220 refreshOutputPlotLinks sh.Parent
 1230 sh.Activate
 1240 restoreStatus saved
+    running = False: Application.EnableEvents = savedEvents
 1250 Exit Sub
 failed:
 1260 detail = errorDetails(): logPath = saveErrorLog(detail)
 1270 restoreStatus saved
+    running = False: Application.EnableEvents = savedEvents
 1280 MsgBox detail & vbCrLf & "Error log: " & logPath, vbExclamation, "Box Plot Error"
 End Sub
 Private Sub progress(ByVal fraction As Double, ByVal stageName As String, Optional ByVal force As Boolean = False)
@@ -825,11 +832,66 @@ Private Function boxGroup(areas As Collection, ByVal label As String) As Variant
 5360 summary = Array(label, count + overrange, data(1), q1, median, q3, data(count), data(lower), data(upper), iqr, lowFence, highFence, outliers + overrange, shown, minNonZero, overrange, count)
 5370 boxGroup = Array(summary, points)
 End Function
+Private Function previousBoxPointStore(sh As Worksheet, ByVal plotKey As String, Optional ByVal spare As Boolean = False) As Worksheet
+    Dim anchor As Range
+    On Error Resume Next
+    Set anchor = sh.Names("'" & Replace(sh.Name, "'", "''") & "'!" & IIf(spare, "BP_Spare_", "BP_Source_") & plotKey).RefersToRange
+    If Not anchor Is Nothing Then
+        If anchor.Worksheet.Parent Is sh.Parent Then
+            If Left$(anchor.Worksheet.Name, 8) = "BP Data " And anchor.Worksheet.Visible = xlSheetVeryHidden Then Set previousBoxPointStore = anchor.Worksheet
+        End If
+    End If
+    Err.Clear
+End Function
+Private Sub rememberBoxPointStore(sh As Worksheet, ByVal plotKey As String, points As Worksheet, Optional ByVal spare As Boolean = False)
+    If points Is Nothing Then Exit Sub
+    sh.Names.Add Name:="'" & Replace(sh.Name, "'", "''") & "'!" & IIf(spare, "BP_Spare_", "BP_Source_") & plotKey, RefersTo:="='" & points.Name & "'!$A$1"
+End Sub
+Private Sub beginBoxPointStore(sh As Worksheet, spare As Worksheet)
+    Dim number As Long, candidate As Worksheet
+    If spare Is Nothing Then
+    For number = 1 To 100000
+        Set candidate = Nothing
+        On Error Resume Next
+        Set candidate = sh.Parent.Worksheets("BP Data " & number)
+        Err.Clear
+        On Error GoTo 0
+        If candidate Is Nothing Then Exit For
+    Next
+    Set boxPointSheet = sheet(sh.Parent, "BP Data " & number)
+    Else
+        Set boxPointSheet = spare
+        boxPointSheet.UsedRange.ClearContents
+    End If
+    boxPointSheet.Range("A1:B1").Value2 = Array("Chart X snapshot", "Chart Y snapshot")
+    boxPointNextRow = 2
+    sh.Activate
+    boxPointSheet.Visible = xlSheetVeryHidden
+End Sub
+Private Sub bindBoxPoints(series As Series, x As Variant, y As Variant)
+    Dim count As Long, first As Long, used As Long, i As Long, data() As Variant, start As Long
+    If boxPointSheet Is Nothing Then fail "Box Plot snapshot store is not initialized."
+    count = UBound(x) - LBound(x) + 1
+    If count <> UBound(y) - LBound(y) + 1 Then fail "Box Plot X/Y snapshot lengths differ."
+    start = boxPointNextRow
+    If CDbl(start) + count - 1 > boxPointSheet.Rows.Count Then fail "Box Plot snapshot exceeds worksheet row capacity."
+    For first = 0 To count - 1 Step 2000
+        used = Application.Min(2000, count - first): ReDim data(1 To used, 1 To 2)
+        For i = 1 To used
+            data(i, 1) = x(LBound(x) + first + i - 1)
+            data(i, 2) = y(LBound(y) + first + i - 1)
+        Next
+        boxPointSheet.Cells(start + first, 1).Resize(used, 2).Value2 = data
+    Next
+    series.XValues = boxPointSheet.Cells(start, 1).Resize(count)
+    series.Values = boxPointSheet.Cells(start, 2).Resize(count)
+    boxPointNextRow = start + count
+End Sub
 Private Sub boxLine(chart As Chart, x As Variant, y As Variant, ByVal color As Long, Optional ByVal weight As Double = 1.5)
     Dim series As Series
 5380 Set series = chart.SeriesCollection.NewSeries
 5390 series.ChartType = xlXYScatterLinesNoMarkers
-5400 series.XValues = x: series.Values = y
+5400 bindBoxPoints series, x, y
 5410 series.MarkerStyle = xlMarkerStyleNone
 5420 series.Format.Line.ForeColor.RGB = color: series.Format.Line.Weight = weight
 End Sub
@@ -950,6 +1012,7 @@ Public Function BuildListBoxPlot(sh As Worksheet, ByVal baseListName As String, 
     Dim groups As New Collection, area As Range, page As Worksheet, areas As Collection
     Dim w As Long, i As Long, j As Long, group As Variant, summary As Variant, plotted As Variant, points As Variant, value As Variant
     Dim chart As Chart, created As ChartObject, previous As ChartObject, series As Series
+    Dim oldPoints As Worksheet, pendingPoints As Worksheet, sparePoints As Worksheet
     Dim x As Variant, y As Variant, labelX As Variant, labelY As Variant, medianY As Variant
     Dim minimum As Double, maximum As Double, minNonZero As Double, threshold As Double, low As Double, high As Double
     Dim padding As Double, axisMin As Double, axisMax As Double, axisStep As Double, axisDecimals As Long
@@ -958,6 +1021,7 @@ Public Function BuildListBoxPlot(sh As Worksheet, ByVal baseListName As String, 
 6070 On Error GoTo failed
 6080 oldScreen = Application.ScreenUpdating
 6090 chartName = "BP_" & plotKey
+    Set oldPoints = previousBoxPointStore(sh, plotKey)
 6100 location = "Build List Box Plot / " & sh.Name & " / " & plotKey
 6110 For w = 1 To 25
 6120 Set areas = New Collection
@@ -990,6 +1054,7 @@ Public Function BuildListBoxPlot(sh As Worksheet, ByVal baseListName As String, 
 6330 If groups.Count = 0 Then
 6340 On Error Resume Next
 6350 sh.ChartObjects(chartName).Delete
+    ' Keep snapshot sheets stable for Excel undo/cache references.
 6360 sh.Names("'" & Replace(sh.Name, "'", "''") & "'!BP_Stats_" & plotKey).RefersToRange.ClearContents
 6370 Err.Clear
 6380 On Error GoTo failed
@@ -1026,11 +1091,19 @@ Public Function BuildListBoxPlot(sh As Worksheet, ByVal baseListName As String, 
         axisStep = Application.Max(1, -Int(-axisMax / 7#))
     End If
 6570 Application.ScreenUpdating = False
+    sh.Activate: sh.Cells(1, 1).Select
+    Set sparePoints = previousBoxPointStore(sh, plotKey, True)
+    If Not oldPoints Is Nothing Then
+        If sparePoints Is oldPoints Then Set sparePoints = Nothing
+    End If
+    beginBoxPointStore sh, sparePoints
+    Set pendingPoints = boxPointSheet
 6580 Set created = sh.ChartObjects.Add(plotLeft, top, Application.Max(680, groups.Count * 44), 420)
 6590 created.Name = chartName & "_Pending": created.Placement = xlFreeFloating
 6600 Set chart = created.Chart: chart.ChartType = xlXYScatterLinesNoMarkers
 6610 Do While chart.SeriesCollection.Count > 0: chart.SeriesCollection(1).Delete: Loop
 6620 chart.HasLegend = False
+    chart.PlotVisibleOnly = False: chart.DisplayBlanksAs = xlNotPlotted
 6630 ReDim labelX(1 To groups.Count), labelY(1 To groups.Count), medianY(1 To groups.Count)
 6640 For i = 1 To groups.Count
 6650 group = groups(i): summary = group(0): points = group(1): plotted = summary
@@ -1046,7 +1119,7 @@ Public Function BuildListBoxPlot(sh As Worksheet, ByVal baseListName As String, 
 6740 ReDim x(1 To summary(13)), y(1 To summary(13))
 6750 For j = 1 To summary(13): x(j) = i: y(j) = boxCoordinate(points(j), threshold): Next
 6760 Set series = chart.SeriesCollection.NewSeries
-6770 series.ChartType = xlXYScatter: series.XValues = x: series.Values = y
+6770 series.ChartType = xlXYScatter: bindBoxPoints series, x, y
 6780 series.MarkerStyle = xlMarkerStyleCircle: series.MarkerSize = 4
 6790 series.MarkerForegroundColor = RGB(234, 88, 12): series.MarkerBackgroundColor = vbWhite
 6800 series.Format.Line.Visible = msoFalse
@@ -1055,7 +1128,7 @@ Public Function BuildListBoxPlot(sh As Worksheet, ByVal baseListName As String, 
     If summary(15) > 0 Then
         Set series = chart.SeriesCollection.NewSeries
         series.Name = "Over-range " & summary(0)
-        series.ChartType = xlXYScatter: series.XValues = Array(i): series.Values = Array(axisMax * 0.94)
+        series.ChartType = xlXYScatter: bindBoxPoints series, Array(i), Array(axisMax * 0.94)
         series.MarkerStyle = xlMarkerStyleTriangle: series.MarkerSize = 9
         series.MarkerForegroundColor = RGB(255, 0, 0): series.MarkerBackgroundColor = RGB(255, 0, 0)
         series.Format.Line.Visible = msoFalse: series.ApplyDataLabels
@@ -1066,7 +1139,7 @@ Public Function BuildListBoxPlot(sh As Worksheet, ByVal baseListName As String, 
 6810 labelX(i) = i: labelY(i) = axisMin: medianY(i) = plotted(4)
     Next
 6820 Set series = chart.SeriesCollection.NewSeries
-6830 series.Name = "Wafer labels": series.XValues = labelX: series.Values = labelY
+6830 series.Name = "Wafer labels": bindBoxPoints series, labelX, labelY
 6840 series.Format.Line.Visible = msoFalse: series.MarkerStyle = xlMarkerStyleNone: series.ApplyDataLabels
 6850 For i = 1 To groups.Count
 6860 group = groups(i): summary = group(0)
@@ -1074,7 +1147,7 @@ Public Function BuildListBoxPlot(sh As Worksheet, ByVal baseListName As String, 
 6880 series.Points(i).DataLabel.Font.Bold = True
     Next
 6890 Set series = chart.SeriesCollection.NewSeries
-6900 series.Name = "Median labels": series.XValues = labelX: series.Values = medianY
+6900 series.Name = "Median labels": bindBoxPoints series, labelX, medianY
 6910 series.Format.Line.Visible = msoFalse: series.MarkerStyle = xlMarkerStyleNone: series.ApplyDataLabels
 6920 For i = 1 To groups.Count
 6930 group = groups(i): summary = group(0)
@@ -1093,7 +1166,7 @@ Public Function BuildListBoxPlot(sh As Worksheet, ByVal baseListName As String, 
 7040 boxLine chart, Array(0.5, groups.Count + 0.5), Array(tickY(i), tickY(i)), RGB(226, 232, 240), 0.75
         Next
 7050 Set series = chart.SeriesCollection.NewSeries
-7060 series.Name = "Log tick labels": series.XValues = tickX: series.Values = tickY
+7060 series.Name = "Log tick labels": bindBoxPoints series, tickX, tickY
 7070 series.Format.Line.Visible = msoFalse: series.MarkerStyle = xlMarkerStyleNone: series.ApplyDataLabels
 7080 For i = 1 To tickCount
 7090 With series.Points(i).DataLabel
@@ -1142,6 +1215,10 @@ Public Function BuildListBoxPlot(sh As Worksheet, ByVal baseListName As String, 
 7430 On Error GoTo failed
 7440 If Not previous Is Nothing Then previous.Delete
 7450 created.Name = chartName
+    rememberBoxPointStore sh, plotKey, pendingPoints
+    Set boxPointSheet = Nothing
+    rememberBoxPointStore sh, plotKey, oldPoints, True
+    sh.Activate: sh.Cells(1, 1).Select
 7460 Application.ScreenUpdating = oldScreen
 7470 BuildListBoxPlot = groups.Count
 7480 Exit Function
@@ -1149,6 +1226,8 @@ failed:
 7490 captureError "BuildListBoxPlot", Erl
 7500 On Error Resume Next
 7510 If Not created Is Nothing Then created.Delete
+    rememberBoxPointStore sh, plotKey, pendingPoints, True
+    Set boxPointSheet = Nothing
 7520 Application.ScreenUpdating = oldScreen
 7530 On Error GoTo 0
 7540 Err.Raise errorCode, errorSource, errorDescription
@@ -2246,7 +2325,7 @@ Public Function SortMapSheets(ByVal book As Workbook) As Long
 14970 If sh.Index <> book.Sheets.Count Then sh.Move After:=book.Sheets(book.Sheets.Count)
     Next
     Dim logName As Variant, logs As New Collection
-14980 For Each logName In Array("Import Info", "Import Index", "Records", "Raw Continuation", "Import Warnings", "Log", "Box Plot Data")
+14980 For Each logName In Array("Import Info", "Import Index", "Records", "Raw Continuation", "Import Warnings", "Log", "Box Plot Data", "BP Data")
 14990 For Each sh In book.Worksheets
 15000 If logicalName(sh.Name) = logName Or (Left$(logicalName(sh.Name), Len(logName) + 1) = logName & " " And IsNumeric(Mid$(logicalName(sh.Name), Len(logName) + 2))) Then
 15010 logs.Add sh

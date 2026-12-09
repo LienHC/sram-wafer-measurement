@@ -1,12 +1,12 @@
-# SRAM Wafer Measurement v2.8.7
+# SRAM Wafer Measurement v2.8.8
 
 從 SRAM ASC 依完整 TNO 匯入 CURRENT、FCNTD、VMIN。每次執行只產生一份 Excel 報表，所有選取的 LOT 與 wafer 資料集中在同一份活頁簿。
 
 ## 下載
 
-- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.7/SRAM_Wafer_Measurement_v2.8.7.xlsm)
-- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.7/Combined_LOT_Report_v2.8.7.xlsx)
-- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.7/SRAM_Wafer_Measurement_v2.8.7.zip)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.8/SRAM_Wafer_Measurement_v2.8.8.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.8/Combined_LOT_Report_v2.8.8.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.8/SRAM_Wafer_Measurement_v2.8.8.zip)
 - [VBA 主模組](Measurement.bas) · [磁碟暫存類別](RecordStore.cls) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 設定與操作
@@ -221,7 +221,7 @@ v2.6.2 第 7110 行位於 wafer WT 標頭寫入。模擬多 LOT／WT 在原版�
 
 整合原 A1:C2 的 LOT／wafer／WT 為單列合併標題 A1:C1，取消獨立 WT 與電流單位列。各數字 TNO 可由儲存格註解核對 WT、量測型態、uA/mA 與說明。篩選移至第 2 列，資料自第 3 列開始，凍結窗格同步調整。Map、List 與 Box Plot 的資料與版面維持既有流程。
 
-原始碼套件中的執行檔採版本檔名 SRAM_Wafer_Measurement_v2.8.7.xlsm；先前版本仍可從 Releases 下載。
+原始碼套件中的執行檔採版本檔名 SRAM_Wafer_Measurement_v2.8.8.xlsm；先前版本仍可從 Releases 下載。
 
 ## 按需 Box Plot 與導覽 v2.8.2
 
@@ -268,3 +268,13 @@ v2.8.6 的 writeWaferHeaders 第 9880 行同時檢查列與欄容量，卻只顯
 新版在每個 LOT 建立輸出後、寫入任何資料前，先確認工作表具備現代 XLSX 容量。若來源範本／環境產生舊容量，先轉成 XLSX，必要時重開以啟用完整容量。暫存升級檔在發布前移除，仍只輸出一份正式報表。真正超限時分別指出列／欄、需要數量、可用容量、WT、測項欄數、分頁與檔案格式。
 
 [本次容量驗證](Wafer-capacity-test-results.txt) 包含：原版第 9880 行錯誤重現、修正版 455 欄標頭寫入、FAX001#05 WT1～WT3／FAX002#05／FAX003#06 的隔離輸出，以及暫存檔清理。寬欄驗證只執行標頭寫入，不大量生成無關 Map。這是已重現的失敗條件；未取得設備 ASC，不能據此斷言使用者檔案一定屬於相同情況。若新版仍報錯，請保留新增的 required／available 容量數字。原生 Excel 2016／32-bit 的驗證限制同前。
+
+## 產圖後編輯穩定性 v2.8.8
+
+Box Plot 改用獨立隱藏儲存格快照作為所有系列的資料來源，不再把大量點陣列直接嵌入 SERIES 公式。每張圖使用兩份輪替快照（BP Data n，VeryHidden），更新時重用備份，不刪除快照工作表，避免 Excel 圖表快取／編輯參照失效；重複更新不持續增加來源分頁。
+
+在 List 編輯數值或建立 Excel 表格，不會即時重建圖表或變更已保存統計；完成編輯後按 Generate / Refresh Box Plots 才更新。標題、座標軸與大小仍可編輯。更新期間暫停事件並防止重入，完成或失敗皆恢復原設定；先建好替代圖再移除舊圖。沒有數值時移除圖表，隱藏快照保留供穩定重用。
+
+舊報表需要重建圖表才會套用：開啟新版工具及舊報表，在新版 Config 按 Sort Maps 重新連結按鈕，再到需要的 List 按 Generate / Refresh Box Plots，完成後儲存。也可用新版工具重新匯入 ASC。預設仍不產圖。
+
+[本次必要驗證](Chart-editing-test-results.txt) 在本機 Office 16.0／64-bit Excel 驗證 11,101 筆含 Fail 的樣本、2,000 個繪製離群點、ListObject 表格編輯、圖表標題／軸／大小修改、存檔重開及重複更新。使用 Excel 物件模型執行；使用者原本的互動式閃退未在本機重現，因此這是已驗證的穩定性修補，不能保證涵蓋所有 Excel／增益集環境。數值離群點、紅色過量程 Fail、樣本數、Y 軸 0 起點及其他格式維持。

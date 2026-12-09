@@ -1,5 +1,11 @@
 # ��������
 
+## v2.8.8
+
+Use short worksheet-range references for every Box Plot series instead of embedded point arrays. Maintain two reusable VeryHidden snapshot sheets per chart, retaining stable worksheet identities across refresh rather than deleting sources referenced by Excel caches. Deselect chart objects before replacement; block refresh re-entry and restore event/status settings on completion or error. List edits remain independent until explicit refresh.
+
+Validate native 64-bit Excel table editing, chart title/axis/size changes, 11,101 samples with 2,000 displayed numeric outliers, save/reopen, snapshot reuse and empty refresh. Preserve separate over-range Fail markers and exact statistics. Original interactive crash was not reproduced; this is targeted stability hardening, not a confirmed diagnosis of the user's crash.
+
 ## v2.8.7
 
 Reproduce v2.8.6 writeWaferHeaders line 9880 with a legacy 256-column worksheet. Ensure every LOT report has modern XLSX capacity before writing, converting and reopening legacy workbooks when necessary. Remove capacity-conversion scratch files before publishing the single final report. Split genuine row/column-limit errors and report required/available dimensions, WT, series count and workbook format; use distinct local header variable names.
