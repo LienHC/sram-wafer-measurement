@@ -1,0 +1,4 @@
+1 report / 5 files / 20 source records / 5 skipped file-TNO pairs / Elapsed time: 00:00:04 (3.7 s)
+L01_#05: FAX001#05_WT1_WT2_WT3
+L02_#05: FAX002#05_WT1
+L03_#06: FAX003#06_WT1

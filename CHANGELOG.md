@@ -1,5 +1,11 @@
 # ��������
 
+## v2.8.7
+
+Reproduce v2.8.6 writeWaferHeaders line 9880 with a legacy 256-column worksheet. Ensure every LOT report has modern XLSX capacity before writing, converting and reopening legacy workbooks when necessary. Remove capacity-conversion scratch files before publishing the single final report. Split genuine row/column-limit errors and report required/available dimensions, WT, series count and workbook format; use distinct local header variable names.
+
+Verify the old failure, 455-column header recovery, three LOTs sharing wafer numbers with WT1-WT3, independent values and one-file publication. Limit wide tests to header writes. Actual device ASC was not supplied, so the user's precise cause remains unconfirmed; new diagnostics identify genuine over-limit cases.
+
 ## v2.8.6
 
 Recognize CURRENT star placeholders as over-range failures, retain an explicit nonnumeric audit marker, display a dash and render Maps red with white text, including after recoloring. Keep unrelated unavailable symbols unchanged.

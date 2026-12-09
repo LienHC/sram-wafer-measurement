@@ -1,0 +1,10 @@
+PASS legacy-capacity injection targets the actual workbook creation path
+PASS v2.8.6 reproduces line 9880 when a legacy sheet has only 256 columns
+PASS legacy-capacity injection targets the actual workbook creation path
+PASS upgraded workbook writes all 455 headers before any Map generation
+PASS modern capacity conversion publishes exactly one report without scratch workbooks
+PASS each LOT output has full modern worksheet capacity
+PASS each LOT output has full modern worksheet capacity
+PASS each LOT output has full modern worksheet capacity
+PASS three WTs remain grouped within FAX001 wafer 05
+PASS other LOTs sharing wafer numbers retain independent values

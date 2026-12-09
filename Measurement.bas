@@ -1475,22 +1475,26 @@ Private Function tryWaferHeaderWrite(target As Range, data As Variant, ByRef cod
 9830 Err.Clear
 9840 On Error GoTo 0
 End Function
-Private Sub writeWaferHeaders(sh As Worksheet, cfg As Object, columns As Object, present As Object, ByVal nwt As Long, ByVal count As Long, ByVal lot As String, ByVal wafer As Long)
+Private Sub writeWaferHeaders(sh As Worksheet, cfg As Object, measurementColumns As Object, present As Object, ByVal nwt As Long, ByVal dataRowCount As Long, ByVal lot As String, ByVal wafer As Long)
     Dim headers() As Variant, data() As Variant, width As Long, first As Long, batchWidth As Long, used As Long
     Dim i As Long, j As Long, phase As Long, col As Long, series As Variant, parts As Variant, a As Variant
     Dim target As Range, code As Long, origin As String, description As String
+    Dim availableRows As Long, availableColumns As Long
 9850 On Error GoTo failed
-9860 width = 2 + nwt + columns.Count
+9860 width = 2 + nwt + measurementColumns.Count
 9870 location = "Prepare WT headers / LOT " & lot & " / Wafer #" & Format$(wafer, "00")
-9880 If width > sh.Columns.Count Or count > sh.Rows.Count - 4 Then fail "Wafer output exceeds Excel row or column limits."
+    availableRows = sh.Cells.Rows.Count: availableColumns = sh.Cells.Columns.Count
+9880 If width > availableColumns Then fail "Wafer column limit exceeded: required=" & width & "; available=" & availableColumns & "; TNO series=" & measurementColumns.Count & "; WT=" & nwt & "; sheet=" & sh.Name & "; format=" & sh.Parent.FileFormat
+    If dataRowCount > availableRows - 4 Then fail "Wafer row limit exceeded: data=" & dataRowCount & "; required=" & CDbl(dataRowCount) + 4 & "; available=" & availableRows & "; sheet=" & sh.Name & "; format=" & sh.Parent.FileFormat
+    If dataRowCount < 1 Or nwt < 1 Or nwt > 3 Then fail "Invalid wafer dimensions: data=" & dataRowCount & "; WT=" & nwt
 9890 If sh.ProtectContents Then fail "New wafer output sheet is protected: " & sh.Name
 9900 ReDim headers(1 To 3, 1 To width)
 9910 headers(3, 1) = "X": headers(3, 2) = "Y"
 9920 For phase = 1 To nwt
 9930 headers(1, 2 + phase) = "WT" & phase: headers(3, 2 + phase) = "CAT"
     Next
-9940 For Each series In columns.Keys
-9950 parts = Split(series, "|"): col = columns(series)
+9940 For Each series In measurementColumns.Keys
+9950 parts = Split(series, "|"): col = measurementColumns(series)
 9960 If col < nwt + 3 Or col > width Then fail "Invalid WT header column for " & series
 9970 headers(1, col) = "WT" & parts(0) & " " & parts(2)
 9980 If parts(2) = "CURRENT" Then headers(2, col) = present(series)
@@ -1506,7 +1510,7 @@ Private Sub writeWaferHeaders(sh As Worksheet, cfg As Object, columns As Object,
 10060 For j = 1 To used: data(i, j) = headers(i, first + j - 1): Next
         Next
 10070 Set target = sh.Cells(2, first).Resize(3, used)
-10080 location = "Write WT headers / LOT " & lot & " / Wafer #" & Format$(wafer, "00") & " / " & sh.Name & "!" & target.Address(False, False) & " / columns " & first & "-" & first + used - 1 & " of " & width
+10080 location = "Write WT headers / LOT " & lot & " / Wafer #" & Format$(wafer, "00") & " / " & sh.Name & "!" & target.Address(False, False) & " / measurementColumns " & first & "-" & first + used - 1 & " of " & width
 10090 If tryWaferHeaderWrite(target, data, code, origin, description) Then
 10100 first = first + used
         ElseIf code = 1004 And used > 1 Then
@@ -1516,13 +1520,13 @@ Private Sub writeWaferHeaders(sh As Worksheet, cfg As Object, columns As Object,
         End If
 10130 Erase data
     Loop
-10140 For Each series In columns.Keys
-10150 parts = Split(series, "|"): col = columns(series): a = cfg(parts(1))
+10140 For Each series In measurementColumns.Keys
+10150 parts = Split(series, "|"): col = measurementColumns(series): a = cfg(parts(1))
 10160 sourceTNO = parts(1)
 10170 location = "Format WT header / LOT " & lot & " / Wafer #" & Format$(wafer, "00") & " / " & sh.Name & " / TNO " & parts(1)
 10180 sh.Cells(4, col).AddComment "TNO " & parts(1) & vbCrLf & "WT" & parts(0) & " " & parts(2) & IIf(parts(2) = "CURRENT", " (" & present(series) & ")", "") & IIf(Len(a(1)), vbCrLf & CStr(a(1)), "")
-10190 If parts(2) = "VMIN" Then scaleCells sh.Cells(5, col).Resize(count), True
-    If parts(2) = "CURRENT" Then formatCurrentFailures sh.Cells(5, col).Resize(count)
+10190 If parts(2) = "VMIN" Then scaleCells sh.Cells(5, col).Resize(dataRowCount), True
+    If parts(2) = "CURRENT" Then formatCurrentFailures sh.Cells(5, col).Resize(dataRowCount)
     Next
 10200 Exit Sub
 failed:
@@ -1971,6 +1975,29 @@ failed:
 13230 captureError "createOutputIndex", Erl
 13240 Err.Raise errorCode, errorSource, errorDescription
 End Sub
+Private Sub ensureModernReportBook(ByRef book As Workbook, ByVal stageFolder As String, ByVal lotNumber As Long, temporaryBooks As Collection)
+    Dim path As String, savedAlerts As Boolean, code As Long, description As String
+    If book.Worksheets(1).Cells.Rows.Count >= 1048576 And book.Worksheets(1).Cells.Columns.Count >= 16384 Then Exit Sub
+    location = "Upgrade report capacity / LOT group " & lotNumber
+    savedAlerts = Application.DisplayAlerts
+    On Error GoTo failed
+    Application.DisplayAlerts = False
+    path = stageFolder & Application.PathSeparator & "capacity-" & lotNumber & ".xlsx"
+    book.CheckCompatibility = False
+    book.SaveAs path, xlOpenXMLWorkbook
+    temporaryBooks.Add path
+    If book.Worksheets(1).Cells.Rows.Count < 1048576 Or book.Worksheets(1).Cells.Columns.Count < 16384 Then
+        book.Close False
+        Set book = Application.Workbooks.Open(path, UpdateLinks:=0)
+    End If
+    Application.DisplayAlerts = savedAlerts
+    If book.Worksheets(1).Cells.Rows.Count < 1048576 Or book.Worksheets(1).Cells.Columns.Count < 16384 Then fail "Report workbook did not upgrade to XLSX capacity."
+    Exit Sub
+failed:
+    code = Err.Number: description = Err.Description
+    Application.DisplayAlerts = savedAlerts
+    Err.Raise code, "ensureModernReportBook", description
+End Sub
 Public Function RunBatch(paths As Collection, ByVal parent As String, Optional ByVal chunk As Long = 65536, Optional ByVal openReports As Boolean = True) As String
     Dim files As New Collection, records As New RecordStore, cfg As Object, lots As Object
     Dim p As Variant, f As Variant, lot As Variant, b As Workbook, stage As String, dest As String, msg As String
@@ -2005,6 +2032,7 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
     Dim safe As String, ch As Variant, reportName As String
     Dim reportNames As New Collection, reportPath As Variant, openWarning As String
     Dim combined As Workbook, prefix As String, ixRow As Long
+    Dim temporaryBooks As New Collection, temporaryBook As Variant
     Dim sh As Worksheet, pcs As Long, maxWT As Long, wtLabel As String, fileIndex As Long
 13480 lotTotal = lots.Count: lotNumber = 0
 
@@ -2012,6 +2040,7 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
 13500 lotNumber = lotNumber + 1
 13510 progress 0.5 + 0.45 * (lotNumber - 1) / lotTotal, "Building LOT " & lot, True
 13520 location = "Report LOT " & lot: Set b = Workbooks.Add(xlWBATWorksheet)
+    ensureModernReportBook b, stage, lotNumber, temporaryBooks
 13530 b.Styles("Normal").Font.Name = "Calibri"
 13540 b.Styles("Normal").Font.Size = 11
 13550 b.Styles("Normal").HorizontalAlignment = xlCenter
@@ -2072,6 +2101,9 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
 13960 combined.Save
 13970 reportNames.Add reportName
 13980 combined.Close False: Set combined = Nothing
+    For Each temporaryBook In temporaryBooks
+        If fs.FileExists(CStr(temporaryBook)) Then fs.DeleteFile CStr(temporaryBook), True
+    Next
 13990 location = "Publish report folder: " & dest
 14000 fs.MoveFolder stage, dest: stage = ""
 14010 If openReports Then
