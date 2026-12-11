@@ -2135,6 +2135,46 @@ failed:
     Application.DisplayAlerts = savedAlerts
     Err.Raise code, "ensureModernReportBook", description
 End Sub
+Private Function publishVersionedReport(fs As Object, ByVal parent As String, ByVal stage As String, ByVal stem As String, ByRef reportName As String) As String
+    Dim folder As Object, prefix As String, suffix As String, version As Long
+    Dim dest As String, versionedStem As String, nextName As String, moveError As Long, moveDescription As String
+    prefix = "Wafer Report " & stem & "_v"
+    For Each folder In fs.GetFolder(parent).SubFolders
+        If StrComp(Left$(folder.Name, Len(prefix)), prefix, vbTextCompare) = 0 Then
+            suffix = Mid$(folder.Name, Len(prefix) + 1)
+            If Not match(suffix, "^\d{3,9}$") Is Nothing Then
+                If CLng(suffix) > version Then version = CLng(suffix)
+            End If
+        End If
+    Next
+
+    Do
+        If version = 999999999 Then fail "Report version limit reached for " & stem
+        version = version + 1
+        versionedStem = stem & "_v" & Format$(version, "000")
+        dest = fs.BuildPath(parent, "Wafer Report " & versionedStem)
+        If Not fs.FolderExists(dest) And Not fs.FileExists(dest) Then
+            nextName = versionedStem & ".xlsx"
+            location = "Publish report folder: " & dest
+            Name fs.BuildPath(stage, reportName) As fs.BuildPath(stage, nextName)
+            reportName = nextName
+
+            ' Directory rename publishes the complete report and fails if another import took this version.
+            On Error Resume Next
+            Err.Clear
+            Name stage As dest
+            moveError = Err.Number: moveDescription = Err.Description
+            On Error GoTo 0
+            If moveError = 0 Then
+                publishVersionedReport = dest
+                Exit Function
+            End If
+            If Not fs.FolderExists(dest) And Not fs.FileExists(dest) Then
+                Err.Raise moveError, "publishVersionedReport", moveDescription
+            End If
+        End If
+    Loop
+End Function
 Public Function RunBatch(paths As Collection, ByVal parent As String, Optional ByVal chunk As Long = 65536, Optional ByVal openReports As Boolean = True) As String
     Dim files As New Collection, records As New RecordStore, cfg As Object, lots As Object
     Dim p As Variant, f As Variant, lot As Variant, b As Workbook, stage As String, dest As String, msg As String
@@ -2163,11 +2203,10 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
     Next
 13440 location = "Create output folder: " & parent
 13450 stage = fs.BuildPath(parent, fs.GetTempName): fs.CreateFolder stage
-13460 dest = fs.BuildPath(parent, "Wafer Report " & Format$(Now, "yyyymmdd-hhnnss") & "-" & fs.GetBaseName(stage))
     Dim skipped As Long, importedCount As Long
 13470 importedCount = records.Count
-    Dim safe As String, ch As Variant, reportName As String
-    Dim reportNames As New Collection, reportPath As Variant, openWarning As String
+    Dim safe As String, ch As Variant, reportStem As String, reportName As String
+    Dim openWarning As String
     Dim combined As Workbook, prefix As String, ixRow As Long
     Dim temporaryBooks As New Collection, temporaryBook As Variant
     Dim sh As Worksheet, pcs As Long, maxWT As Long, wtLabel As String, fileIndex As Long
@@ -2230,28 +2269,26 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
 13880 wtLabel = "WT1"
 13890 If maxWT > 1 Then wtLabel = wtLabel & "-WT" & maxWT
 13900 If lots.Count > 1 Then wtLabel = wtLabel & "_" & lots.Count & "lots"
-13910 reportName = safe & "_" & wtLabel & "_" & pcs & "pcs_TNOdata_" & Format$(Date, "yyyymmdd") & ".xlsx"
+13910 reportStem = safe & "_" & wtLabel & "_" & pcs & "pcs_TNOdata_" & Format$(Date, "yyyymmdd")
+     reportName = reportStem & ".xlsx"
 13920 progress 0.97, "Saving combined report", True
 13930 location = "Save combined report: " & fs.BuildPath(stage, reportName)
 13940 combined.SaveAs fs.BuildPath(stage, reportName), xlOpenXMLWorkbook
 13950 FreezeReportPanes combined
 13960 combined.Save
-13970 reportNames.Add reportName
 13980 combined.Close False: Set combined = Nothing
     For Each temporaryBook In temporaryBooks
         If fs.FileExists(CStr(temporaryBook)) Then fs.DeleteFile CStr(temporaryBook), True
     Next
-13990 location = "Publish report folder: " & dest
-14000 fs.MoveFolder stage, dest: stage = ""
+13990 dest = publishVersionedReport(fs, parent, stage, reportStem, reportName)
+14000 stage = ""
 14010 If openReports Then
-14020 For Each reportPath In reportNames
-14030 progress 0.99, "Opening " & reportPath, True
+14030 progress 0.99, "Opening " & reportName, True
 14040 On Error Resume Next
 14050 Err.Clear
-14060 Workbooks.Open fs.BuildPath(dest, CStr(reportPath)), UpdateLinks:=0
-14070 If Err.Number <> 0 Then openWarning = openWarning & vbCrLf & "Could not open: " & reportPath & " (" & Err.Description & ")"
+14060 Workbooks.Open fs.BuildPath(dest, reportName), UpdateLinks:=0
+14070 If Err.Number <> 0 Then openWarning = vbCrLf & "Could not open: " & reportName & " (" & Err.Description & ")"
 14080 On Error GoTo bad
-        Next
     End If
 14090 progress 1, "Complete", True
 14100 seconds = ((CDbl(Date) + Timer / 86400#) - runStarted) * 86400#

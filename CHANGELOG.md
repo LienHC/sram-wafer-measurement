@@ -1,5 +1,9 @@
 # ��������
 
+## v2.8.11
+
+Append a per-report, per-day version suffix to output folders and XLSX filenames. Start at v001 and increment above the latest existing report for the same basename. Publish only after saving, and retry a version collision without overwriting the existing report.
+
 ## v2.8.10
 
 Accept ASC CURRENT in A, mA, and uA. Convert A to the configured mA or uA output. Accept ASC VMIN in V, mV, and uV and normalize to V. Preserve unavailable values, over-range CURRENT and VMIN sentinels.

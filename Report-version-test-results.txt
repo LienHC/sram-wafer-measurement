@@ -1,0 +1,16 @@
+SRAM Wafer Measurement v2.8.11
+
+PASS Static version-selection checks extracted the VBA suffix pattern and
+checked fresh output, repeat output, gaps, case-insensitive folder names,
+other dates, and unrelated suffixes.
+
+PASS Source inspection confirmed workbook close before publication, matching
+XLSX and folder suffixes, and a version retry when a destination appears
+before the directory rename.
+
+PASS XLSM package integrity and embedded source round trip. All non-VBA
+package members match v2.8.10.
+
+PENDING Windows desktop Excel execution. check_report_versions.ps1 runs
+three imports, verifies the increment, and compares the original file hash
+before removing the first test report to verify gap handling.
