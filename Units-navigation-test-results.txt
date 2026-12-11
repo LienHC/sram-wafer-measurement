@@ -1,0 +1,25 @@
+SRAM Wafer Measurement v2.8.10
+Baseline: GitHub v2.8.9, d2dd8615faf9b6adfa600a3880cbd6c9b81e593c
+
+PASS Static VBA rule checks. Extracted the numeric and unavailable-value
+regular expressions and conversion factors from Measurement.bas. Checked
+A/mA/uA to both Config output units, V/mV/uV to V, case, scientific notation,
+signed values, zero, VMIN sentinels, unavailable symbols and CURRENT over-range.
+This check evaluated the rules in Python.
+
+PASS XLSM package integrity. Read the rebuilt compound VBA project, checked
+every stream round trip, and compared extracted Measurement source with
+Measurement.bas. All other XLSM package parts, including Config controls and
+formulas, match the v2.8.9 workbook.
+
+PASS Multi-LOT example package integrity. Reopened the modified sample with
+openpyxl and validated 33 internal worksheet-cell hyperlinks: 24 Back to Index
+links and 9 Go to List links. Each Map points to its matching LOT, TNO, WT and
+measurement type. The navigation links have worksheet locations and no
+external relationship IDs. The obsolete navigation shapes were removed.
+
+PENDING Native Windows desktop Excel compilation, ASC import and navigation
+clicks. The Cloud environment has no native Excel runtime. The bundled
+check_units_navigation.ps1 can verify import, repeat Sort Maps and link
+following after reopen with the VBA workbook closed. Direct mouse clicks in
+Excel are a separate check from link.Follow().

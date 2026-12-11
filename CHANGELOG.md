@@ -1,5 +1,13 @@
 # ��������
 
+## v2.8.10
+
+Accept ASC CURRENT in A, mA, and uA. Convert A to the configured mA or uA output. Accept ASC VMIN in V, mV, and uV and normalize to V. Preserve unavailable values, over-range CURRENT and VMIN sentinels.
+
+Replace Back to Index and Go to List drawing and form controls with worksheet-cell hyperlinks. Reuse the navigation column on repeated Sort Maps. Resolve Go to List by LOT, TNO, WT and measurement type. Repackage the VBA workbook and update the multi-LOT example.
+
+Verified the conversion rules, embedded VBA source and workbook-local locations in the example. Native Excel macro execution and mouse clicks are pending.
+
 ## v2.8.9
 
 Replace macro-dependent Go to List / Back to Index controls with internal workbook shape hyperlinks and empty OnAction callbacks. Resolve matching LOT/TNO/WT/type List targets from Import Index; Index links always remain in the originating report. Navigation works with the VBA tool closed and cannot launch a Config workbook.

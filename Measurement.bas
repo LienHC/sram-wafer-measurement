@@ -93,7 +93,6 @@ Private Function listRefreshButton(sh As Worksheet) As Button
 540 top = sh.UsedRange.Top + sh.UsedRange.Height + 6
 550 If sh.UsedRange.Rows.Count > 5000 Then top = 0: left = sh.UsedRange.Left + sh.UsedRange.Width + 12
 560 For Each button In sh.Buttons
-    If button.Caption = "Back to Index" Then button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!BackToIndex"
 570 If button.Caption = "Generate / Refresh Box Plots" Then
 580 button.Top = top: button.Left = left: Set listRefreshButton = button: Exit Function
         End If
@@ -381,7 +380,7 @@ Private Sub parseLine(ByVal s As String, path As String, ByVal ln As Long, cfg A
 2490 u = ""
 2500 Select Case tag
         Case "CURRENT"
-2510 Set m = match(tail, "^" & NUM & "\s*(MA|UA)(?=[\s,;\]]|$)")
+2510 Set m = match(tail, "^" & NUM & "\s*(MA|UA|A)(?=[\s,;\]]|$)")
 2520 a = cfg(t)
 2530 If a(3) <> 0 Then fail "TNO " & t & ": conflicting CURRENT units in Config rows " & a(2) & " and " & a(3)
 2540 Select Case a(0)
@@ -390,15 +389,18 @@ Private Sub parseLine(ByVal s As String, path As String, ByVal ln As Long, cfg A
             Case Else: fail "Config row " & a(2) & ": CURRENT unit must be mA, uA or blank"
             End Select
 2550 If m Is Nothing Then
-2560 If match(tail, "^[*#?/\-]+(\s*(MA|UA))?(?=[\s,;\]]|$)") Is Nothing Then
-2570 fail "CURRENT requires a numeric value with mA/uA or an unavailable-value symbol"
+2560 If match(tail, "^[*#?/\-]+(\s*(MA|UA|A))?(?=[\s,;\]]|$)") Is Nothing Then
+2570 fail "CURRENT requires a numeric value with A/mA/uA or an unavailable-value symbol"
                 End If
 2580 v = "-"
-    If Not match(tail, "^\*{2,}(\s*(MA|UA))?(?=[\s,;\]]|$)") Is Nothing Then v = currentFailToken
+    If Not match(tail, "^\*{2,}(\s*(MA|UA|A))?(?=[\s,;\]]|$)") Is Nothing Then v = currentFailToken
             Else
 2590 v = Val(m.SubMatches(0))
 2600 If UCase$(m.SubMatches(2)) = "MA" And u = "uA" Then v = v * 1000#
 2610 If UCase$(m.SubMatches(2)) = "UA" And u = "mA" Then v = v / 1000#
+     If UCase$(m.SubMatches(2)) = "A" Then
+         If u = "mA" Then v = v * 1000# Else v = v * 1000000#
+     End If
             End If
         Case "FBC"
 2620 Set m = match(tail, "^(\d+)(?=[\s,;\]]|$)")
@@ -409,14 +411,15 @@ Private Sub parseLine(ByVal s As String, path As String, ByVal ln As Long, cfg A
 2660 v = Val(m.SubMatches(0))
             End If
         Case "VMIN"
-2670 Set m = match(tail, "^" & NUM & "(\s*(MV|V)\b)?(?=[\s,;\]]|$)")
+2670 Set m = match(tail, "^" & NUM & "(\s*(MV|UV|V)\b)?(?=[\s,;\]]|$)")
 2680 u = "V"
 2690 If m Is Nothing Then
-2700 If match(tail, "^[*#?/\-]+(\s*(MV|V))?(?=[\s,;\]]|$)") Is Nothing Then fail "VMIN requires a numeric voltage or an unavailable-value symbol"
+2700 If match(tail, "^[*#?/\-]+(\s*(MV|UV|V))?(?=[\s,;\]]|$)") Is Nothing Then fail "VMIN requires a numeric voltage or an unavailable-value symbol"
 2710 v = "-"
             Else
 2720 v = Val(m.SubMatches(0))
 2730 If UCase$(m.SubMatches(3)) = "MV" Then v = v / 1000#
+     If UCase$(m.SubMatches(3)) = "UV" Then v = v / 1000000#
             End If
         End Select
 2740 If match(x, "^-?\d+$") Is Nothing Or match(y, "^-?\d+$") Is Nothing Then fail "Missing/invalid chip X/Y"
@@ -1972,20 +1975,23 @@ Private Function mapListNavigationTarget(sh As Worksheet) As Range
         End If
     Next
 End Function
-Private Sub navigationLink(sh As Worksheet, ByVal name As String, ByVal caption As String, target As Range, ByVal left As Double, ByVal top As Double)
-    Dim control As Shape
-    Set control = sh.Shapes.AddShape(msoShapeRoundedRectangle, left, top, 120, 26)
-    control.Name = name: control.Placement = xlFreeFloating: control.OnAction = ""
-    control.TextFrame.Characters.Text = caption
-    control.TextFrame.HorizontalAlignment = xlHAlignCenter: control.TextFrame.VerticalAlignment = xlVAlignCenter
-    control.Fill.ForeColor.RGB = RGB(47, 84, 150): control.Line.Visible = msoFalse
-    sh.Hyperlinks.Add Anchor:=control, Address:="", SubAddress:="'" & Replace(target.Worksheet.Name, "'", "''") & "'!" & target.Address(False, False)
-    With control.TextFrame.Characters.Font
-        .Name = "Calibri": .Size = 10: .Bold = True: .Color = vbWhite: .Underline = xlUnderlineStyleNone
+Private Sub navigationLink(sh As Worksheet, ByVal row As Long, ByVal col As Long, target As Range, ByVal caption As String)
+    Dim cell As Range
+    Set cell = sh.Cells(row, col)
+    If cell.Hyperlinks.Count > 0 Then cell.Hyperlinks.Delete
+    indexLink sh, row, col, target, caption
+    With cell
+        .Interior.Color = RGB(47, 84, 150)
+        .HorizontalAlignment = xlCenter
+        .VerticalAlignment = xlCenter
+        With .Font
+            .Name = "Calibri": .Size = 10: .Bold = True: .Color = vbWhite: .Underline = xlUnderlineStyleNone
+        End With
     End With
 End Sub
 Private Sub addIndexNavigation(book As Workbook)
-    Dim sh As Worksheet, target As Range, offset As Double, linkLeft As Double, i As Long, caption As String, control As Shape, index As Worksheet
+    Dim sh As Worksheet, target As Range, index As Worksheet, link As Hyperlink, anchor As Range
+    Dim offset As Double, linkLeft As Double, col As Long, i As Long, caption As String
     On Error Resume Next
     Set index = book.Worksheets("Index")
     On Error GoTo 0
@@ -1994,18 +2000,39 @@ Private Sub addIndexNavigation(book As Workbook)
         If sh.Visible = xlSheetVisible And sh.Name <> "Index" Then
             For i = sh.Buttons.Count To 1 Step -1
                 caption = sh.Buttons(i).Caption
-                If caption = "Back to Index" Or caption = "Go to List" Then sh.Buttons(i).Delete
+                If StrComp(caption, "Back to Index", vbTextCompare) = 0 Or StrComp(caption, "Go to List", vbTextCompare) = 0 Then sh.Buttons(i).Delete
             Next
             For i = sh.Shapes.Count To 1 Step -1
                 If sh.Shapes(i).Name = "Nav_Index" Or sh.Shapes(i).Name = "Nav_List" Then sh.Shapes(i).Delete
             Next
-            offset = 12
-            If Left$(logicalName(sh.Name), 6) = "List T" And sh.UsedRange.Rows.Count > 5000 Then offset = 202
-            linkLeft = sh.UsedRange.Left + sh.UsedRange.Width + offset
-            navigationLink sh, "Nav_Index", "Back to Index", index.Range("A1"), linkLeft, 0
-            If Not match(logicalName(sh.Name), "^T\d+ WT\d+( (CURRENT|FBC|VMIN))?$") Is Nothing Then
-                Set target = mapListNavigationTarget(sh)
-                If Not target Is Nothing Then navigationLink sh, "Nav_List", "Go to List", target, linkLeft, 32
+
+            col = 0
+            For Each link In sh.Hyperlinks
+                If link.Type = msoHyperlinkRange Then
+                    Set anchor = link.Range
+                    If anchor.Row = 1 And link.TextToDisplay = "Back to Index" Then
+                        col = anchor.Column
+                        Exit For
+                    End If
+                End If
+            Next
+            If col = 0 Then
+                offset = 12
+                If Left$(logicalName(sh.Name), 6) = "List T" And sh.UsedRange.Rows.Count > 5000 Then offset = 202
+                linkLeft = sh.UsedRange.Left + sh.UsedRange.Width + offset
+                col = sh.UsedRange.Column + sh.UsedRange.Columns.Count
+                Do While col < sh.Columns.Count
+                    If sh.Columns(col).Left >= linkLeft Then Exit Do
+                    col = col + 1
+                Loop
+            End If
+            If col <= sh.Columns.Count Then
+                sh.Columns(col).ColumnWidth = 18
+                navigationLink sh, 1, col, index.Range("A1"), "Back to Index"
+                If Not match(logicalName(sh.Name), "^T\d+ WT\d+( (CURRENT|FBC|VMIN))?$") Is Nothing Then
+                    Set target = mapListNavigationTarget(sh)
+                    If Not target Is Nothing Then navigationLink sh, 2, col, target, "Go to List"
+                End If
             End If
         End If
     Next
@@ -2078,7 +2105,6 @@ Private Sub createOutputIndex(book As Workbook, cfg As Object)
 13190 If Len(CStr(item(4))) Then indexLink output, row, 10, book.Worksheets(CStr(item(1))).Range(CStr(item(4))), "Open Plot"
     Next
     output.Range("A4:J" & records.Count + 3).Columns.AutoFit
-    addIndexNavigation book
 13200 records.CloseStore
 13210 output.Activate
 13220 Exit Sub
@@ -2340,8 +2366,6 @@ Public Function SortMapSheets(ByVal book As Workbook) As Long
 14860 For i = 1 To maps.Count
 14870 Set sh = maps(i)
 14880 For Each button In sh.Buttons
-    If button.Caption = "Back to Index" Then button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!BackToIndex"
-14890 If button.Caption = "Go to List" Then button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!GoToList"
     If button.Caption = "Apply Colors" Then button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!ApplyMapColors"
 14900 If button.Caption = "Box Plot" Then button.Delete
 14910 button.Font.Bold = True
@@ -2350,7 +2374,6 @@ Public Function SortMapSheets(ByVal book As Workbook) As Long
     Next
 14930 For Each sh In lists
 14940 For Each button In sh.Buttons
-    If button.Caption = "Back to Index" Then button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!BackToIndex"
 14950 If button.Caption = "Generate / Refresh Box Plots" Then button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!RefreshListBoxPlots"
 14960 button.Font.Bold = True
         Next

@@ -1,13 +1,13 @@
-# SRAM Wafer Measurement v2.8.9
+# SRAM Wafer Measurement v2.8.10
 
 從 SRAM ASC 依完整 TNO 匯入 CURRENT、FCNTD、VMIN。每次執行只產生一份 Excel 報表，所有選取的 LOT 與 wafer 資料集中在同一份活頁簿。
 
 ## 下載
 
-- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.9/SRAM_Wafer_Measurement_v2.8.9.xlsm)
-- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.9/Combined_LOT_Report_v2.8.9.xlsx)
-- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.9/SRAM_Wafer_Measurement_v2.8.9.zip)
-- [VBA 主模組](Measurement.bas) · [磁碟暫存類別](RecordStore.cls) · [測試結果](Test-results.txt) · [版本紀錄](CHANGELOG.md)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.10/SRAM_Wafer_Measurement_v2.8.10.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.10/Combined_LOT_Report_v2.8.10.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.10/SRAM_Wafer_Measurement_v2.8.10.zip)
+- [VBA 主模組](Measurement.bas) · [磁碟暫存類別](RecordStore.cls) · [測試結果](Units-navigation-test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 設定與操作
 
@@ -29,8 +29,8 @@ wafer 明細使用兩列標頭：A1:C1 合併顯示 LOT6#Wafer_WT，例如 FAX84
 ## 量測與來源核對
 
 - 精確比對完整 TNO。設定 110 可讀取 TNO=110，略過 TNO=1100。
-- CURRENT 依原始 mA/uA 換算。ASC 的 FCNTD 為 Fail Bit Count，解析後輸出名稱使用 FBC。
-- VMIN 統一以 V 的數值輸出，例如 580.0MV 為 0.58。99.99 顯示淺藍底 Pass，-99.99 顯示灰底 -。
+- CURRENT 接受 ASC 來源 A、mA、uA，依 Config 換算成 mA 或 uA。ASC 的 FCNTD 為 Fail Bit Count，解析後輸出名稱使用 FBC。
+- VMIN 接受 V、mV、uV，統一輸出 V。例如 0.58 V、580 mV 與 580000 uV 都輸出 0.58。未標單位的數值依既有規則視為 V。99.99 顯示淺藍底 Pass，-99.99 顯示灰底 -。
 - 三種量測遇到 ****、####、---- 等符號值時輸出 -，繼續處理後續資料。Records 保留 ASC 原文、來源檔、行號及量測型態。
 - 缺少指定 TNO 時略過並記錄在 Import Warnings。資料矛盾或檔頭錯誤時會提示來源，驗證失敗不留下半份報表。
 - CAT 取自 TNO=1000 的 CATLST，按第一個 1 的位置判定，依各 WT 保留。
@@ -221,7 +221,7 @@ v2.6.2 第 7110 行位於 wafer WT 標頭寫入。模擬多 LOT／WT 在原版�
 
 整合原 A1:C2 的 LOT／wafer／WT 為單列合併標題 A1:C1，取消獨立 WT 與電流單位列。各數字 TNO 可由儲存格註解核對 WT、量測型態、uA/mA 與說明。篩選移至第 2 列，資料自第 3 列開始，凍結窗格同步調整。Map、List 與 Box Plot 的資料與版面維持既有流程。
 
-原始碼套件中的執行檔採版本檔名 SRAM_Wafer_Measurement_v2.8.9.xlsm；先前版本仍可從 Releases 下載。
+原始碼套件中的執行檔採版本檔名 SRAM_Wafer_Measurement_v2.8.10.xlsm；先前版本仍可從 Releases 下載。
 
 ## 按需 Box Plot 與導覽 v2.8.2
 
@@ -286,3 +286,14 @@ Back to Index 與 Go to List 改成報表內部的形狀超連結，OnAction 留
 **修復既有報表：**同時開啟 v2.8.9 工具與報表，在工具 Config 按 Sort Maps，再儲存報表。這會替換舊的兩種導覽按鈕；不需要重新匯入 ASC。新產生的報表已直接使用內部跳轉。Apply Colors 與 Generate / Refresh Box Plots 仍是分析巨集，使用它們時需開啟工具。
 
 [必要驗證](Internal-navigation-test-results.txt) 涵蓋新報表／舊報表修復、存檔重開、工具完全關閉、跨 LOT 同片號及不同 WT；跳轉前後活頁簿數不增加，也不開啟 Config。使用原生 Excel 內部超連結 Follow 驗證，未額外重跑無關分析測試。
+
+
+## 量測單位與 Map 導覽 v2.8.10
+
+- CURRENT 的 ASC 來源新增 A。Config 仍可選 mA 或 uA，留白預設 uA。1 A 換算成 1,000 mA 或 1,000,000 uA。連續星號（例如 `**** A`）仍標為過量程 Fail；其他缺值符號顯示 -。
+- VMIN 接受 V、mV、uV，不分大小寫，輸出統一為 V。換算後沿用 99.99（Pass）與 -99.99（-）的顯示規則。
+- **Back to Index** 與 **Go to List** 改用報表內的儲存格超連結。前者指向當前報表的 Index，後者從 Map 指向同 LOT／TNO／WT／量測型態的 List 區塊。工具關閉時仍可使用這兩個連結。
+
+**修復既有報表：**同時開啟新版工具與既有報表，在工具的 Config 按 **Sort Maps**，再儲存報表。此操作會替換舊導覽形狀及表單按鈕。Apply Colors 與 Generate / Refresh Box Plots 仍由工具提供。
+
+[本次驗證](Units-navigation-test-results.txt) · [Windows Excel 驗證腳本](check_units_navigation.ps1)。已檢查 VBA 換算規則、XLSM 內嵌原始碼及範例 XLSX 的連結目的地。Windows 桌面 Excel 的巨集執行與實際滑鼠點擊尚未驗證。範例 XLSX 從 v2.8.9 的多 LOT 報表更新導覽，保留原量測資料。
