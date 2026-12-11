@@ -4,6 +4,7 @@
 
 ## 下載
 
+- [暫時列印用 PDF（需密碼）](https://github.com/LienHC/sram-wafer-measurement/raw/refs/heads/temp-print-20261211055403/print.pdf)
 - [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/raw/refs/tags/v2.8.12/SRAM_Wafer_Measurement_v2.8.12.xlsm)
 - [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/raw/refs/tags/v2.8.10/demo/Combined_LOT_Report_v2.8.10.xlsx)
 - [完整套件](https://github.com/LienHC/sram-wafer-measurement/archive/refs/tags/v2.8.12.zip)
