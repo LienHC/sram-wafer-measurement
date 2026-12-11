@@ -4,9 +4,9 @@
 
 ## 下載
 
-- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.10/SRAM_Wafer_Measurement_v2.8.10.xlsm)
-- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.10/Combined_LOT_Report_v2.8.10.xlsx)
-- [完整套件](https://github.com/LienHC/sram-wafer-measurement/releases/download/v2.8.10/SRAM_Wafer_Measurement_v2.8.10.zip)
+- [Excel VBA 工具](https://github.com/LienHC/sram-wafer-measurement/raw/refs/tags/v2.8.10/SRAM_Wafer_Measurement_v2.8.10.xlsm)
+- [多 LOT 範例報表](https://github.com/LienHC/sram-wafer-measurement/raw/refs/tags/v2.8.10/demo/Combined_LOT_Report_v2.8.10.xlsx)
+- [完整套件](https://github.com/LienHC/sram-wafer-measurement/archive/refs/tags/v2.8.10.zip)
 - [VBA 主模組](Measurement.bas) · [磁碟暫存類別](RecordStore.cls) · [測試結果](Units-navigation-test-results.txt) · [版本紀錄](CHANGELOG.md)
 
 ## 設定與操作
