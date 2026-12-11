@@ -1,4 +1,4 @@
-param([string]$OutputName='SRAM_Wafer_Measurement_v2.8.11.xlsm')
+param([string]$OutputName='SRAM_Wafer_Measurement_v2.8.12.xlsm')
 $ErrorActionPreference='Stop'
 $dir=$PSScriptRoot
 $x=New-Object -ComObject Excel.Application

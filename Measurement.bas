@@ -2135,6 +2135,21 @@ failed:
     Application.DisplayAlerts = savedAlerts
     Err.Raise code, "ensureModernReportBook", description
 End Sub
+Private Function reportNameIsOpen(ByVal fileName As String) As Boolean
+    Dim book As Workbook, addInFile As AddIn
+    For Each book In Application.Workbooks
+        If StrComp(book.Name, fileName, vbTextCompare) = 0 Then
+            reportNameIsOpen = True
+            Exit Function
+        End If
+    Next
+    For Each addInFile In Application.AddIns2
+        If StrComp(addInFile.Name, fileName, vbTextCompare) = 0 Then
+            reportNameIsOpen = True
+            Exit Function
+        End If
+    Next
+End Function
 Private Function publishVersionedReport(fs As Object, ByVal parent As String, ByVal stage As String, ByVal stem As String, ByRef reportName As String) As String
     Dim folder As Object, prefix As String, suffix As String, version As Long
     Dim dest As String, versionedStem As String, nextName As String, moveError As Long, moveDescription As String
@@ -2153,8 +2168,8 @@ Private Function publishVersionedReport(fs As Object, ByVal parent As String, By
         version = version + 1
         versionedStem = stem & "_v" & Format$(version, "000")
         dest = fs.BuildPath(parent, "Wafer Report " & versionedStem)
-        If Not fs.FolderExists(dest) And Not fs.FileExists(dest) Then
-            nextName = versionedStem & ".xlsx"
+        nextName = versionedStem & ".xlsx"
+        If Not fs.FolderExists(dest) And Not fs.FileExists(dest) And Not reportNameIsOpen(nextName) Then
             location = "Publish report folder: " & dest
             Name fs.BuildPath(stage, reportName) As fs.BuildPath(stage, nextName)
             reportName = nextName
@@ -2270,7 +2285,10 @@ Public Function RunBatch(paths As Collection, ByVal parent As String, Optional B
 13890 If maxWT > 1 Then wtLabel = wtLabel & "-WT" & maxWT
 13900 If lots.Count > 1 Then wtLabel = wtLabel & "_" & lots.Count & "lots"
 13910 reportStem = safe & "_" & wtLabel & "_" & pcs & "pcs_TNOdata_" & Format$(Date, "yyyymmdd")
-     reportName = reportStem & ".xlsx"
+     ' Excel compares open workbook base names even when the directories differ.
+     Do
+         reportName = "SRAM_" & fs.GetBaseName(fs.GetTempName) & ".xlsx"
+     Loop While reportNameIsOpen(reportName) Or fs.FileExists(fs.BuildPath(stage, reportName))
 13920 progress 0.97, "Saving combined report", True
 13930 location = "Save combined report: " & fs.BuildPath(stage, reportName)
 13940 combined.SaveAs fs.BuildPath(stage, reportName), xlOpenXMLWorkbook

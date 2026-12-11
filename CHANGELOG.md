@@ -1,5 +1,9 @@
 # ��������
 
+## v2.8.12
+
+Save staged reports under a unique workbook name to avoid Excel error 1004 on line 13940 when a same-named workbook is already open. Apply the final versioned filename after closing the staged workbook, and skip final names already in use in the Excel instance.
+
 ## v2.8.11
 
 Append a per-report, per-day version suffix to output folders and XLSX filenames. Start at v001 and increment above the latest existing report for the same basename. Publish only after saving, and retry a version collision without overwriting the existing report.

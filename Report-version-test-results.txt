@@ -14,3 +14,16 @@ package members match v2.8.10.
 PENDING Windows desktop Excel execution. check_report_versions.ps1 runs
 three imports, verifies the increment, and compares the original file hash
 before removing the first test report to verify gap handling.
+
+v2.8.12
+
+PASS Source checks confirmed the staged SaveAs uses an independent name
+checked against Excel workbooks and add-ins. Final version selection also
+checks those names, and renaming happens after the workbook closes.
+
+PASS XLSM package integrity and embedded VBA round trip. Non-VBA parts match
+v2.8.11.
+
+PENDING Windows desktop Excel. The updated check keeps an unversioned
+same-name workbook open in another folder during import, then verifies final
+version selection when v001 is held open in a different folder.
